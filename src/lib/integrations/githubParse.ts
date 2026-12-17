@@ -20,7 +20,13 @@ export function extractIssueFromBranch(ref: string | null | undefined): number |
 export function extractUserSummary(body: string | null | undefined): string | null {
   if (!body) return null;
   const m = body.match(/##\s*ملخص للمستخدم\s*\n([\s\S]*?)(?:\n##\s|\n<!--|$)/);
-  const text = m?.[1]?.trim();
+  // Stop at tool attribution / separators that are not meant for the user.
+  const lines: string[] = [];
+  for (const line of (m?.[1] ?? "").split("\n")) {
+    if (/^\s*(---|🤖|generated with|co-authored-by)/i.test(line)) break;
+    lines.push(line);
+  }
+  const text = lines.join("\n").trim();
   return text ? text.replace(/\s+\n/g, "\n").slice(0, 600) : null;
 }
 
