@@ -70,6 +70,26 @@ describe("triage parsing (mocked AI output)", () => {
     expect(r.raised_because).toEqual(expect.arrayContaining(["payments", "delete"]));
   });
 
+  it("keeps a valid settings change even if the AI's plan wording mentions a table (T-0002 regression)", () => {
+    const r = finalizeTriage(
+      aiOutput({
+        size: "settings",
+        settings_change: { ...empty, action: "update_plan_price", plan_code: "AMBASSADOR", new_price_sar: 750 },
+        plan: {
+          steps: ["Update the price of plan AMBASSADOR to 750 SAR via the update_plan_price settings action."],
+          acceptance_criteria: ["AMBASSADOR plan price equals 750 SAR"],
+          files_to_change: ["membership plans settings (plans table/config)"],
+        },
+      }),
+      "غيّروا سعر عضوية السفير إلى ٧٥٠ ريال",
+      ctx,
+      "ai",
+    );
+    expect(r.size).toBe("settings");
+    expect(r.settings_change).toEqual({ action: "update_plan_price", plan_code: "AMBASSADOR", new_price_sar: 750 });
+    expect(r.raised_because).toEqual([]);
+  });
+
   it("checks the AI's own plan too, not only the request text", () => {
     const r = finalizeTriage(aiOutput({ plan: { steps: ["Add a migration with a new table"], acceptance_criteria: [], files_to_change: [] } }), "أضيفوا خانة ملاحظات", ctx, "ai");
     expect(r.size).toBe("sensitive");

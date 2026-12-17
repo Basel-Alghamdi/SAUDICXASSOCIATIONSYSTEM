@@ -113,12 +113,12 @@ export function finalizeTriage(
   let aiSize: TicketSize = settings_change ? "settings" : parsed.size === "settings" ? "small" : parsed.size;
   if (parsed.size === "sensitive") aiSize = "sensitive";
 
-  const { size, raisedBecause } = applySizeFloor(
-    aiSize,
-    requestText,
-    ...parsed.plan.steps,
-    ...parsed.plan.files_to_change,
-  );
+  // A valid whitelisted settings change is applied by fixed code (4 bounded actions), so only the
+  // requester's own words are checked. For code changes the AI's plan is checked too: there, its
+  // wording ("add a table", "touch auth") describes what will actually be built.
+  const { size, raisedBecause } = settings_change
+    ? applySizeFloor(aiSize, requestText)
+    : applySizeFloor(aiSize, requestText, ...parsed.plan.steps, ...parsed.plan.files_to_change);
   if (size !== "settings") settings_change = null;
 
   return {
