@@ -28,7 +28,21 @@ gh label create "risk:sensitive" --repo "$R" --color f59e0b --description "Sensi
 echo "→ secrets"
 ANTHROPIC_API_KEY="$(getenv ANTHROPIC_API_KEY)"; BOT="$(getenv GITHUB_BOT_TOKEN)"
 [ -n "$ANTHROPIC_API_KEY" ] && printf '%s' "$ANTHROPIC_API_KEY" | gh secret set ANTHROPIC_API_KEY --repo "$R" || echo "  ! ANTHROPIC_API_KEY missing in .env"
-[ -n "$BOT" ] && printf '%s' "$BOT" | gh secret set MADAR_BOT_TOKEN --repo "$R" || echo "  ! GITHUB_BOT_TOKEN missing in .env"
+# MADAR_BOT_TOKEN makes the AI developer open PRs as that account. Only use it for a separate bot
+# account: if it is the reviewer's own token, the reviewer could never approve those PRs.
+# Without it, PRs are opened by the Claude GitHub App (claude[bot]), which also triggers CI.
+if [ -n "$BOT" ]; then
+  BOT_LOGIN="$(GH_TOKEN="$BOT" gh api user --jq .login 2>/dev/null || true)"
+  ME="$(gh api user --jq .login)"
+  if [ -n "$BOT_LOGIN" ] && [ "$BOT_LOGIN" != "$ME" ]; then
+    printf '%s' "$BOT" | gh secret set MADAR_BOT_TOKEN --repo "$R"
+  else
+    echo "  · GITHUB_BOT_TOKEN belongs to $ME (the reviewer) — not setting MADAR_BOT_TOKEN; the Claude GitHub App opens PRs"
+    gh secret delete MADAR_BOT_TOKEN --repo "$R" >/dev/null 2>&1 || true
+  fi
+else
+  echo "  ! GITHUB_BOT_TOKEN missing in .env"
+fi
 
 echo "→ webhook"
 APP_URL="$(getenv PRODUCTION_URL)"; [ -z "$APP_URL" ] && APP_URL="$(getenv APP_BASE_URL)"

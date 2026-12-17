@@ -30,6 +30,14 @@ Last update: 2026-12-18 (Riyadh)
 - [ ] Demo seed: 2 real completed tickets (needs live Supabase + GitHub)
 
 ## Decisions I made
+- Supabase project `madar` (ref `uloyknrhliyolynbyxso`) in **eu-central-1 Frankfurt**. Supabase has no Middle East region, and Frankfurt sits about 10 ms from Railway's Amsterdam region, where the app runs. Mumbai is nearer to Riyadh but would add about 120 ms to every query.
+- Railway project `madar` (personal workspace), service `madar`, region **europe-west4 (Amsterdam)**, health check `/api/health` via `railway.json`. Railway says `railway.json` works until **2027-01-01**; before then run `railway config migrate --variables=unmanaged --apply` (it adds a `railway/iac` TS file that must be excluded from `tsconfig`/ESLint).
+- The DB connection goes through the Supabase pooler (`aws-0-eu-central-1`, session mode), because the direct DB host is IPv6-only.
+- The demo logins stay `admin@madar.demo` / `staff@madar.demo`, but their profile notification emails are plus-addresses of your Gmail, so emails #1 and #2 really arrive (`madar.demo` has no inbox).
+- **Passwords are not in PROGRESS.md**: the repo is public, and the admin can approve code that auto-deploys. They are in `PROGRESS.local.md` (gitignored).
+- The ticket worker runs only where `APP_BASE_URL == PRODUCTION_URL` (or when there's no production). A laptop sharing the production DB would otherwise "confirm" deploys in demo mode.
+- `GITHUB_BOT_TOKEN` is your own account, and you're the code owner, so it's **not** used as the AI developer's token: you can't approve your own PRs. The Claude GitHub App opens PRs (`claude[bot]`), which still triggers CI. The server uses your token for comments and merges.
+- `madar-foundation` is merged **before** the `main` ruleset is created (afterwards your own PR touching protected paths would need someone else's approval).
 - Supabase CLI installed from the official GitHub release binary into the npm global bin (Homebrew blocked by outdated Command Line Tools; disk too full to update them).
 - `cacheComponents` turned off: every page is per-user and auth-gated, and the older dynamic model is simpler and safer for a live demo.
 - `middleware.ts` is `src/proxy.ts` (Next 16 renamed it). CLAUDE.md and CODEOWNERS protect `src/proxy.ts` instead.
@@ -56,6 +64,11 @@ Last update: 2026-12-18 (Riyadh)
   - `PRODUCTION_URL` → deploy confirmation skipped
   - `TECH_ALERT_EMAIL` → alerts only in the server log + ticket timeline
 
+## Live resources
+- Production: https://madar-production-a3df1849.up.railway.app
+- Supabase: https://supabase.com/dashboard/project/uloyknrhliyolynbyxso
+- Demo logins: `admin@madar.demo`, `staff@madar.demo` (passwords in `PROGRESS.local.md`, local only)
+
 ## NEEDS FROM HUMAN (browser-only)
 1. Create or provide the `.env` (copy `.env.example`). Then I run `npm run db:migrate && npm run db:seed`.
 2. `gh auth login` on this machine, then `bash scripts/setup-github.sh` (I can run it).
@@ -67,21 +80,20 @@ Last update: 2026-12-18 (Riyadh)
 ## How to verify
 1. `npm install && npm run lint && npm run typecheck && npm test && npm run build` (all green now).
 2. With `.env` filled: `npm run db:migrate && npm run db:seed && npm run dev`.
-3. Log in as `staff@madar.demo` / `Madar-Staff-2026` → «طلب جديد» → «غيّروا سعر عضوية السفير إلى ٧٥٠ ريال» → «إرسال».
-4. Log in as `admin@madar.demo` / `Madar-Admin-2026` on a phone-width screen → طلبات التطوير → open → «اعتماد».
+3. Log in as `staff@madar.demo` → «طلب جديد» → «غيّروا سعر عضوية السفير إلى ٧٥٠ ريال» → «إرسال».
+4. Log in as `admin@madar.demo` on a phone-width screen → طلبات التطوير → open → «اعتماد».
 5. العضويات والخطط shows سفير = 750; the requester sees «تم الانتهاء»; سجل الإجراءات shows submit → triage → approve → price change (before/after) → done; `email_log` has email #1 and #2.
 6. Reject another ticket with a reason → the requester sees «لم يُعتمد» + reason, and no email is sent.
 7. Code ticket «أضيفوا عدد الأعضاء الفاعلين أعلى صفحة الأعضاء» → approve. Mock: done in about a minute. Live: issue → Claude → PR → CI → merge → deploy → email #2.
 
-Demo logins (created by `npm run db:seed`, change the passwords for production via `DEMO_ADMIN_PASSWORD` / `DEMO_STAFF_PASSWORD`):
-- admin: `admin@madar.demo` / `Madar-Admin-2026`
-- staff_volunteer: `staff@madar.demo` / `Madar-Staff-2026`
+Demo logins: `admin@madar.demo` and `staff@madar.demo`. Their strong generated passwords are in `PROGRESS.local.md` (gitignored, because the repo is public).
 
 ## Phase reports
 ### Phase 1 — Foundation ✅ (code + local verification)
 Scaffold, both migrations (applied to local Postgres; RLS + audit immutability checked), auth, RTL shell, plans editor, audit log, email adapter, CI and guardrail files. `lint`, `typecheck` and `build` pass. Production server smoke test: `/api/version` 200, `/api/health` 503 (no DB, as expected), manifest + icons 200, `/app/*` → login redirect.
 
-### Phase 2 — Tickets + approval ✅ (code) · live check pending Supabase
+### Phase 2 — Tickets + approval ✅ LIVE (local server + real Supabase + real Claude + real Brevo)
+2026-12-18 00:53: in Chrome at 375 px, staff submitted «غيّروا سعر عضوية السفير إلى ٧٥٠ ريال» (T-0001). The admin opened the ticket link while logged out → login → back to the ticket. Real AI summary: «سيتغير سعر عضوية السفير من ٧٠٠ ريال إلى ٧٥٠ ريال. لن يتغير أي شيء آخر في العضويات.» (size: settings). Approve → done in **18 s** total. The DB shows سفير = 750. `email_log` has 3 real Brevo sends (status `sent`, message ids): #1 to the admin, #2 to the requester + approver. The audit trail shows login → submitted → ai awaiting_approval → approved → applying_settings → plan price before/after → done. The price was then reset to 700 through the plans screen (audited 750 → 700).
 62 unit tests pass: state machine, label mapping (all 14 statuses → 5 labels, no technical words), size floor (13 sensitive cases + ordinary requests untouched), triage parsing with mocked AI output, mock heuristics, issue body, and webhook mapping helpers.
 
 ### Phase 3+4 — GitHub → Claude → merge → deploy → rollback ✅ (code) · live check pending GitHub + Railway

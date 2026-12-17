@@ -68,8 +68,8 @@ jobs:
         uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          # Bot PAT so that pushes/PRs trigger CI (events from GITHUB_TOKEN do not).
-          # If MADAR_BOT_TOKEN is not set, the action falls back to the Claude GitHub App.
+          # Empty unless a SEPARATE bot account's PAT is configured. Then the Claude GitHub App
+          # opens the PRs as claude[bot]: they trigger CI and the code owner can approve them.
           github_token: ${{ secrets.MADAR_BOT_TOKEN }}
           # Empty for @claude comments → the action runs in tag mode and answers the comment.
           prompt: ${{ steps.prompt.outputs.text }}

@@ -1,9 +1,9 @@
-# Replace @madar-tech-reviewer with the real GitHub handle of the association's tech reviewer.
-/.github/                 @madar-tech-reviewer
-/CLAUDE.md                @madar-tech-reviewer
-/CODEOWNERS               @madar-tech-reviewer
-/src/features/tickets/    @madar-tech-reviewer
-/src/lib/integrations/    @madar-tech-reviewer
-/src/lib/audit.ts         @madar-tech-reviewer
-/src/proxy.ts             @madar-tech-reviewer
-/supabase/migrations/     @madar-tech-reviewer
+# Tech reviewer: change this handle when the association has its own reviewer.
+/.github/                 @Basel-Alghamdi
+/CLAUDE.md                @Basel-Alghamdi
+/CODEOWNERS               @Basel-Alghamdi
+/src/features/tickets/    @Basel-Alghamdi
+/src/lib/integrations/    @Basel-Alghamdi
+/src/lib/audit.ts         @Basel-Alghamdi
+/src/proxy.ts             @Basel-Alghamdi
+/supabase/migrations/     @Basel-Alghamdi
