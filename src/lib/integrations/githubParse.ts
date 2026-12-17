@@ -23,3 +23,9 @@ export function extractUserSummary(body: string | null | undefined): string | nu
   const text = m?.[1]?.trim();
   return text ? text.replace(/\s+\n/g, "\n").slice(0, 600) : null;
 }
+
+/** Ticket number from an issue/run title like "[T-0007] short title". */
+export function extractTicketNumber(title: string | null | undefined): number | null {
+  const m = title?.match(/\[T-(\d{1,7})\]/);
+  return m ? Number(m[1]) : null;
+}

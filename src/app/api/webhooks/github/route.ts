@@ -3,8 +3,8 @@ import { verify } from "@octokit/webhooks-methods";
 import { env } from "@/lib/env";
 import { adminDb } from "@/lib/supabase/admin";
 import { logAction } from "@/lib/audit";
-import { failedJobsSummary, CI_WORKFLOW_NAME } from "@/lib/integrations/github";
-import { extractClosingIssue, extractIssueFromBranch, extractTicketId } from "@/lib/integrations/githubParse";
+import { AI_DEVELOPER_WORKFLOW_NAME, CI_WORKFLOW_NAME, failedJobsSummary, findOpenPullRequest, lastClaudeComment } from "@/lib/integrations/github";
+import { extractClosingIssue, extractIssueFromBranch, extractTicketId, extractTicketNumber } from "@/lib/integrations/githubParse";
 import { addEvent, findTicketBy, getTicket, transition, type Ticket } from "@/features/tickets/repo";
 import { failTicket, onCiResult, onPullRequest, tryMerge } from "@/features/tickets/pipeline";
 
@@ -115,7 +115,9 @@ async function handle(event: string, body: any) {
 
     case "workflow_run": {
       const run = body.workflow_run;
-      if (body.action !== "completed" || run?.name !== CI_WORKFLOW_NAME) return;
+      if (body.action !== "completed") return;
+      if (run?.name === AI_DEVELOPER_WORKFLOW_NAME) return onAiDeveloperFinished(run);
+      if (run?.name !== CI_WORKFLOW_NAME) return;
       const ticket = await findTicketBy("pr_head_sha", run.head_sha);
       if (!ticket) return;
       const ok = run.conclusion === "success";
@@ -139,4 +141,25 @@ async function handle(event: string, body: any) {
     default:
       return; // subscribed for visibility; CI decisions come from workflow_run
   }
+}
+
+/**
+ * The AI developer's run for an issue finished. If the ticket is still "building" and no PR exists,
+ * Claude declined or gave up: fail now (with its explanation) instead of waiting for the timeout.
+ */
+async function onAiDeveloperFinished(run: any) {
+  if (run.event !== "issues" || run.conclusion === "skipped" || run.conclusion === "cancelled") return;
+  const number = extractTicketNumber(run.display_title);
+  if (!number) return;
+  const { data } = await adminDb().from("tickets").select("*").eq("number", number).maybeSingle();
+  const ticket = data as Ticket | null;
+  if (!ticket || ticket.status !== "building" || !ticket.github_issue_number) return;
+  if (await findOpenPullRequest(ticket.id, ticket.github_issue_number)) return; // the PR webhook handles it
+  const explanation = (await lastClaudeComment(ticket.github_issue_number).catch(() => null)) ?? "";
+  await record(ticket, "workflow_run", `ai_developer_${run.conclusion}`, { run: run.html_url });
+  await failTicket(
+    ticket,
+    run.conclusion === "success" ? "AI developer finished without opening a PR (declined)" : `AI developer run ${run.conclusion}`,
+    `${explanation.slice(0, 1500)}\n\n${run.html_url}`,
+  );
 }

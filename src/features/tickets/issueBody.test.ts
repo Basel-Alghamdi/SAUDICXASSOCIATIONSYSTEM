@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildIssue } from "./issueBody";
-import { extractClosingIssue, extractIssueFromBranch, extractTicketId, extractUserSummary } from "@/lib/integrations/githubParse";
+import { extractClosingIssue, extractIssueFromBranch, extractTicketId, extractTicketNumber, extractUserSummary } from "@/lib/integrations/githubParse";
 
 const id = "0f8fad5b-d9cb-469f-a165-70867728950e";
 
@@ -41,6 +41,11 @@ describe("webhook mapping helpers", () => {
     expect(extractClosingIssue("see #4")).toBeNull();
     expect(extractIssueFromBranch("claude/issue-42-20261217-1200")).toBe(42);
     expect(extractIssueFromBranch("main")).toBeNull();
+  });
+
+  it("finds the ticket number in an issue or run title", () => {
+    expect(extractTicketNumber("[T-0003] إظهار عدد الأعضاء الفاعلين")).toBe(3);
+    expect(extractTicketNumber("Fix CI")).toBeNull();
   });
 
   it("extracts the plain-Arabic summary from a PR body", () => {

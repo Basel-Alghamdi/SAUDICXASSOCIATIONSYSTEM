@@ -156,3 +156,20 @@ export async function getReviewDecision(prNumber: number): Promise<string | null
   );
   return res.repository.pullRequest.reviewDecision;
 }
+
+export const AI_DEVELOPER_WORKFLOW_NAME = "Madar AI developer";
+
+/** The latest comment by Claude on an issue (its explanation when it declines), or null. */
+export async function lastClaudeComment(issueNumber: number): Promise<string | null> {
+  const { octokit, owner, repo } = gh();
+  const { data } = await octokit.rest.issues.listComments({ owner, repo, issue_number: issueNumber, per_page: 50 });
+  const mine = data.filter((c) => /claude/i.test(c.user?.login ?? ""));
+  return mine.length ? (mine[mine.length - 1].body ?? null) : null;
+}
+
+/** True when `head` is `base` or a later commit that contains it (i.e. base is already deployed). */
+export async function containsCommit(head: string, base: string): Promise<boolean> {
+  const { octokit, owner, repo } = gh();
+  const { data } = await octokit.rest.repos.compareCommitsWithBasehead({ owner, repo, basehead: `${base}...${head}`, per_page: 1 });
+  return data.status === "identical" || data.status === "ahead";
+}

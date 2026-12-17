@@ -1,7 +1,7 @@
 # Madar build progress
 Last update: 2026-12-18 (Riyadh)
 
-## Current phase: 1–5 code complete — waiting for credentials to run live (Phase 2/3/4 live checks)
+## Current phase: LIVE in production — final code-ticket run in progress
 
 ## Done
 - [x] Next.js 16.5 + TS strict + Tailwind v4 + ESLint scaffold, `src/` layout; scripts `dev build start lint typecheck test db:migrate db:seed`
@@ -24,10 +24,13 @@ Last update: 2026-12-18 (Riyadh)
 ## In progress
 - [x] `.env` created (local values, random webhook secret, owner/repo, tech alert email); `npm run secrets` for hidden key entry
 - [x] CLIs: gh 2.91.0, supabase 3.7.0 (official release binary, checksum-verified; Homebrew refused because the Xcode Command Line Tools are outdated), railway 5.90.4 (npm)
-- [ ] Waiting for: `gh auth login --web`, `supabase login`, `railway login`, `npm run secrets`, `/install-github-app`
-- [ ] Live run against a real Supabase project (blocked: no `.env`)
-- [ ] GitHub setup (blocked: `gh` not logged in)
-- [ ] Demo seed: 2 real completed tickets (needs live Supabase + GitHub)
+- [x] Logins + keys done; Claude GitHub App installed manually
+- [x] Supabase `madar` created, migrated, seeded; demo logins created
+- [x] Railway project/service `madar` deployed from `main`; all server variables set
+- [x] GitHub: labels, `ANTHROPIC_API_KEY` secret, webhook (ping 200, signature verified), `madar-main` ruleset active
+- [x] PR #1 merged after green CI → production deployed in 148 s, `/api/health` ok
+- [x] Production no-code ticket T-0004: done in 25.6 s, real emails
+- [ ] Production code ticket T-0003 (issue #4) — Claude building
 
 ## Decisions I made
 - Supabase project `madar` (ref `uloyknrhliyolynbyxso`) in **eu-central-1 Frankfurt**. Supabase has no Middle East region, and Frankfurt sits about 10 ms from Railway's Amsterdam region, where the app runs. Mumbai is nearer to Riyadh but would add about 120 ms to every query.
@@ -96,7 +99,10 @@ Scaffold, both migrations (applied to local Postgres; RLS + audit immutability c
 2026-12-18 00:53: in Chrome at 375 px, staff submitted «غيّروا سعر عضوية السفير إلى ٧٥٠ ريال» (T-0001). The admin opened the ticket link while logged out → login → back to the ticket. Real AI summary: «سيتغير سعر عضوية السفير من ٧٠٠ ريال إلى ٧٥٠ ريال. لن يتغير أي شيء آخر في العضويات.» (size: settings). Approve → done in **18 s** total. The DB shows سفير = 750. `email_log` has 3 real Brevo sends (status `sent`, message ids): #1 to the admin, #2 to the requester + approver. The audit trail shows login → submitted → ai awaiting_approval → approved → applying_settings → plan price before/after → done. The price was then reset to 700 through the plans screen (audited 750 → 700).
 62 unit tests pass: state machine, label mapping (all 14 statuses → 5 labels, no technical words), size floor (13 sensitive cases + ordinary requests untouched), triage parsing with mocked AI output, mock heuristics, issue body, and webhook mapping helpers.
 
-### Phase 3+4 — GitHub → Claude → merge → deploy → rollback ✅ (code) · live check pending GitHub + Railway
+### Production incident + fix (T-0002)
+The first production run of «غيّروا سعر عضوية السفير إلى ٧٥٠ ريال» was classified as a sensitive **code** ticket. The AI's plan said "plans **table**/config", and the size floor matched "table". It went to GitHub as issue #2. Claude correctly refused to fake a settings change in code, following CLAUDE.md. I closed issue #2 and marked T-0002 failed (with an audit row). The fix (PR #3) makes valid whitelisted settings changes check only the requester's text; it has a regression test. It merged after green CI (no bypass needed) and deployed in 33 s, after which the re-run T-0004 passed.
+
+### Phase 3+4 — GitHub → Claude → merge → deploy → rollback ✅ (code) · live run in progress
 Workflows validated as YAML; the prompt step was simulated locally. The end-to-end timing log will go here after the first live run.
 
 ### Phase 5 — Hardening ✅ (code) · demo seed pending
