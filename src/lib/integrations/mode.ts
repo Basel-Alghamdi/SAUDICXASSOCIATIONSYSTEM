@@ -4,7 +4,7 @@ import { env } from "@/lib/env";
 /** Which integrations run for real and which run in mock mode (missing env vars). */
 export function integrationModes() {
   return {
-    email: env.senderApiKey() && env.senderFromEmail() ? "live" : "mock",
+    email: env.brevoApiKey() && env.brevoFromEmail() ? "live" : "mock",
     ai: env.anthropicApiKey() ? "live" : "mock",
     github: env.githubBotToken() && env.githubOwner() && env.githubRepo() ? "live" : "mock",
     deploy: env.productionUrl() ? "live" : "mock",

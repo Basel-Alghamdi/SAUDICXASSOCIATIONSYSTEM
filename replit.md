@@ -3,7 +3,7 @@
 **What it is:** the Saudi CX Association's platform. Next.js 16 (App Router, TypeScript strict, Tailwind v4), Supabase (Postgres + Auth + Storage), Arabic RTL, mobile-first PWA.
 
 **Run:** `npm install` then `npm run dev` (port 3000). Deploy: build `npm run build`, run `npm run start`.
-**Secrets:** add everything from `.env.example` to Replit Secrets. Missing integrations (Anthropic, Sender, GitHub) automatically run in mock mode. Supabase is required for login.
+**Secrets:** add everything from `.env.example` to Replit Secrets. Missing integrations (Anthropic, Brevo, GitHub) automatically run in mock mode. Supabase is required for login.
 **Database:** migrations are in `supabase/migrations/` and applied with `npm run db:migrate` (needs `SUPABASE_DB_URL`). Demo users come from `npm run db:seed`.
 
 ## Layout

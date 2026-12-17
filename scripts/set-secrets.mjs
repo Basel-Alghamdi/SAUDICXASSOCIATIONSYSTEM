@@ -8,8 +8,8 @@ import readline from "node:readline";
 const ENV = path.resolve(process.cwd(), ".env");
 const PROMPTS = [
   { key: "ANTHROPIC_API_KEY", label: "Anthropic API key (console.anthropic.com → API keys)", hidden: true },
-  { key: "SENDER_API_KEY", label: "Sender.net API token (app.sender.net → Settings → API access tokens)", hidden: true },
-  { key: "SENDER_FROM_EMAIL", label: "Sender 'from' email (must be a verified sender address)", hidden: false },
+  { key: "BREVO_API_KEY", label: "Brevo API key (app.brevo.com → SMTP & API → API keys)", hidden: true },
+  { key: "BREVO_FROM_EMAIL", label: "Brevo 'from' email (must be a verified sender in Brevo → Senders)", hidden: false },
   { key: "GITHUB_BOT_TOKEN", label: "GitHub token for the bot (contents, issues, pull requests, webhooks: read/write)", hidden: true },
   { key: "ELEVENLABS_API_KEY", label: "ElevenLabs API key (optional)", hidden: true },
 ];

@@ -37,7 +37,8 @@ Last update: 2026-12-18 (Riyadh)
 - Triage enables Anthropic's server-side refusal fallback (`fallbacks: "default"`) so a safety-classifier false positive doesn't drop a request; effort `low` (it's a short classification). If the call still fails, the ticket gets «تعذّر إنشاء الملخص تلقائياً — راجع نص الطلب».
 - Without `ANTHROPIC_API_KEY`, triage uses simple heuristics: it recognizes «غيّروا سعر عضوية السفير إلى ٧٥٠» as a settings change, so the no-code demo works with no AI key.
 - The size floor also scans the AI's own plan (steps/files), not just the request text. A settings change that the floor raises to sensitive becomes a code ticket.
-- "cc the approver" on email #2 is a second send: Sender's send endpoint takes one recipient.
+- "cc the approver" on email #2 is a second send, so each person gets their own email and `email_log` row.
+- Email provider is **Brevo** (`POST https://api.brevo.com/v3/smtp/email`), replacing Sender.net (changed 2026-12-18 at your request).
 - Pipeline progress is driven by an in-process worker every 15 s (started in `instrumentation.ts`) plus webhooks. State lives in the DB, so Railway restarting the app during our own deploy is safe.
 - CI is detected through `workflow_run` events for the workflow named `CI` (and polling as fallback). `check_suite` is subscribed but ignored.
 - Sensitive PRs merge only when GitHub's `reviewDecision` is `APPROVED`. A human merge is also accepted, and the deploy is tracked as normal.
@@ -50,7 +51,7 @@ Last update: 2026-12-18 (Riyadh)
 - **No `.env` / `.env.local` exists in the project.** Every key is missing:
   - Supabase (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DB_URL`). **Required**: login and the DB don't work without it. There is no mock for it.
   - `ANTHROPIC_API_KEY` → mock triage
-  - `SENDER_API_KEY`, `SENDER_FROM_EMAIL` → emails logged as `mocked` in `email_log`
+  - `BREVO_API_KEY`, `BREVO_FROM_EMAIL` → emails logged as `mocked` in `email_log`
   - `GITHUB_OWNER/REPO/BOT_TOKEN/WEBHOOK_SECRET` → simulated build pipeline (~1 minute)
   - `PRODUCTION_URL` → deploy confirmation skipped
   - `TECH_ALERT_EMAIL` → alerts only in the server log + ticket timeline

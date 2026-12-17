@@ -62,7 +62,7 @@ npm run dev               # http://localhost:3000
 | GitHub | نقل ملكية المستودع لحساب/منظمة الجمعية (Settings ← Transfer) |
 | Supabase | نقل المشروع لمنظمة الجمعية (Project Settings ← Transfer) |
 | Railway | نقل المشروع لفريق الجمعية، أو إنشاء مشروع جديد وربطه بالمستودع |
-| Anthropic / Sender | مفاتيح باسم الجمعية، تُضاف في Variables |
+| Anthropic / Brevo | مفاتيح باسم الجمعية، تُضاف في Variables |
 
 بعد النقل: حدّث المتغيرات، وشغّل `scripts/setup-github.sh` مرة أخرى، وحدّث `CODEOWNERS` باسم المراجع الفني.
 

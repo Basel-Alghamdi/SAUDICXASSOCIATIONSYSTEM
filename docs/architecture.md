@@ -9,7 +9,7 @@
 | In-app AI | Anthropic Messages API, structured outputs (`messages.parse` + zod), server-side refusal fallback | `src/lib/integrations/ai.ts`, `src/features/tickets/triage.ts` |
 | AI developer | `anthropics/claude-code-action@v1` | `.github/workflows/madar-ai-developer.yml` |
 | Code host | GitHub (octokit REST + GraphQL), signed webhooks | `src/lib/integrations/github.ts`, `src/app/api/webhooks/github` |
-| Email | Sender.net | `src/lib/integrations/email.ts` |
+| Email | Brevo (transactional API) | `src/lib/integrations/email.ts` |
 | Hosting | Railway (auto-deploy `main`), Replit-compatible | `.replit` |
 
 ## Ticket flow

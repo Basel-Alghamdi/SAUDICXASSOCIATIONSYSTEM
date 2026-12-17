@@ -27,6 +27,21 @@
 4. Replace `@madar-tech-reviewer` in `CODEOWNERS` with the real reviewer.
 5. If `MADAR_BOT_TOKEN` is not used, install the Claude GitHub App on the repo (browser step: run `/install-github-app` in Claude Code).
 
+### Railway variables (production service)
+Set these in Railway → the service → Variables (`.env` values, except the two URLs):
+
+| Variable | Value in production |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | from Supabase |
+| `APP_BASE_URL`, `PRODUCTION_URL` | the Railway public URL, e.g. `https://madar-production.up.railway.app` |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Anthropic |
+| `BREVO_API_KEY`, `BREVO_FROM_EMAIL`, `BREVO_FROM_NAME` | Brevo (sender address must be verified in Brevo) |
+| `GITHUB_OWNER`, `GITHUB_REPO`, `GITHUB_BOT_TOKEN`, `GITHUB_WEBHOOK_SECRET` | GitHub |
+| `TECH_ALERT_EMAIL`, `MAX_ACTIVE_CODE_TICKETS` | team email, `3` |
+| `ELEVENLABS_API_KEY`, `ELEVENLABS_AGENT_ID`, `CRON_SECRET` | optional |
+
+Not needed on Railway: `SUPABASE_DB_URL` (migrations run from a laptop) and `RAILWAY_TOKEN`. Railway sets `RAILWAY_GIT_COMMIT_SHA` itself, and `/api/version` uses it.
+
 ### Monitoring
 - Each ticket's technical timeline, GitHub links and last error are under «خيارات متقدمة» on the ticket page.
 - `سجل الإجراءات` (`/app/audit`) has every change with before/after values.
@@ -54,4 +69,4 @@ Ticket page → «خيارات متقدمة» → «إعادة المحاولة�
 | GitHub Actions | CI (~3 min/run) plus AI developer runs (up to 45 min each) |
 | Railway | One always-on service |
 | Supabase | Free tier is enough to start; Pro for daily backups |
-| Sender.net | Two emails per ticket; the free tier is enough |
+| Brevo | Two emails per ticket; the free tier (300 emails/day) is enough |

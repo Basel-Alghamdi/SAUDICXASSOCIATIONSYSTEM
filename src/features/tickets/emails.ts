@@ -56,7 +56,7 @@ export async function sendDoneEmail(ticket: Ticket) {
     },
     { label: "فتح المنصة", url: `${env.appBaseUrl()}/app` },
   );
-  // Sender's send endpoint takes a single recipient, so the "cc" to the approver is a second send.
+  // The "cc" to the approver is a separate send, so each recipient gets their own email and email_log row.
   const recipients = [{ email: requester.email, name: requester.full_name }];
   const approver = await staffById(ticket.approved_by);
   if (approver && approver.email !== requester.email) recipients.push({ email: approver.email, name: approver.full_name });
