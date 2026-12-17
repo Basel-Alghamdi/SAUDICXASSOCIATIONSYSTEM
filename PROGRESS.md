@@ -1,5 +1,5 @@
 # Madar build progress
-Last update: 2026-12-17 23:59 (Riyadh)
+Last update: 2026-12-18 (Riyadh)
 
 ## Current phase: 1–5 code complete — waiting for credentials to run live (Phase 2/3/4 live checks)
 
@@ -22,11 +22,15 @@ Last update: 2026-12-17 23:59 (Riyadh)
 - [x] Rate limits: 5 tickets/user/day, `MAX_ACTIVE_CODE_TICKETS` queue
 
 ## In progress
+- [x] `.env` created (local values, random webhook secret, owner/repo, tech alert email); `npm run secrets` for hidden key entry
+- [x] CLIs: gh 2.91.0, supabase 3.7.0 (official release binary, checksum-verified; Homebrew refused because the Xcode Command Line Tools are outdated), railway 5.90.4 (npm)
+- [ ] Waiting for: `gh auth login --web`, `supabase login`, `railway login`, `npm run secrets`, `/install-github-app`
 - [ ] Live run against a real Supabase project (blocked: no `.env`)
 - [ ] GitHub setup (blocked: `gh` not logged in)
 - [ ] Demo seed: 2 real completed tickets (needs live Supabase + GitHub)
 
 ## Decisions I made
+- Supabase CLI installed from the official GitHub release binary into the npm global bin (Homebrew blocked by outdated Command Line Tools; disk too full to update them).
 - `cacheComponents` turned off: every page is per-user and auth-gated, and the older dynamic model is simpler and safer for a live demo.
 - `middleware.ts` is `src/proxy.ts` (Next 16 renamed it). CLAUDE.md and CODEOWNERS protect `src/proxy.ts` instead.
 - AI triage uses **structured outputs** (`messages.parse` + zod) instead of a forced tool call: current models (incl. `claude-sonnet-5-5`) reject forced `tool_choice` with a 400. Same guarantee (schema-valid JSON).

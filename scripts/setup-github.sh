@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 getenv() { # read KEY from env, then .env, then .env.local
   local v="${!1:-}"
   for f in .env .env.local; do
-    if [ -z "$v" ] && [ -f "$f" ]; then v="$(grep -E "^$1=" "$f" | head -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//' -e 's/[[:space:]]*#.*$//')"; fi
+    if [ -z "$v" ] && [ -f "$f" ]; then v="$(grep -E "^$1=" "$f" | head -1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//')"; fi
   done
   printf '%s' "$v"
 }
