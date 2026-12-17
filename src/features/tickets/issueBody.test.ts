@@ -53,4 +53,9 @@ describe("webhook mapping helpers", () => {
     expect(extractUserSummary(body)).toBe("صار يظهر عدد الأعضاء الفاعلين أعلى صفحة الأعضاء.");
     expect(extractUserSummary("no section")).toBeNull();
   });
+
+  it("drops the tool attribution line after the summary (T-0005 regression)", () => {
+    const body = `## ملخص للمستخدم\nصار المسؤول يشوف في الصفحة الرئيسية بطاقة جديدة باسم «الأعضاء الفاعلون».\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)`;
+    expect(extractUserSummary(body)).toBe("صار المسؤول يشوف في الصفحة الرئيسية بطاقة جديدة باسم «الأعضاء الفاعلون».");
+  });
 });
