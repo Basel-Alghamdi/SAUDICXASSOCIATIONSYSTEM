@@ -4,6 +4,7 @@ import { env } from "@/lib/env";
 import { createSnapshot } from "@/lib/snapshot";
 import {
   commentOnIssue,
+  containsCommit,
   createIssue,
   extractUserSummary,
   findOpenPullRequest,
@@ -206,6 +207,17 @@ async function productionSha(): Promise<string | null> {
 const shaMatches = (live: string | null, expected: string | null) =>
   Boolean(live && expected && (live === expected || live.startsWith(expected) || expected.startsWith(live)));
 
+/** Production runs `expected` or a later main commit that includes it (other tickets may have merged since). */
+async function isDeployed(live: string | null, expected: string | null): Promise<boolean> {
+  if (shaMatches(live, expected)) return true;
+  if (!live || !expected || live === "dev" || !isGithubLive()) return false;
+  try {
+    return await containsCommit(live, expected);
+  } catch {
+    return false;
+  }
+}
+
 export async function isProductionHealthy(): Promise<boolean> {
   const url = env.productionUrl();
   if (!url) return true;
@@ -244,7 +256,7 @@ export async function checkDeploy(ticket: Ticket): Promise<void> {
   const live = env.productionUrl() && ticket.merge_commit_sha !== "mock";
   if (live) {
     const sha = await productionSha();
-    if (!shaMatches(sha, ticket.merge_commit_sha)) {
+    if (!(await isDeployed(sha, ticket.merge_commit_sha))) {
       if (age(ticket.deploy_started_at) > DEPLOY_TIMEOUT_MS) {
         await failTicket(ticket, "Deploy not confirmed within 15 minutes", `production sha=${sha}, expected=${ticket.merge_commit_sha}`);
       }
@@ -314,7 +326,7 @@ export async function checkRollback(ticket: Ticket): Promise<void> {
     return;
   }
   const sha = await productionSha();
-  if (shaMatches(sha, ticket.revert_merge_sha) || !env.productionUrl()) {
+  if (!env.productionUrl() || (await isDeployed(sha, ticket.revert_merge_sha))) {
     const done = await transition(ticket, "rolled_back", { actorType: "system", messageAr: "تم التراجع عن التغيير" });
     if (done) await sendTechAlert(done, "Rollback deployed — production is back to the previous version");
   }
