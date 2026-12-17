@@ -1,0 +1,9 @@
+# Tech reviewer: change this handle when the association has its own reviewer.
+/.github/                 @Basel-Alghamdi
+/CLAUDE.md                @Basel-Alghamdi
+/CODEOWNERS               @Basel-Alghamdi
+/src/features/tickets/    @Basel-Alghamdi
+/src/lib/integrations/    @Basel-Alghamdi
+/src/lib/audit.ts         @Basel-Alghamdi
+/src/proxy.ts             @Basel-Alghamdi
+/supabase/migrations/     @Basel-Alghamdi

@@ -1,0 +1,25 @@
+// Pure helpers for mapping GitHub payloads to tickets (no I/O; unit-tested).
+
+export const ticketMarker = (ticketId: string) => `<!-- madar-ticket:${ticketId} -->`;
+const MARKER_RE = /<!--\s*madar-ticket:([0-9a-f-]{36})\s*-->/i;
+export const extractTicketId = (body: string | null | undefined) => body?.match(MARKER_RE)?.[1] ?? null;
+
+/** Issue number from "Closes #12" / "Fixes #12" / "Resolves #12" in a PR body. */
+export function extractClosingIssue(body: string | null | undefined): number | null {
+  const m = body?.match(/\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s+#(\d+)/i);
+  return m ? Number(m[1]) : null;
+}
+
+/** Issue number from a branch name like claude/issue-12-20261217 or issue-12. */
+export function extractIssueFromBranch(ref: string | null | undefined): number | null {
+  const m = ref?.match(/issue[-_/](\d+)/i);
+  return m ? Number(m[1]) : null;
+}
+
+/** The «## ملخص للمستخدم» section of a PR body (plain-Arabic "what changed"). */
+export function extractUserSummary(body: string | null | undefined): string | null {
+  if (!body) return null;
+  const m = body.match(/##\s*ملخص للمستخدم\s*\n([\s\S]*?)(?:\n##\s|\n<!--|$)/);
+  const text = m?.[1]?.trim();
+  return text ? text.replace(/\s+\n/g, "\n").slice(0, 600) : null;
+}
