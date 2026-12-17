@@ -4,6 +4,7 @@ import { requireStaff } from "@/lib/auth";
 import { adminDb } from "@/lib/supabase/admin";
 import { Card, btn } from "@/components/ui";
 import { TicketCard, type TicketCardData } from "@/features/tickets/TicketCard";
+import { countActiveMemberships } from "@/features/memberships/activeCount";
 
 export const metadata: Metadata = { title: "الرئيسية" };
 
@@ -41,7 +42,7 @@ export default async function HomePage() {
   const staff = await requireStaff("/app");
   const admin = staff.role === "admin";
   const db = adminDb();
-  const [{ data: mine }, stats] = await Promise.all([
+  const [{ data: mine }, stats, activeMemberships] = await Promise.all([
     db
       .from("tickets")
       .select("id, number, title, status, created_at, rejected_reason")
@@ -49,6 +50,7 @@ export default async function HomePage() {
       .order("created_at", { ascending: false })
       .limit(3),
     admin ? monthStats() : Promise.resolve(null),
+    admin ? countActiveMemberships(db).catch(() => null) : Promise.resolve(null),
   ]);
 
   return (
@@ -68,6 +70,18 @@ export default async function HomePage() {
         </div>
         <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white/20 text-2xl">+</span>
       </Link>
+
+      {admin && (
+        <Card>
+          <dl className="flex items-center justify-between gap-4">
+            <dt className="text-lg font-bold">الأعضاء الفاعلون</dt>
+            <dd className="text-3xl font-bold text-brand-700">{activeMemberships ?? "—"}</dd>
+          </dl>
+          <p className="mt-1 text-sm text-slate-500">
+            {activeMemberships === null ? "تعذّر تحميل العدد حالياً." : "عدد العضويات النشطة حالياً."}
+          </p>
+        </Card>
+      )}
 
       {stats && (
         <Card>
