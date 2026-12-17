@@ -145,7 +145,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
           <div className="min-w-0">
             <p className="font-semibold">{requester?.full_name ?? "—"}</p>
             <p className="text-sm text-slate-600">
-              {requester?.role ? ROLE_LABELS[requester.role as Role] : ""} · <span className="ltr">{requester?.email}</span>
+              {requester?.role ? ROLE_LABELS[requester.role as Role] : ""} · <span className="ltr break-all">{requester?.email}</span>
             </p>
           </div>
         </div>
