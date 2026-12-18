@@ -87,3 +87,8 @@ Ticket page → «خيارات متقدمة» → «إعادة المحاولة�
 | Railway | One always-on service |
 | Supabase | Free tier is enough to start; Pro for daily backups |
 | Brevo | Two emails per ticket; the free tier (300 emails/day) is enough |
+
+## Events, certificates, campaigns, monitoring (background jobs)
+- A jobs loop (production instance only, every minute) sends 24 h event reminders, recomputes leave-risk hourly (instant admin alert for new high-risk members; medium list on Sundays after 09:00), and sends scheduled or deferred campaigns.
+- Campaigns never email `@example.com` / `@madar.demo` (logged «تجريبي») and stay under `BREVO_DAILY_LIMIT` (default 300, minus 20 kept for transactional emails); the rest is sent the next day automatically.
+- Certificate PDFs are generated on demand from the stored record (`/verify/<code>/pdf`), so nothing is stored in Storage.

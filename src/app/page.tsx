@@ -37,7 +37,7 @@ const ENGINES = [
     img: "/landing/marketing.png",
     color: "text-violet-300",
     dot: "bg-violet-300",
-    href: "/app",
+    href: "/app/campaigns",
   },
   {
     n: "04",
@@ -47,15 +47,15 @@ const ENGINES = [
     img: "/landing/predict.png",
     color: "text-mint-300",
     dot: "bg-mint-300",
-    href: "/app",
+    href: "/app/monitoring",
   },
 ] as const;
 
 const MODULES = [
   { t: "العضوية", d: "تقديم، مراجعة، دفع، تفعيل وتجديد.", href: "/join" },
   { t: "البرامج والفعاليات", d: "تسجيل، قبول، تذكير، وحضور بالـ QR.", href: "/events" },
-  { t: "الشهادات", d: "شهادة لكل حاضر بضغطة، وتحقق علني.", href: "/app" },
-  { t: "لوحة البيانات", d: "الأعضاء، الإيرادات، الحضور والطلبات.", href: "/app" },
+  { t: "الشهادات", d: "شهادة لكل حاضر بضغطة، وتحقق علني.", href: "/app/events" },
+  { t: "لوحة البيانات", d: "الأعضاء، الإيرادات، الحضور والطلبات.", href: "/app/dashboard" },
 ];
 
 export default function Landing() {
