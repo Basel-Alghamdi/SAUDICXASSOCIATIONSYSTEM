@@ -1,41 +1,51 @@
 # Madar build progress
 
-## «ملخص الصباح» — morning summary (2026-12-18, 04:00 Riyadh)
+## «ملخص الصباح» — morning summary (2026-12-18, updated 07:30 Riyadh)
 
-**Production:** https://madar-production-a3df1849.up.railway.app (health ✓; every item below was merged only after green CI, then the no-code ticket regression passed on production)
+**Production:** https://madar-production-a3df1849.up.railway.app (health ✓). Every PR merged only after green CI, and the production no-code ticket regression passed after each merge (PRs #15–#20).
 
-**Logins** (passwords are in `PROGRESS.local.md` on this laptop, never committed, because the repo is public):
-- admin: `admin@madar.demo`
-- staff: `staff@madar.demo`
-- `qa1…qa6@madar.demo`: rehearsal-only staff accounts. Use these for practice so `staff@` keeps its 5-per-day quota for the live demo.
+**Logins** (passwords in `PROGRESS.local.md` on this laptop only; the repo is public):
+- admin `admin@madar.demo` · staff `staff@madar.demo` · rehearsal accounts `qa1…qa6@madar.demo` (practise with these; keep `staff@`'s 5-a-day quota for the demo).
 
-**Works on production (tested tonight):**
-1. «طلبات التطوير», with the **no-failure** rule: one clarifying question before approval, polite decline before approval for forbidden requests only, automatic re-planning after approval. Users never see a failure label.
-2. No-code ticket «غيّروا سعر عضوية السفير إلى ٧٥٠ ريال» end to end: about 20 s, with real emails.
-3. Code ticket end to end, run last night (T-0005): 3 min 44 s from approval to done.
-4. «الأعضاء»: 197 demo members, labelled «بيانات تجريبية», with search, filters, a member page and «شغّل التذكيرات الآن».
-5. Membership journey on `/join`: apply → admin approval → «دفع تجريبي» → activation (CX-number) → welcome email → in the register. It ran on production in 36 s with real emails. Renewal and board approval also tested.
-6. «مساعد مدار» voice assistant: connects on production with a Saudi voice and creates tickets with `channel=voice`.
-7. «إغلاق الطلب»: T-0002 and T-0003 are closed.
+### What is real on production, item by item
+| Item | Status on production |
+|---|---|
+| A) No-failure rule | ✓ clarify once / decline only forbidden / auto re-plan; users never see a failure label |
+| B) Design system + landing page | ✓ «Night» design system on every page (fonts, colours, components from your zip); public landing page at `/` with the four engines |
+| 1) Members + seed | ✓ 197 demo members, search, filters, member page (now also certificates + CPD hours this year) |
+| 2) Membership journey | ✓ apply → review → «دفع تجريبي» → CX number → welcome email → renewal reminders |
+| 3) Programs & events + RSVP | ✓ create (4 kinds, in-person/online, capacity, CPD, open/closed, members-only/public), public RSVP link, accept/decline/waitlist or auto-accept to capacity, acceptance email with QR + `.ics`, 24 h reminder (jobs loop), QR or checklist check-in, attendance rate. Seed: 12 past events + 3 upcoming. **Tested on production** with real emails to `+madar-event-prod`. |
+| 4) Certificates | ✓ editable template with live preview, «إصدار الشهادات» = PDF for every attendee + email + saved on the member, public `/verify/<code>`, CPD hours on the member page. 608 demo certificates. **Tested on production** (PDF emailed). |
+| 5) Dashboard | ✓ KPIs (members by type, expiring 30/60, renewal rate, revenue month/year, pending applications, events + attendance, certificates, development requests), charts, date range, CSV export |
+| 6) Member monitoring | ✓ transparent leave-risk (6 weighted factors), 70/40 thresholds, «ليش؟» + «الخطوة المقترحة», one-click invite / personal email, hourly recompute, instant admin alert, weekly medium list (Sundays) |
+| 7) Campaigns & notifications | ✓ compose in Arabic, 5 segments, preview, live recipient count, test-send to yourself, confirmation dialog with the count, send now or schedule, click tracking, «أعد الإرسال لمن لم يتفاعل», in-app announcements banner. Demo `@example.com` recipients are **never sent** and logged «تجريبي»; Brevo daily limit respected (300/day, 20 kept for transactional) |
+| 8) Admin agent tools | ✓ the assistant can create an event, answer «كم حضر …؟», email an event's attendees, always confirming first (server re-checks). It also accepts typed messages. Agent updated with `npm run voice:setup`. |
+| 9) Demo reset | ✓ also resets events, certificates, renewals, test campaigns/announcements. **Not run.** |
 
-**Test on your phone, step by step:**
-1. Open the production URL in Safari → Share → «Add to Home Screen» → open «مدار».
-2. Log in as **staff** → tap the 🎤 button (bottom corner) → allow the mic → say «أبغى أضيف عمود رقم الجوال في قائمة الأعضاء» → when it asks «أرسل الطلب؟» say «إيه» → you should see the toast «تم إرسال طلبك T-00xx». Then ask «وش صار على طلباتي؟».
-3. Log out → log in as **admin** → «طلبات التطوير» → open that ticket → read «وش بيتغيّر» → «اعتماد». The approval email arrives in your Gmail (`+madar-admin`).
-4. As admin: 🎤 → «وش الطلبات اللي تنتظر اعتمادي؟» → «افتح الطلب الأول» → the page opens. (It never approves by voice.)
-5. «الأعضاء» → filter «تنتهي قريباً» → open a member → back → «شغّل التذكيرات الآن».
-6. In a private tab, open `/join` → «سفير» → fill the form with your own email → «إرسال الطلب». Then as admin: «طلبات العضوية» → open it → «موافقة». Back in the applicant tab: «إكمال الدفع» → «دفع تجريبي» → you get a CX number and a welcome email.
-7. Before the demo, reset the demo data from this laptop: `npm run demo:reset` (dry run), then `npm run demo:reset -- --yes`. ⚠️ This changes production data, by design. It keeps T-0004 and T-0005.
+### Test on your phone, step by step
+1. **Install:** open the production URL in Safari → you land on the new landing page → Share → «Add to Home Screen».
+2. **Events (admin):** «الفعاليات» → «+ فعالية جديدة» → workshop, tomorrow 18:00, capacity 2, CPD 3, auto-accept on → «إنشاء الفعالية» → «مشاركة / نسخ».
+3. **RSVP (any phone, private tab):** open the shared link → register with your Gmail → you see the ticket with a QR. Check Gmail: acceptance email with QR + calendar file.
+4. **Check-in:** as admin, scan that QR with the iPhone camera → «تأكيد الحضور» → «✓ تم تسجيل الحضور». (Or tick the box in the event's list.)
+5. **Certificates:** «تعديل» the event → set the date to yesterday → «حفظ» → «🎓 إصدار الشهادات» → the PDF arrives in Gmail → tap «تحقق من الشهادة» → «✓ شهادة صحيحة». Also try «قالب الشهادة»: change the signatory and watch the preview.
+6. **Dashboard:** «لوحة البيانات» → switch «هذا الشهر / هذه السنة» → «تصدير CSV».
+7. **Monitoring:** «مراقبة الأعضاء» → tab «مرتفع» → tap a member → read «ليش؟» and «الخطوة المقترحة» → «ادعه لـ …» (demo address: logged, not sent).
+8. **Campaigns:** «الحملات والإشعارات» → «+ حملة جديدة» → segment «حضور فعالية محددة» → see the count → «حفظ ومراجعة» → «أرسل تجربة» to your Gmail → «أرسل الآن» → confirm the count. Then publish an announcement and see the banner on «الرئيسية».
+9. **Agent:** as admin tap 🎤 (or type in the box): «كم حضر ورشة قياس رضا العملاء؟» → then «أنشئ ورشة اسمها … يوم … الساعة 7 المسا في مقر الجمعية» → it reads a summary and asks «أنشئها؟» → «إيه». Then «أرسل إيميل لحضور ورشة قياس رضا العملاء: شكراً لحضوركم» → it says the count and asks «أرسل؟».
+10. **Tickets still work:** as staff, «طلب جديد» or 🎤 → «غيّروا سعر عضوية السفير إلى ٧٥٠ ريال» → as admin approve → done in ~25 s. (Then set it back to 700 in «العضويات والخطط».)
+11. **Before the demo:** `npm run demo:reset` (dry run), then `npm run demo:reset -- --yes`. ⚠️ Changes production data by design; keeps T-0004/T-0005; removes everything titled «[اختبار]».
 
-**Keys / browser clicks I need from you:**
-- Optional, Tap test payments: get a `sk_test_…` key in the Tap dashboard → `npm run secrets` (paste it at the TAP prompt) → tell me, and I'll set it on Railway. Without it, the clearly labelled «دفع تجريبي» is used.
-- Nothing else is required. (The ElevenLabs key can't add library voices, `voices_write`; the Saudi voice «Fahad» already in your account is used instead.)
+### Keys / clicks I need from you
+- Nothing required.
+- Optional: Tap `sk_test_…` key → `npm run secrets` → tell me (otherwise «دفع تجريبي» is used).
+- ⚠️ Fonts: «ABC Favorit Arabic» and «Coco Gothic Pro» from your design are now in the public repo. If your team doesn't hold a web licence for them, tell me and I'll switch to a free Arabic font (one-line change).
+- Brevo free plan = 300 emails/day. If you upgrade, set `BREVO_DAILY_LIMIT` on Railway.
 
 ---
 
-Last update: 2026-12-18 04:00 (Riyadh)
+Last update: 2026-12-18 07:30 (Riyadh)
 
-## Current phase: LIVE — overnight queue (Part A + items 5–8) done; fixes only after 12:00
+## Current phase: LIVE — full overnight queue (A, B, 1–9) done by 07:30; fixes only after 12:00
 
 ## Done
 - [x] Next.js 16.5 + TS strict + Tailwind v4 + ESLint scaffold, `src/` layout; scripts `dev build start lint typecheck test db:migrate db:seed`
@@ -70,6 +80,17 @@ Last update: 2026-12-18 04:00 (Riyadh)
 - [x] Fix: the user summary no longer includes Claude Code's attribution line (T-0005 email #2 had it; the stored summary was corrected, with an audit row)
 
 ## Decisions I made
+- **Second overnight (2026-12-18, 04:00–07:30):**
+  - The design system is applied by remapping Tailwind's colour scales onto the DS tokens in `globals.css`, so every page (old and new, and future AI-built ones) switches together without touching protected files' markup.
+  - Certificate PDFs: pdf-lib can't join Arabic letters, so text is shaped with fontkit and drawn as vector paths (fonts converted to TTF in `src/features/certificates/fonts/`). Renders identically in every viewer.
+  - QR check-in = the QR opens `/checkin/<token>` and staff confirm with one tap (works with the iPhone camera, no scanner app).
+  - Certificates qualify = accepted + checked in. Serial `CX-CERT-<year>-<n>`; demo serials use a `D` prefix so they never collide.
+  - Renewal rate = completed renewal applications ÷ (renewals + memberships that lapsed) in the period. Demo renewal history (124) is seeded so the number is realistic.
+  - Leave-risk is rule-based with fixed, visible weights (expiry 25, attendance 20, last activity 20, engagement 15, payments 10, profile 10). Engagement = event registrations + campaign clicks (we don't track email opens).
+  - Campaign "acted" = clicked the button (tracked redirect). Sending requires the confirmed count to equal the current audience size.
+  - A separate jobs loop (`src/features/jobs/`) runs event reminders, risk and campaigns, on the production instance only, so the protected tickets worker was not touched.
+  - The email adapter got an additive `attachments` option (for `.ics` and PDFs) and the DS colours; no behaviour change for existing emails.
+  - Freed disk on this laptop: cleared `.next/cache` and the npm download cache (re-downloads on demand).
 - **Overnight (2026-12-18):**
   - No-failure rule: triage decides proceed / clarify (once) / decline (forbidden only). A build-time app map (pages + tables) lets triage build missing prerequisites instead of declining. After approval: 5 CI fixes, then up to 2 automatic re-plans; re-approval only if the change became sensitive.
   - The "database" size-floor now matches schema changes only (new table/column, migration), not any mention of a table.
@@ -142,6 +163,16 @@ Last update: 2026-12-18 04:00 (Riyadh)
 Demo logins: `admin@madar.demo` and `staff@madar.demo`. Their strong generated passwords are in `PROGRESS.local.md` (gitignored, because the repo is public).
 
 ## Phase reports
+### Second overnight queue (2026-12-18 04:00 → 07:30 Riyadh)
+| Item | PR | Production regression |
+|---|---|---|
+| B. Design system «Night» + landing page | #15 | ✓ T-0015 26 s |
+| 3+4. Programs & events + certificates | #16 | ✓ T-0016 26 s; events flow on prod ✓ (RSVP → QR → check-in → certificate PDF emailed → verify) |
+| 5. Dashboard | #17 | ✓ T-0017 26 s |
+| 6. Member monitoring | #18 | ✓ T-0018 24 s |
+| 7. Campaigns & notifications | #19 | ✓ |
+| 8. Admin agent tools | #20 | see below |
+
 ### Overnight queue (2026-12-18 03:06 → 04:00 Riyadh)
 | Item | PR | Production regression |
 |---|---|---|

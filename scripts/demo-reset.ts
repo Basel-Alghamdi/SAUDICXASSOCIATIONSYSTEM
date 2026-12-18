@@ -95,7 +95,7 @@ async function main() {
   must(await db.from("announcements").delete().like("text", "[اختبار]%"), "test announcements");
   must(await db.from("member_risk").delete().not("membership_id", "is", null), "risk snapshots (recomputed by the jobs loop)");
   const seeded = { ...(await seedDemoMembers({ url: url!, serviceKey: key! })), ...(await seedDemoRenewals({ url: url!, serviceKey: key! })), ...(await seedDemoEvents({ url: url!, serviceKey: key! })) };
-  must(await db.from("settings").delete().eq("key", "reminders_last_run"), "settings");
+  must(await db.from("settings").delete().in("key", ["reminders_last_run", "risk_last_run"]), "settings"); // risk is recomputed by the jobs loop within a minute
 
   must(
     await db.from("audit_log").insert({
