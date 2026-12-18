@@ -60,4 +60,43 @@ describe("voice client tools", () => {
     const f = vi.fn(async () => { throw new Error("offline"); }) as unknown as typeof fetch;
     expect(await createVoiceTools({ fetch: f, navigate: vi.fn() }).get_my_requests()).toBe("تعذّر جلب الطلبات الآن.");
   });
+
+  it("create_event never creates without confirmed=true", async () => {
+    const f = fakeFetch({ "POST /api/agent/events": { status: 200, body: { id: "e1", title: "ورشة", date: "الأحد" } } });
+    const navigate = vi.fn();
+    const tools = createVoiceTools({ fetch: f, navigate });
+    const first = await tools.create_event({ title: "ورشة الرضا", date: "2026-12-28", location: "الرياض" });
+    expect(first).toContain("لم يُنشأ شيء بعد");
+    expect(f).not.toHaveBeenCalled();
+    const second = await tools.create_event({ title: "ورشة الرضا", date: "2026-12-28", location: "الرياض", confirmed: true });
+    expect(second).toContain("تم إنشاء");
+    expect(JSON.parse((f as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1].body).confirmed).toBe(true);
+    expect(navigate).toHaveBeenCalledWith("/app/events/e1");
+  });
+
+  it("answers «how many attended X»", async () => {
+    const f = fakeFetch({ "GET /api/agent/events?q=%D9%88%D8%B1%D8%B4%D8%A9%20%D8%A7%D9%84%D8%B1%D8%B6%D8%A7": { status: 200, body: [{ id: "e1", title: "ورشة قياس رضا العملاء", kind: "ورشة عمل", date: "1 مارس", past: true, registered: 40, accepted: 36, attended: 28, rate: 78 }] } });
+    const out = await createVoiceTools({ fetch: f, navigate: vi.fn() }).event_attendance({ event_name: "ورشة الرضا" });
+    expect(out).toBe("«ورشة قياس رضا العملاء» (1 مارس): حضر 28 من 36 مقبول، نسبة الحضور 78٪.");
+  });
+
+  it("email_event_attendees previews the count first and sends only after confirmation, with that count", async () => {
+    const q = "GET /api/agent/events?q=%D8%A7%D9%84%D9%88%D8%B1%D8%B4%D8%A9";
+    const calls: unknown[] = [];
+    const f = vi.fn(async (url: string, init?: RequestInit) => {
+      const key = `${init?.method ?? "GET"} ${url}`;
+      if (key === q) return new Response(JSON.stringify([{ id: "e1", title: "الورشة", past: true }]));
+      const body = JSON.parse(String(init?.body ?? "{}"));
+      calls.push(body);
+      if (body.confirm_count === undefined) return new Response(JSON.stringify({ preview: true, total: 30, real: 2, demo: 28 }));
+      return new Response(JSON.stringify({ sent: true, result: "بدأ الإرسال: 2 أُرسل، 28 تجريبي لم يُرسل." }));
+    }) as unknown as typeof fetch;
+    const tools = createVoiceTools({ fetch: f, navigate: vi.fn() });
+    const preview = await tools.email_event_attendees({ event_name: "الورشة", message: "شكراً لحضوركم" , confirmed: true });
+    expect(preview).toContain("لم يُرسل شيء بعد");
+    expect(preview).toContain("30 شخص");
+    const sent = await tools.email_event_attendees({ event_name: "الورشة", message: "شكراً لحضوركم", confirmed: true });
+    expect(sent).toContain("بدأ الإرسال");
+    expect(calls.at(-1)).toMatchObject({ confirm_count: 30 });
+  });
 });

@@ -167,6 +167,8 @@
     }
   ],
   "apiRoutes": [
+    "/api/agent/events",
+    "/api/agent/events/[id]/email",
     "/api/cron/tick",
     "/api/events/qr/[token]",
     "/api/health",

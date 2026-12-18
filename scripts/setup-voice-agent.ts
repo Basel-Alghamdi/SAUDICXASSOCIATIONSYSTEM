@@ -75,10 +75,60 @@ const TOOLS = [
       required: ["number"],
     },
   },
+  {
+    type: "client",
+    name: "create_event",
+    description:
+      "Admins only: create an event/workshop/program/dialogue session. First call WITHOUT confirmed to get a summary; read it to the user and ask «أنشئها؟». Call again with confirmed=true ONLY after a clear yes. Dates as YYYY-MM-DD (today is {{today}}), time HH:MM Riyadh.",
+    expects_response: true,
+    response_timeout_secs: 30,
+    parameters: {
+      type: "object",
+      properties: {
+        kind: { type: "string", description: "One of: event, workshop, program, dialogue" },
+        title: { type: "string", description: "Arabic title" },
+        date: { type: "string", description: "YYYY-MM-DD" },
+        time: { type: "string", description: "HH:MM, 24h, Riyadh time. Default 18:00" },
+        mode: { type: "string", description: "in_person or online" },
+        location: { type: "string", description: "Venue for in-person events" },
+        online_url: { type: "string", description: "Meeting link for online events (https://…)" },
+        capacity: { type: "number", description: "Number of seats (optional)" },
+        cpd_hours: { type: "number", description: "CPD hours for certificates (optional)" },
+        confirmed: { type: "boolean", description: "true ONLY after the user clearly confirmed the summary" },
+      },
+      required: ["title", "date"],
+    },
+  },
+  {
+    type: "client",
+    name: "event_attendance",
+    description: "Admins only: how many registered/attended an event, by its (spoken) name. Read the numbers exactly as returned.",
+    expects_response: true,
+    response_timeout_secs: 20,
+    parameters: { type: "object", properties: { event_name: { type: "string", description: "The event name as the user said it" } }, required: ["event_name"] },
+  },
+  {
+    type: "client",
+    name: "email_event_attendees",
+    description:
+      "Admins only: email the attendees of an event. The first call only returns the recipient count and nothing is sent; read it with the message to the user and ask «أرسل؟». Call again with confirmed=true ONLY after a clear yes.",
+    expects_response: true,
+    response_timeout_secs: 60,
+    parameters: {
+      type: "object",
+      properties: {
+        event_name: { type: "string", description: "The event name as the user said it" },
+        subject: { type: "string", description: "Short Arabic email subject (optional)" },
+        message: { type: "string", description: "The email body in Arabic, as agreed with the user" },
+        confirmed: { type: "boolean", description: "true ONLY after the user clearly confirmed" },
+      },
+      required: ["event_name", "message"],
+    },
+  },
 ];
 
 const PROMPT = `أنت «مساعد مدار»، مساعد صوتي ذكي (ذكاء اصطناعي) لموظفي ومتطوعي جمعية تجربة العميل داخل منصة مدار.
-المستخدم الحالي: {{user_name}} — دوره: {{user_role}}.
+المستخدم الحالي: {{user_name}} — دوره: {{user_role}}. تاريخ اليوم: {{today}} (بتوقيت الرياض).
 
 أسلوبك:
 - تكلّم بلهجة سعودية ودودة ومختصرة جداً (جملة أو جملتين).
@@ -94,9 +144,16 @@ const PROMPT = `أنت «مساعد مدار»، مساعد صوتي ذكي (ذ�
 
 متابعة الطلبات: استدعِ get_my_requests واقرأ الحالات كما هي حرفياً.
 
-للمسؤولين فقط: get_pending_approvals لقراءة الطلبات المنتظرة. للاعتماد أو الرفض استدعِ open_ticket بالرقم ثم قل «فتحت لك الطلب، اعتمده من الشاشة». أنت لا تعتمد ولا ترفض أي طلب بالصوت أبداً.`;
+للمسؤولين فقط: get_pending_approvals لقراءة الطلبات المنتظرة. للاعتماد أو الرفض استدعِ open_ticket بالرقم ثم قل «فتحت لك الطلب، اعتمده من الشاشة». أنت لا تعتمد ولا ترفض أي طلب بالصوت أبداً.
 
-const FIRST_MESSAGE = "هلا! أنا مساعد مدار. وش تبغى أسوي لك؟ تقدر تطلب تعديل على المنصة أو تسأل عن طلباتك.";
+أدوات المسؤولين للفعاليات (وكيل الإدارة):
+- إنشاء فعالية: اجمع الاسم والتاريخ والوقت والمكان (أو أنها عن بُعد)، ثم استدعِ create_event بدون confirmed، اقرأ الملخص واسأل «أنشئها؟». لا تستدعها مع confirmed=true إلا بعد موافقة واضحة.
+- «كم حضر …؟»: استدعِ event_attendance واقرأ الأرقام كما هي.
+- إرسال إيميل لحضور فعالية: اتفق مع المستخدم على نص قصير، استدعِ email_event_attendees بدون confirmed، اقرأ عدد المستلمين والنص واسأل «أرسل؟». لا ترسل إلا بعد موافقة واضحة.
+- بعد الإرسال اقرأ النتيجة كما رجعت حرفياً (كم أُرسل فعلاً، وكم عنوان تجريبي لم يُرسل له).
+- قاعدة ذهبية: لا تنشئ ولا ترسل أي شيء بدون تأكيد صريح من المستخدم.`;
+
+const FIRST_MESSAGE = "هلا! أنا مساعد مدار، مساعد ذكاء اصطناعي. وش تبغى أسوي لك؟ تقدر تطلب تعديل على المنصة، تسأل عن طلباتك، أو تدير الفعاليات.";
 
 // ---------------------------------------------------------------------------
 /** Prefers a Saudi Arabic voice already in the account; otherwise adds «Sultan» from the library. */
@@ -133,13 +190,17 @@ function agentBody(voiceId: string, toolIds: string[], llm: string) {
         first_message: FIRST_MESSAGE,
         language: "ar",
         prompt: { prompt: PROMPT, llm, tool_ids: toolIds, timezone: "Asia/Riyadh" },
-        dynamic_variables: { dynamic_variable_placeholders: { user_name: "متطوع", user_role: "متطوع" } },
+        dynamic_variables: { dynamic_variable_placeholders: { user_name: "متطوع", user_role: "متطوع", today: "2026-12-18" } },
       },
       tts: { voice_id: voiceId, model_id: TTS_MODEL },
       turn: { silence_end_call_timeout: 60 },
       conversation: { max_duration_seconds: 300 },
     },
-    platform_settings: { auth: { enable_auth: true } },
+    platform_settings: {
+      auth: { enable_auth: true },
+      // Lets the app open a typed (text-only) session with the same agent and tools.
+      overrides: { conversation_config_override: { conversation: { text_only: true } } },
+    },
   };
 }
 
