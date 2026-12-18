@@ -20,6 +20,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   const items: NavItem[] = [
     { href: "/app", label: "الرئيسية", icon: "🏠", exact: true },
+    ...(canSeeMembers(staff) ? [{ href: "/app/dashboard", label: "لوحة البيانات", icon: "📊" }] : []),
     ...(canSeeMembers(staff) ? [{ href: "/app/members", label: "الأعضاء", icon: "👥" }] : []),
     { href: "/app/events", label: "الفعاليات", icon: "📅" },
     ...(reviewsAccess ? [{ href: "/app/applications", label: "طلبات العضوية", icon: "🪪", badge: pendingApplications }] : []),
@@ -34,8 +35,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       : []),
   ];
   // Mobile bottom bar: at most 5 slots; the rest live under «المزيد».
+  const PRIORITY = ["/app", "/app/tickets", "/app/dashboard", "/app/events", "/app/tickets/mine", "/app/members", "/app/applications"];
+  const ranked = [...items].sort((a, b) => (PRIORITY.indexOf(a.href) + 1 || 99) - (PRIORITY.indexOf(b.href) + 1 || 99));
   const bottom: NavItem[] =
-    items.length <= 5 ? items : [...items.slice(0, 4), { href: "/app/more", label: "المزيد", icon: "☰" }];
+    items.length <= 5 ? items : [...ranked.slice(0, 4), { href: "/app/more", label: "المزيد", icon: "☰" }];
 
   return (
     <div className="ds-glow min-h-dvh lg:flex">

@@ -11,6 +11,7 @@ export default async function MorePage() {
   const admin = staff.role === "admin";
   const links = [
     { href: "/app", label: "الرئيسية", icon: "🏠" },
+    ...(canSeeMembers(staff) ? [{ href: "/app/dashboard", label: "لوحة البيانات", icon: "📊" }] : []),
     ...(canSeeMembers(staff) ? [{ href: "/app/members", label: "الأعضاء", icon: "👥" }] : []),
     { href: "/app/events", label: "الفعاليات", icon: "📅" },
     ...(["admin", "board", "finance"].includes(staff.role) ? [{ href: "/app/applications", label: "طلبات العضوية", icon: "🪪" }] : []),

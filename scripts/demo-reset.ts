@@ -16,6 +16,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { seedDemoMembers } from "./lib/demo-members.mjs";
 import { seedDemoEvents } from "./lib/demo-events.mjs";
+import { seedDemoRenewals } from "./lib/demo-renewals.mjs";
 
 const KEEP_TICKETS = [4, 5];
 const PLANS = [
@@ -90,7 +91,7 @@ async function main() {
   // --- 4. demo members + bookkeeping ------------------------------------------------------
   // Test events created during rehearsals are titled «[اختبار] …».
   must(await db.from("events").delete().eq("is_demo", false).like("title", "[اختبار]%"), "test events");
-  const seeded = { ...(await seedDemoMembers({ url: url!, serviceKey: key! })), ...(await seedDemoEvents({ url: url!, serviceKey: key! })) };
+  const seeded = { ...(await seedDemoMembers({ url: url!, serviceKey: key! })), ...(await seedDemoRenewals({ url: url!, serviceKey: key! })), ...(await seedDemoEvents({ url: url!, serviceKey: key! })) };
   must(await db.from("settings").delete().eq("key", "reminders_last_run"), "settings");
 
   must(
