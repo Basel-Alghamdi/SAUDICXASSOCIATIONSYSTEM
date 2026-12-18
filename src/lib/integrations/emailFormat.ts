@@ -75,12 +75,12 @@ export function htmlToText(html: string): string {
 /** Wraps body HTML in an RTL, mobile-friendly email layout with an optional big button. */
 export function wrapEmailHtml(bodyHtml: string, button?: { label: string; url: string }): string {
   const btn = button
-    ? `<p style="margin:28px 0 8px;text-align:center"><a href="${escapeHtml(button.url)}" style="display:inline-block;background:#0f766e;color:#ffffff;text-decoration:none;font-weight:700;font-size:18px;padding:14px 32px;border-radius:12px">${escapeHtml(button.label)}</a></p>`
+    ? `<p style="margin:28px 0 8px;text-align:center"><a href="${escapeHtml(button.url)}" style="display:inline-block;background:#5a3cf0;color:#f5fbff;text-decoration:none;font-weight:700;font-size:18px;padding:14px 32px;border-radius:999px">${escapeHtml(button.label)}</a></p>`
     : "";
   return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;padding:0;background:#f1f5f9">
 <div dir="rtl" style="max-width:560px;margin:0 auto;padding:24px 16px;font-family:Tahoma,'Segoe UI',Arial,sans-serif;text-align:right;color:#0f172a;line-height:1.8;font-size:16px">
-<div style="font-weight:800;font-size:20px;color:#0f766e;margin-bottom:16px">مدار · جمعية تجربة العميل</div>
+<div style="font-weight:800;font-size:20px;color:#2a1785;margin-bottom:16px">مدار · جمعية تجربة العميل</div>
 <div style="background:#ffffff;border-radius:16px;padding:24px">${bodyHtml}${btn}</div>
 <p style="color:#64748b;font-size:12px;margin-top:16px">هذه رسالة آلية من منصة مدار.</p>
 </div></body></html>`;

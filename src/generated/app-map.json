@@ -26,6 +26,21 @@
       "adminOnly": true
     },
     {
+      "route": "/app/campaigns",
+      "title": "الحملات والإشعارات",
+      "adminOnly": true
+    },
+    {
+      "route": "/app/campaigns/[id]",
+      "title": "الحملة",
+      "adminOnly": true
+    },
+    {
+      "route": "/app/campaigns/new",
+      "title": "حملة جديدة",
+      "adminOnly": true
+    },
+    {
       "route": "/app/dashboard",
       "title": "لوحة البيانات",
       "adminOnly": false

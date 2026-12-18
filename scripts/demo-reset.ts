@@ -62,7 +62,7 @@ async function main() {
   console.log(`tickets to delete (keeping ${KEEP_TICKETS.map((n) => `T-${String(n).padStart(4, "0")}`).join(", ")}): ${tickets.length}`);
   console.log(`test applicants to remove: ${testApps.length}`);
   console.log(`plans to restore: ${changedPlans.map((p) => p.code).join(", ") || "none (already original)"} (all 6 are rewritten)`);
-  console.log("demo members/applications/events: reseeded (is_demo rows only); «[اختبار]» events removed");
+  console.log("demo members/applications/events: reseeded (is_demo rows only); «[اختبار]» events, campaigns and announcements removed");
   if (!apply) return;
 
   // --- 1. plans ----------------------------------------------------------------------------
@@ -91,6 +91,9 @@ async function main() {
   // --- 4. demo members + bookkeeping ------------------------------------------------------
   // Test events created during rehearsals are titled «[اختبار] …».
   must(await db.from("events").delete().eq("is_demo", false).like("title", "[اختبار]%"), "test events");
+  must(await db.from("campaigns").delete().like("subject", "%[اختبار]%"), "test campaigns");
+  must(await db.from("announcements").delete().like("text", "[اختبار]%"), "test announcements");
+  must(await db.from("member_risk").delete().not("membership_id", "is", null), "risk snapshots (recomputed by the jobs loop)");
   const seeded = { ...(await seedDemoMembers({ url: url!, serviceKey: key! })), ...(await seedDemoRenewals({ url: url!, serviceKey: key! })), ...(await seedDemoEvents({ url: url!, serviceKey: key! })) };
   must(await db.from("settings").delete().eq("key", "reminders_last_run"), "settings");
 
