@@ -91,6 +91,11 @@
       "adminOnly": true
     },
     {
+      "route": "/app/settings/certificate/member-card",
+      "title": "قالب المنتسب",
+      "adminOnly": true
+    },
+    {
       "route": "/app/settings/plans",
       "title": "العضويات والخطط",
       "adminOnly": true

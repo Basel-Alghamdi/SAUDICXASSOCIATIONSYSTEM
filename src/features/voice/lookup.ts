@@ -51,6 +51,7 @@ export const PAGES = {
   new_campaign: ["/app/campaigns/new", "حملة جديدة"],
   plans: ["/app/settings/plans", "العضويات والخطط"],
   certificate: ["/app/settings/certificate", "قالب الشهادة"],
+  member_card: ["/app/settings/certificate/member-card", "قالب المنتسب"],
   audit: ["/app/audit", "سجل الإجراءات"],
 } as const satisfies Record<string, readonly [string, string]>;
 

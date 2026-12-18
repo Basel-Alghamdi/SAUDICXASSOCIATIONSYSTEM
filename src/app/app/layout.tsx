@@ -57,7 +57,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     ...(admin
       ? [
           { href: "/app/settings/plans", label: "العضويات والخطط", icon: "plans" as const, group: "الإعدادات" },
-          { href: "/app/settings/certificate", label: "قالب الشهادة", icon: "certificate" as const, group: "الإعدادات" },
+          { href: "/app/settings/certificate", label: "قالب الشهادة", icon: "certificate" as const, group: "الإعدادات", exact: true },
+          { href: "/app/settings/certificate/member-card", label: "قالب المنتسب", icon: "certificate" as const, group: "الإعدادات" },
           { href: "/app/audit", label: "سجل الإجراءات", icon: "audit" as const, group: "الإعدادات" },
         ]
       : []),

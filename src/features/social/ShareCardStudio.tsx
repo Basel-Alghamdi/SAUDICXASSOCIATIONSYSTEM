@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ChangeEvent } from "react";
-import { Check, Copy, Download, ExternalLink, ImagePlus, Share2, Trash2 } from "lucide-react";
+import { BadgeCheck, Check, CircleAlert, CircleCheck, Copy, Download, ExternalLink, ImagePlus, Share2, Trash2 } from "lucide-react";
 import { btn, cx } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
 import {
@@ -161,13 +161,20 @@ type Props = {
   organization: boolean;
   /** «welcome» for the association's own posts, «proud» for the member's. */
   defaultMessage: CardMessage;
+  /**
+   * Staff page «قالب المنتسب»: the member's stored photo (same-origin URL), or null when they have none. When set
+   * (even to null) the photo is managed by the page, so the studio hides its own on-device photo picker.
+   */
+  photoUrl?: string | null;
+  /** Staff page: records the card as issued; on success the PNG is downloaded too. */
+  onIssue?: (choice: { design: CardDesign; message: CardMessage; honorific: Honorific }) => Promise<{ ok: true } | { ok: false; error: string }>;
 };
 
 /**
  * Make a 1080×1080 card announcing the membership, in one of the association's designs, then download it or share it
  * to LinkedIn, X or WhatsApp. The name and plan come from the membership; the photo stays in the browser.
  */
-export function ShareCardStudio({ name, plan, organization, defaultMessage }: Props) {
+export function ShareCardStudio({ name, plan, organization, defaultMessage, photoUrl, onIssue }: Props) {
   const { t } = useI18n();
   const ids = { msg: useId(), honor: useId(), text: useId(), photo: useId() };
   const main = useRef<HTMLCanvasElement>(null);
@@ -180,6 +187,9 @@ export function ShareCardStudio({ name, plan, organization, defaultMessage }: Pr
   // The post text follows the message and honorific; an edit is kept until one of those changes.
   const [edit, setEdit] = useState<{ key: string; text: string } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [issuing, setIssuing] = useState(false);
+  const [issued, setIssued] = useState<{ ok: boolean; text: string } | null>(null);
+  const managedPhoto = photoUrl !== undefined;
   const shareFiles = useSyncExternalStore(noSubscribe, canShareFiles, () => false);
 
   const input = (d: CardDesign): CardInput => ({ design: d, message, name, plan, honorific, organization });
@@ -193,6 +203,20 @@ export function ShareCardStudio({ name, plan, organization, defaultMessage }: Pr
       live = false;
     };
   }, []);
+
+  // The page remounts the studio (key) when the member or their photo changes.
+  useEffect(() => {
+    if (!photoUrl) return;
+    let live = true;
+    fetch(photoUrl, { cache: "no-store" })
+      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
+      .then((b) => createImageBitmap(b, { imageOrientation: "from-image" }))
+      .then((bmp) => live && setPhoto(bmp))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [photoUrl]);
 
   useEffect(() => {
     if (!assets) return;
@@ -227,6 +251,17 @@ export function ShareCardStudio({ name, plan, organization, defaultMessage }: Pr
     a.download = fileName;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  const issue = async () => {
+    if (!onIssue || issuing) return;
+    setIssuing(true);
+    setIssued(null);
+    const r = await onIssue({ design, message, honorific }).catch(() => ({ ok: false as const, error: "تعذّر الإصدار، حاول مرة أخرى." }));
+    setIssuing(false);
+    if (r.ok) {
+      await download();
+      setIssued({ ok: true, text: t("تم إصدار البطاقة وحفظها في السجل.") });
+    } else setIssued({ ok: false, text: t(r.error) });
   };
   const share = async () => {
     if (!main.current) return;
@@ -306,6 +341,7 @@ export function ShareCardStudio({ name, plan, organization, defaultMessage }: Pr
           </div>
         )}
 
+        {!managedPhoto && (
         <div>
           <span className="field__label mb-2 block">{t("الصورة")}</span>
           <div className="flex flex-wrap items-center gap-2">
@@ -323,6 +359,7 @@ export function ShareCardStudio({ name, plan, organization, defaultMessage }: Pr
           </div>
           <p className="field__help mt-1.5">{t("الصورة تبقى على جهازك ولا تُرفع لأي مكان. بدونها تظهر الأحرف الأولى من الاسم.")}</p>
         </div>
+        )}
 
         <div>
           <label htmlFor={ids.text} className="field__label mb-2 block">{t("نص المنشور")}</label>
@@ -330,7 +367,13 @@ export function ShareCardStudio({ name, plan, organization, defaultMessage }: Pr
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={download} disabled={!assets} className={btn.primary}>
+          {onIssue && (
+            <button type="button" onClick={issue} disabled={!assets || issuing} aria-busy={issuing || undefined} className={btn.primary}>
+              <BadgeCheck aria-hidden className="size-4" strokeWidth={1.75} />
+              {t("إصدار البطاقة")}
+            </button>
+          )}
+          <button type="button" onClick={download} disabled={!assets} className={onIssue ? btn.secondary : btn.primary}>
             <Download aria-hidden className="size-4" strokeWidth={1.75} />
             {t("تنزيل الصورة")}
           </button>
@@ -345,6 +388,12 @@ export function ShareCardStudio({ name, plan, organization, defaultMessage }: Pr
             {copied ? t("تم النسخ") : t("نسخ النص")}
           </button>
         </div>
+        {issued && (
+          <p role="status" className={cx("flex items-center gap-2 text-sm", issued.ok ? "text-success-fg" : "text-danger-fg")}>
+            {issued.ok ? <CircleCheck aria-hidden className="size-4 shrink-0" strokeWidth={1.75} /> : <CircleAlert aria-hidden className="size-4 shrink-0" strokeWidth={1.75} />}
+            {issued.text}
+          </p>
+        )}
         <div className="flex flex-wrap gap-2">
           {(
             [
