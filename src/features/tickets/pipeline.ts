@@ -13,7 +13,6 @@ import {
   findOpenPullRequest,
   getCiStatus,
   getPullRequest,
-  getReviewDecision,
   isGithubLive,
   revertPullRequest,
   squashMerge,
@@ -229,7 +228,10 @@ export async function onCiResult(ticket: Ticket, sha: string, status: "pending" 
   await tryMerge({ ...ticket, checks_status: "success", checks_sha: sha });
 }
 
-/** Snapshot, then squash-merge. Sensitive tickets wait for the code owner's approval. */
+/**
+ * Snapshot, then squash-merge. The admin's approval inside Madar is the only human gate (the association's team has
+ * no GitHub access): sensitive tickets are merged like the others once CI passes, with a note in their timeline.
+ */
 export async function tryMerge(ticket: Ticket): Promise<void> {
   if (ticket.status !== "pr_open" || ticket.checks_status !== "success") return;
   if (isGithubLive()) {
@@ -241,14 +243,7 @@ export async function tryMerge(ticket: Ticket): Promise<void> {
       return failTicket(ticket, "PR is not mergeable (conflicts)", pr.url);
     }
     if (ticket.size === "sensitive") {
-      const decision = await getReviewDecision(ticket.pr_number);
-      if (decision !== "APPROVED") {
-        if (ticket.last_error !== "awaiting_code_owner_review") {
-          await patchTicket(ticket.id, { last_error: "awaiting_code_owner_review" });
-          await addEvent(ticket.id, "awaiting_review", "system", "تغيير حساس — بانتظار المراجعة الفنية", { decision });
-        }
-        return;
-      }
+      await addEvent(ticket.id, "sensitive_merge", "system", "تغيير حساس — اعتمده المسؤول، ويُدمج بعد نجاح الفحص الآلي", {});
     }
   }
 
