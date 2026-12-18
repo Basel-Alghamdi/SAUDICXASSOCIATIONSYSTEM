@@ -6,6 +6,7 @@ import { PDFDocument, PDFName, PDFRawStream } from "pdf-lib";
 vi.mock("server-only", () => ({}));
 const { renderCertificatePdf } = await import("./pdf");
 const { DEFAULT_TEMPLATE } = await import("./template");
+const { LOGO_ASPECT } = await import("./designs");
 
 describe("certificate PDF", () => {
   it("prints the association logo", async () => {
@@ -34,16 +35,18 @@ describe("certificate PDF", () => {
 
   it("has a print-quality white logo for the dark designs", () => {
     const preview = readFileSync(path.join(process.cwd(), "src/features/certificates/CertificatePreview.tsx"), "utf8");
-    expect(preview).toContain("/brand/cx-logo-hd-white.png");
-    const png = readFileSync(path.join(process.cwd(), "public/brand/cx-logo-hd-white.png"));
+    expect(preview).toContain("/brand/cxa-logo-white.png");
+    const png = readFileSync(path.join(process.cwd(), "public/brand/cxa-logo-white.png"));
     expect(png.subarray(1, 4).toString()).toBe("PNG");
-    expect(png.readUInt32BE(16)).toBe(632); // same size as cx-logo-hd.png
+    expect(png.readUInt32BE(16)).toBe(3000); // same size as cxa-logo-indigo.png
+    expect(png.readUInt32BE(20)).toBe(646);
   });
 
-  it("uses the same logo file as the live preview", () => {
+  it("uses the same logo file as the live preview, drawn at the file's own ratio", () => {
     const preview = readFileSync(path.join(process.cwd(), "src/features/certificates/CertificatePreview.tsx"), "utf8");
-    expect(preview).toContain("/brand/cx-logo-hd.png");
-    const png = readFileSync(path.join(process.cwd(), "public/brand/cx-logo-hd.png"));
+    expect(preview).toContain("/brand/cxa-logo-indigo.png");
+    const png = readFileSync(path.join(process.cwd(), "public/brand/cxa-logo-indigo.png"));
     expect(png.subarray(1, 4).toString()).toBe("PNG");
+    expect(LOGO_ASPECT).toBeCloseTo(png.readUInt32BE(16) / png.readUInt32BE(20), 6);
   });
 });

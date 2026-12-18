@@ -14,7 +14,7 @@ export default async function VerifyPage({ params }: { params: Promise<{ code: s
   return (
     <main className="ds-glow flex min-h-dvh flex-col items-center justify-center p-4">
       <div className="w-full max-w-md">
-        <div className="mb-6 text-center"><Link href="/"><Logo sub="جمعية تجربة العميل" /></Link></div>
+        <div className="mb-6 text-center"><Link href="/"><Logo /></Link></div>
         {cert ? (
           <Card>
             <p className="flex items-center gap-2 text-2xl font-black text-mint-300"><span aria-hidden className="flex size-10 items-center justify-center rounded-full bg-mint-300 text-ink">✓</span> شهادة صحيحة</p>

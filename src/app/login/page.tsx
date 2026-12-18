@@ -31,7 +31,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <div className="w-full max-w-sm">
         <div className="mb-6 text-center">
           <h1 className="sr-only">{t("مدار")}</h1>
-          <Logo sub={t("جمعية تجربة العميل")} className="scale-125" />
+          <Logo className="scale-125" />
         </div>
         <div className="rounded-3xl border border-night-700 bg-night-900/90 p-6">
           {inactive && (

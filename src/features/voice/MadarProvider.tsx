@@ -1,22 +1,45 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ConversationProvider, useConversation } from "@elevenlabs/react";
 import { createVoiceTools } from "./tools";
 import { createUiTools } from "./driver/tools";
+import { createMemberTools } from "@/features/member-madar/tools";
 import { driver } from "./driver/store";
 import { historyContext, type ChatLine } from "./chat";
+import {
+  canReuseSession,
+  chatsKey,
+  currentKey,
+  newChatId,
+  parseChats,
+  readChats,
+  removeChat,
+  restoreChats,
+  saveLines,
+  summaries,
+  writeChats,
+  type Conversation,
+  type ConversationSummary,
+} from "./history";
 import { LAST_PAGE_KEY, isNeutralPage } from "@/lib/pageContext";
 
 /**
- * One «مدار» conversation for the whole app. It lives in the /app layout, so it keeps going when «مدار»
+ * One «مدار» conversation at a time for the whole app. It lives in the /app layout, so it keeps going when «مدار»
  * opens another page. The agent always runs in text mode; a voice call adds the browser's speech-to-text
  * in front and reads the answers aloud with the Noor voice (/api/voice/tts).
+ * Earlier chats are kept on this device (history.ts): start a new one, reopen or delete an old one.
  */
 type Madar = {
   enabled: boolean;
   lines: ChatLine[];
+  /** Earlier chats, newest first (the open one too, once it has a message). */
+  conversations: ConversationSummary[];
+  currentId: string;
+  newChat: () => void;
+  openChat: (id: string) => void;
+  deleteChat: (id: string) => void;
   status: string | null;
   problem: string | null;
   starting: boolean;
@@ -33,7 +56,19 @@ type Madar = {
 const Ctx = createContext<Madar | null>(null);
 export const useMadar = () => useContext(Ctx);
 
-type Props = { enabled: boolean; userId: string; userName: string; userRole: string; children: ReactNode };
+/**
+ * audience: "staff" (default) is the admin app's «مدار». "member" is the public «مدار» for members and visitors: its
+ * own agent and endpoints (/api/member/*), public pages only, and chats kept for this tab only (sessionStorage), so a
+ * shared computer never shows the next visitor someone's membership details.
+ */
+type Audience = "staff" | "member";
+type Props = { enabled: boolean; userId: string; userName: string; userRole: string; audience?: Audience; children: ReactNode };
+const API: Record<Audience, { signedUrl: string; tts: string }> = {
+  staff: { signedUrl: "/api/voice/signed-url", tts: "/api/voice/tts" },
+  member: { signedUrl: "/api/member/voice/signed-url", tts: "/api/member/voice/tts" },
+};
+/** Where chats are kept: on this device for staff, in this tab only for members and visitors. */
+const chatBox = (audience: Audience): Storage => (audience === "member" ? sessionStorage : localStorage);
 
 const MAX_SESSION_MS = 15 * 60 * 1000;
 const riyadhToday = () => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
@@ -60,6 +95,7 @@ export function MadarProvider(props: Props) {
   if (!props.enabled) {
     const off: Madar = {
       enabled: false, lines: [], status: null, problem: null, starting: false, inCall: false, speaking: false, heard: "",
+      conversations: [], currentId: "", newChat: () => {}, openChat: () => {}, deleteChat: () => {},
       send: () => {}, startCall: () => {}, endCall: () => {}, interrupt: () => {}, clearProblem: () => {},
     };
     return <Ctx.Provider value={off}>{props.children}</Ctx.Provider>;
@@ -71,29 +107,85 @@ export function MadarProvider(props: Props) {
   );
 }
 
-function Live({ userId, userName, userRole, children }: Props) {
-  const storeKey = `madar:chat:${userId}`; // per user: a shared laptop never shows the previous person's chat
+/** The list of stored chats, for useSyncExternalStore: it follows this tab's changes and other tabs' (storage event). */
+const NO_CHATS: ConversationSummary[] = [];
+function chatsStore(userId: string, audience: Audience = "staff") {
+  const subs = new Set<() => void>();
+  let raw: string | null = null;
+  let list = NO_CHATS;
+  return {
+    subscribe(onChange: () => void) {
+      const onStorage = (e: StorageEvent) => {
+        if (e.key === chatsKey(userId)) onChange();
+      };
+      subs.add(onChange);
+      window.addEventListener("storage", onStorage);
+      return () => {
+        subs.delete(onChange);
+        window.removeEventListener("storage", onStorage);
+      };
+    },
+    get() {
+      let now: string | null = null;
+      try {
+        now = chatBox(audience).getItem(chatsKey(userId));
+      } catch {}
+      if (now !== raw) {
+        raw = now;
+        list = summaries(parseChats(now));
+      }
+      return list;
+    },
+    server: () => NO_CHATS,
+    changed: () => subs.forEach((f) => f()),
+  };
+}
+
+function Live({ userId, userName, userRole, audience = "staff", children }: Props) {
   const router = useRouter();
   const [lines, setLines] = useState<ChatLine[]>([]);
-  // Keep the conversation for this browser tab (it survives a reload; a new tab starts fresh).
+  // The chats are kept on this device, per user (a shared laptop never shows the previous person's chats). The open
+  // chat belongs to this browser tab: a reload keeps it; a new tab starts a new chat, with the old ones in the list.
+  const [currentId, setCurrentId] = useState(newChatId);
+  const currentRef = useRef(currentId);
+  const chats = useMemo(() => chatsStore(userId, audience), [userId, audience]);
+  const conversations = useSyncExternalStore(chats.subscribe, chats.get, chats.server);
   const restored = useRef(false);
   useEffect(() => {
     if (restored.current) return;
     restored.current = true;
     try {
-      const saved = JSON.parse(sessionStorage.getItem(storeKey) ?? "[]") as ChatLine[];
-      if (Array.isArray(saved) && saved.length) {
-        linesRef.current = saved.slice(-80);
+      const { list, currentId: open } = restoreChats(chatBox(audience), sessionStorage, userId, Date.now());
+      chats.changed();
+      const chat = list.find((c) => c.id === open);
+      if (chat) {
+        currentRef.current = chat.id;
+        linesRef.current = chat.lines;
+        setCurrentId(currentRef.current);
         setLines(linesRef.current);
       }
     } catch {}
-  }, [storeKey]);
+  }, [userId, chats, audience]);
+  /** Read the stored chats, change them, save (other tabs may have changed them since). */
+  const commit = useCallback(
+    (change: (list: Conversation[]) => Conversation[]) => {
+      try {
+        const before = readChats(chatBox(audience), userId);
+        const after = change(before);
+        if (after === before) return;
+        writeChats(chatBox(audience), userId, after);
+        chats.changed();
+      } catch {}
+    },
+    [userId, chats, audience],
+  );
   useEffect(() => {
+    if (!restored.current) return;
+    commit((list) => saveLines(list, currentId, lines, Date.now()));
     try {
-      sessionStorage.removeItem("madar:chat"); // older, unscoped key
-      sessionStorage.setItem(storeKey, JSON.stringify(lines.slice(-80)));
+      sessionStorage.setItem(currentKey(userId), currentId);
     } catch {}
-  }, [lines, storeKey]);
+  }, [lines, currentId, userId, commit]);
   const [problem, setProblem] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [busy, setBusy] = useState(0);
@@ -108,6 +200,7 @@ function Live({ userId, userName, userRole, children }: Props) {
   const userTurns = useRef(0); // messages the user sent in this tab (a «yes» is tied to one of them)
   const lastUserText = useRef("");
   const pending = useRef<string | null>(null);
+  const sessionFor = useRef<string | null>(null); // the chat the agent's session was started for (null: none, or it was left)
   const endTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const call = useRef(false);
   const waiting = useRef(false); // a user turn was sent and the answer hasn't been spoken yet
@@ -157,7 +250,7 @@ function Live({ userId, userName, userRole, children }: Props) {
     playing.current = true;
     setSpeaking(true);
     try {
-      const res = await fetch("/api/voice/tts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
+      const res = await fetch(API[audience].tts, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
       if (!res.ok) throw new Error("tts");
       const blob = await res.blob();
       if (!call.current || gen.current !== mine) return; // interrupted or call ended while loading
@@ -173,7 +266,7 @@ function Live({ userId, userName, userRole, children }: Props) {
     } catch {
       if (gen.current === mine) void playNext();
     }
-  }, [dropAudio]);
+  }, [dropAudio, audience]);
 
   const speak = useCallback(
     (text: string) => {
@@ -191,7 +284,11 @@ function Live({ userId, userName, userRole, children }: Props) {
 
   // ---------- the agent (text mode) ----------
   const tools = useMemo(() => {
-    const raw = {
+    const lastUserMessage = () => (userTurns.current ? { text: lastUserText.current, id: userTurns.current } : null);
+    // Members and visitors: their own tools (public info, email code, their membership) and public pages only.
+    const raw = audience === "member"
+      ? createMemberTools({ fetch: (...a) => fetch(...a), navigate: (path) => router.push(path), lastUserMessage })
+      : {
       ...createVoiceTools({
         fetch: (...a) => fetch(...a),
         navigate: (path) => router.push(path),
@@ -207,7 +304,7 @@ function Live({ userId, userName, userRole, children }: Props) {
       // «مدار» on screen: opens pages, fills fields and presses buttons where the user can watch.
       ...createUiTools({
         navigate: (path) => router.push(path),
-        lastUserMessage: () => (userTurns.current ? { text: lastUserText.current, id: userTurns.current } : null),
+        lastUserMessage,
       }),
     };
     return Object.fromEntries(
@@ -216,18 +313,18 @@ function Live({ userId, userName, userRole, children }: Props) {
         async (p: never) => {
           busyRef.current++;
           setBusy((n) => n + 1);
-          if (name.startsWith("ui_")) setOnScreen((n) => n + 1);
+          if (name.startsWith("ui_") || name === "m_open") setOnScreen((n) => n + 1);
           try {
             return await (fn as (p: never) => Promise<string>)(p);
           } finally {
             busyRef.current--;
             setBusy((n) => n - 1);
-            if (name.startsWith("ui_")) setOnScreen((n) => n - 1);
+            if (name.startsWith("ui_") || name === "m_open") setOnScreen((n) => n - 1);
           }
         },
       ]),
     ) as typeof raw;
-  }, [router]);
+  }, [router, audience]);
 
   // Development only: lets the browser tests drive the page tools without the agent.
   useEffect(() => {
@@ -244,9 +341,12 @@ function Live({ userId, userName, userRole, children }: Props) {
     }
   }, []);
 
+  // A session that belongs to a chat the user has left (new chat, another chat) is ignored while it closes.
+  const mine = () => sessionFor.current === currentRef.current;
   const conversation = useConversation({
     clientTools: tools,
     onMessage: (m) => {
+      if (!mine()) return;
       const role = m.source === "user" ? "user" : "agent";
       add({ role, text: m.message });
       if (role === "agent") {
@@ -255,10 +355,12 @@ function Live({ userId, userName, userRole, children }: Props) {
       }
     },
     onError: () => {
+      if (!mine()) return;
       setProblem("تعذّر الاتصال بمدار. حاول مرة ثانية.");
       giveUpTurn();
     },
     onDisconnect: () => {
+      if (!mine()) return;
       if (endTimer.current) clearTimeout(endTimer.current);
       giveUpTurn();
     },
@@ -266,33 +368,37 @@ function Live({ userId, userName, userRole, children }: Props) {
   const connected = conversation.status === "connected";
 
   const open = useCallback(async () => {
+    const chat = currentRef.current;
     setProblem(null);
     setStarting(true);
     try {
-      const res = await fetch("/api/voice/signed-url", { cache: "no-store" });
+      const res = await fetch(API[audience].signedUrl, { cache: "no-store" });
       const body = (await res.json().catch(() => ({}))) as { signedUrl?: string };
       if (!res.ok || !body.signedUrl) throw new Error("no signed url");
+      if (currentRef.current !== chat) return true; // the user left this chat while connecting
+      sessionFor.current = chat;
       conversation.startSession({
         signedUrl: body.signedUrl,
         connectionType: "websocket",
         textOnly: true,
         overrides: { agent: { firstMessage: "" }, conversation: { textOnly: true } },
-        dynamicVariables: { user_name: userName, user_role: userRole, today: riyadhToday() },
+        dynamicVariables: audience === "member" ? { today: riyadhToday() } : { user_name: userName, user_role: userRole, today: riyadhToday() },
       });
       if (endTimer.current) clearTimeout(endTimer.current);
       endTimer.current = setTimeout(() => conversation.endSession(), MAX_SESSION_MS);
       return true;
     } catch {
+      if (currentRef.current !== chat) return true;
       setProblem("تعذّر الاتصال بمدار. حاول مرة ثانية.");
       return false;
     } finally {
       setStarting(false);
     }
-  }, [conversation, userName, userRole]);
+  }, [conversation, userName, userRole, audience]);
 
   // The message that opened a session is sent once connected, with the earlier chat as context.
   useEffect(() => {
-    if (!connected || !pending.current) return;
+    if (!connected || !pending.current || !canReuseSession(connected, sessionFor.current, currentRef.current)) return;
     const text = pending.current;
     pending.current = null;
     const ctx = historyContext(linesRef.current.slice(0, -1));
@@ -313,7 +419,7 @@ function Live({ userId, userName, userRole, children }: Props) {
       add({ role: "user", text: t });
       waiting.current = true;
       setAwaiting(true);
-      if (conversation.status === "connected") {
+      if (canReuseSession(conversation.status === "connected", sessionFor.current, currentRef.current)) {
         conversation.sendUserMessage(t);
         return;
       }
@@ -388,7 +494,7 @@ function Live({ userId, userName, userRole, children }: Props) {
     waiting.current = false;
     queue.current = [];
     setInCall(true);
-    if (conversation.status !== "connected") void open();
+    if (!canReuseSession(conversation.status === "connected", sessionFor.current, currentRef.current)) void open();
     speak(linesRef.current.length ? "تفضل، أسمعك." : `هلا ${userName.split(" ")[0]}، معك مدار. تفضل.`);
   }, [conversation.status, open, speak, userName]);
 
@@ -417,6 +523,48 @@ function Live({ userId, userName, userRole, children }: Props) {
     waiting.current = false;
     listenRef.current();
   }, [dropAudio]);
+
+  // ---------- chats: new, reopen, delete ----------
+  // Leaving the open chat stops what still runs for it (call, page actions, the answer it waits for) and ends the
+  // agent's session: the agent remembers everything said in it. The next message starts a new session that gets only
+  // the open chat's own earlier lines (none for a new chat), the same way a chat resumes after a reload.
+  const switchTo = useCallback(
+    (id: string, chatLines: ChatLine[]) => {
+      sessionFor.current = null;
+      pending.current = null;
+      if (endTimer.current) clearTimeout(endTimer.current);
+      conversation.endSession();
+      endCall();
+      driver.stop();
+      setAwaiting(false);
+      setProblem(null);
+      lastUserText.current = "";
+      currentRef.current = id;
+      linesRef.current = chatLines;
+      setCurrentId(id);
+      setLines(chatLines);
+    },
+    [conversation, endCall],
+  );
+  const newChat = useCallback(() => switchTo(newChatId(), []), [switchTo]);
+  const openChat = useCallback(
+    (id: string) => {
+      if (id === currentRef.current) return;
+      let chat: Conversation | undefined;
+      try {
+        chat = readChats(chatBox(audience), userId).find((c) => c.id === id);
+      } catch {}
+      if (chat) switchTo(chat.id, chat.lines);
+    },
+    [switchTo, userId, audience],
+  );
+  const deleteChat = useCallback(
+    (id: string) => {
+      commit((list) => removeChat(list, id));
+      if (id === currentRef.current) newChat();
+    },
+    [commit, newChat],
+  );
 
   useEffect(
     () => () => {
@@ -447,6 +595,11 @@ function Live({ userId, userName, userRole, children }: Props) {
   const value: Madar = {
     enabled: true,
     lines,
+    conversations,
+    currentId,
+    newChat,
+    openChat,
+    deleteChat,
     status,
     problem,
     starting,

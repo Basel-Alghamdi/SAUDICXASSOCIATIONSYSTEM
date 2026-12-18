@@ -73,8 +73,8 @@ export function TemplateEditor({ initial, sample }: { initial: CertificateTempla
           <div className="field">
             <span className="field__label">{t("الشعار")}</span>
             <div className="flex h-14 items-center gap-3 rounded-lg border border-line-input px-2">
-              <span className="grid size-10 shrink-0 place-items-center rounded-md bg-subtle">
-                <span role="img" aria-label={t("شعار الجمعية")} className="cx-logo h-5" />
+              <span className="grid h-10 shrink-0 place-items-center rounded-md bg-subtle px-2">
+                <span role="img" aria-label={t("شعار الجمعية")} className="cx-logo h-7" />
               </span>
               <span className="text-sm font-medium">{t("شعار الجمعية")}</span>
             </div>

@@ -141,7 +141,7 @@
    `.theme-dark` pins a subtree (the public landing page) to dark. */
 :root, .theme-dark {
   color-scheme: dark;
-  --m-logo: url("/brand/cx-logo-white.png?v=3");
+  --m-logo: url("/brand/cxa-logo-white.svg");
   --m-night-950: #0c0e14;
   --m-night-900: #13161f;
   --m-night-800: #191d28;
@@ -214,7 +214,7 @@
 @media (prefers-color-scheme: light) {
 :root:not([data-theme="dark"]) {
   color-scheme: light;
-  --m-logo: url("/brand/cx-logo.png?v=3");
+  --m-logo: url("/brand/cxa-logo-indigo.svg");
   --m-night-950: #f5f6f8;
   --m-night-900: #ffffff;
   --m-night-800: #f0f1f4;
@@ -287,7 +287,7 @@
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --m-logo: url("/brand/cx-logo.png?v=3");
+  --m-logo: url("/brand/cxa-logo-indigo.svg");
   --m-night-950: #f5f6f8;
   --m-night-900: #ffffff;
   --m-night-800: #f0f1f4;
@@ -359,7 +359,7 @@
 }
 .theme-dark {
   color-scheme: dark;
-  --m-logo: url("/brand/cx-logo-white.png?v=3");
+  --m-logo: url("/brand/cxa-logo-white.svg");
   --m-night-950: #0c0e14;
   --m-night-900: #13161f;
   --m-night-800: #191d28;
@@ -439,11 +439,13 @@ body {
   color: var(--color-snow);
 }
 
-/* The association logo (CX), black on light backgrounds and white on dark ones. */
+/* The association's official logo (name + symbol, public/brand/cxa-logo-*.svg): indigo on light backgrounds, white on
+   dark ones. Size it by height only; the width follows the file's own ratio, so it is never stretched. The image fills
+   the box (not `contain`): the file's width/height attributes don't match its viewBox, and the SVG keeps its own ratio. */
 .cx-logo {
   display: inline-block;
-  aspect-ratio: 158 / 94;
-  background: var(--m-logo) center / contain no-repeat;
+  aspect-ratio: 2465 / 531;
+  background: var(--m-logo) center / 100% 100% no-repeat;
 }
 
 /* Keep technical identifiers (SHAs, URLs, emails) readable inside RTL text */
@@ -696,3 +698,7 @@ html.madar-theme-switching *::after {
 @media (prefers-reduced-motion: reduce) {
   .madar-panel, .madar-panel__inner { animation: none; }
 }
+
+/* Members' «مدار» (MemberMadar): rises from the corner instead of appearing at once. */
+.member-madar-panel { animation: madar-panel-up 240ms cubic-bezier(0.2, 0, 0, 1) both; transform-origin: bottom left; }
+@media (prefers-reduced-motion: reduce) { .member-madar-panel { animation: none; } }

@@ -204,8 +204,23 @@ export function LandingMotion({ className, children }: { className?: string; chi
       ptr.y = e.clientY;
       ptr.on = e.pointerType === "mouse";
     };
+    // The still image and the live canvas never show together. A canvas whose WebGL context is lost is painted by
+    // Chrome as a white box with a sad-face icon, so it must be hidden whenever the still image is the one showing.
     const showStill = (on: boolean) => {
       if (still) still.style.opacity = on ? "1" : "0";
+      if (canvas) canvas.style.visibility = on ? "hidden" : "";
+    };
+    // The GPU can drop the context (sleep/wake, GPU switch, too many WebGL pages). Show the still image, let the
+    // browser restore the context (preventDefault), and start drawing again once it does.
+    const onLost = (e: Event) => {
+      e.preventDefault();
+      gl = null;
+      showStill(true);
+    };
+    const onRestored = () => {
+      if (!raf || !canvas) return;
+      gl = startHole(canvas);
+      if (!gl) showStill(true);
     };
 
     const frame = (now: number) => {
@@ -245,7 +260,10 @@ export function LandingMotion({ className, children }: { className?: string; chi
 
     const startMotion = () => {
       if (raf) return;
-      if (!gl && canvas) gl = startHole(canvas);
+      if (!gl && canvas) {
+        gl = startHole(canvas);
+        if (!gl) showStill(true);
+      }
       window.addEventListener("pointermove", onMove, { passive: true });
       raf = requestAnimationFrame(frame);
     };
@@ -265,6 +283,8 @@ export function LandingMotion({ className, children }: { className?: string; chi
     document.addEventListener("scroll", onScroll, { passive: true, capture: true });
     window.addEventListener("resize", onScroll);
     mq.addEventListener("change", onMotionPref);
+    canvas?.addEventListener("webglcontextlost", onLost);
+    canvas?.addEventListener("webglcontextrestored", onRestored);
     sync();
     if (!mq.matches) startMotion();
 
@@ -272,6 +292,8 @@ export function LandingMotion({ className, children }: { className?: string; chi
       document.removeEventListener("scroll", onScroll, { capture: true });
       window.removeEventListener("resize", onScroll);
       mq.removeEventListener("change", onMotionPref);
+      canvas?.removeEventListener("webglcontextlost", onLost);
+      canvas?.removeEventListener("webglcontextrestored", onRestored);
       if (queued) cancelAnimationFrame(queued);
       stopMotion();
       gl?.dispose();

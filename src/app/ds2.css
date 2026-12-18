@@ -19,8 +19,8 @@
   --bg-subtle: #f9f9fb;
   --bg-muted: #e7e9ee;
   --bg-hover: #f4f5f8;
-  --bg-selected: #eaebff;
-  --bg-brand-subtle: #f5f6ff;
+  --bg-selected: #DEDEF2;
+  --bg-brand-subtle: #EDEDF7;
   --bg-inverse: #151820;
   /* Borders */
   --border-default: #e7e9ee;
@@ -31,26 +31,26 @@
   --text-secondary: #555b68;
   --text-tertiary: #656b77;
   --text-disabled: #969ba6;
-  --text-brand: #4f43a4;
+  --text-brand: #3D3D96;
   --text-on-brand: #ffffff;
   --text-inverse: #ffffff;
-  /* Actions: purple only for actions, links and selection */
-  --action-primary: #6155c3;
-  --action-primary-hover: #4f43a4;
-  --action-primary-pressed: #3b327c;
+  /* Actions: the association's indigo (official brand), only for actions, links and selection */
+  --action-primary: #3D3D96;
+  --action-primary-hover: #32327D;
+  --action-primary-pressed: #282863;
   --action-danger: #af3d36;
   --action-danger-hover: #883932;
-  --focus-ring: #6155c3;
+  --focus-ring: #3D3D96;
   /* Status: tinted background + dark text, always with a dot or icon */
   --success-fg: #036639; --success-bg: #ecf8ef; --success-dot: #0e9254;
   --warning-fg: #81520a; --warning-bg: #fdf3e8; --warning-dot: #aa6a00;
   --danger-fg: #883932; --danger-bg: #fff0ee; --danger-dot: #bf544b;
   --info-fg: #1a588f; --info-bg: #ecf6ff; --info-dot: #2b7ec9;
   /* Charts */
-  --chart-line: #6155c3;
+  --chart-line: #3D3D96;
   --chart-fill: #776fd8;
   --chart-bar: #928fe9;
-  --chart-bar-highlight: #6155c3;
+  --chart-bar-highlight: #3D3D96;
   --chart-series-2: #12a094;
   --chart-other: #c0c4cc;
   --chart-grid: #e7e9ee;
@@ -66,7 +66,7 @@
 .ds2 {
   /* Older palette names → v2 (light) */
   color-scheme: light;
-  --m-logo: url("/brand/cx-logo.png?v=3");
+  --m-logo: url("/brand/cxa-logo-indigo.svg");
   --m-night-950: var(--bg-page);
   --m-night-900: var(--bg-surface);
   --m-night-800: var(--bg-subtle);
@@ -119,14 +119,15 @@
   line-height: 24px;
 }
 
-/* Dark: the user's choice, or the system when they haven't chosen. */
+/* Dark: the user's choice, or the system when they haven't chosen. Buttons keep their dark fill (white text on the
+   brand's dark indigo #9A9AD6 would be 2.6:1); brand text and the focus ring use #9A9AD6 (6.6:1 on the surface). */
 :root[data-theme="dark"] .ds2 {
   --bg-page: #0f1117; --bg-surface: #171a22; --bg-subtle: #1f232d; --bg-muted: #2a2f3a; --bg-hover: #1f232d;
   --bg-selected: #24213f; --bg-brand-subtle: #1c1a33; --bg-inverse: #eef0f4;
   --border-default: #2a2f3a; --border-strong: #3f4551; --border-input: #3f4551;
   --text-primary: #eef0f4; --text-secondary: #a9aeba; --text-tertiary: #8a909c; --text-disabled: #555b68;
-  --text-brand: #a59df5; --text-inverse: #151820;
-  --action-primary-hover: #6e63d3; --action-primary-pressed: #4f43a4;
+  --text-brand: #9A9AD6; --text-inverse: #151820;
+  --action-primary: #6155c3; --action-primary-hover: #6e63d3; --action-primary-pressed: #4f43a4; --focus-ring: #9A9AD6;
   --success-fg: #6bdeb0; --success-bg: #10291f; --success-dot: #6bdeb0;
   --warning-fg: #f2b65a; --warning-bg: #2d2212; --warning-dot: #f2b65a;
   --danger-fg: #ff9fa6; --danger-bg: #33191c; --danger-dot: #ff9fa6;
@@ -136,7 +137,7 @@
   --shadow-1: 0 4px 12px rgba(0, 0, 0, 0.35);
   --shadow-2: 0 16px 40px rgba(0, 0, 0, 0.5);
   color-scheme: dark;
-  --m-logo: url("/brand/cx-logo-white.png?v=3");
+  --m-logo: url("/brand/cxa-logo-white.svg");
   --m-slate-800: #d5d8df;
 }
 @media (prefers-color-scheme: dark) {
@@ -145,8 +146,8 @@
     --bg-selected: #24213f; --bg-brand-subtle: #1c1a33; --bg-inverse: #eef0f4;
     --border-default: #2a2f3a; --border-strong: #3f4551; --border-input: #3f4551;
     --text-primary: #eef0f4; --text-secondary: #a9aeba; --text-tertiary: #8a909c; --text-disabled: #555b68;
-    --text-brand: #a59df5; --text-inverse: #151820;
-    --action-primary-hover: #6e63d3; --action-primary-pressed: #4f43a4;
+    --text-brand: #9A9AD6; --text-inverse: #151820;
+    --action-primary: #6155c3; --action-primary-hover: #6e63d3; --action-primary-pressed: #4f43a4; --focus-ring: #9A9AD6;
     --success-fg: #6bdeb0; --success-bg: #10291f; --success-dot: #6bdeb0;
     --warning-fg: #f2b65a; --warning-bg: #2d2212; --warning-dot: #f2b65a;
     --danger-fg: #ff9fa6; --danger-bg: #33191c; --danger-dot: #ff9fa6;
@@ -156,7 +157,7 @@
     --shadow-1: 0 4px 12px rgba(0, 0, 0, 0.35);
     --shadow-2: 0 16px 40px rgba(0, 0, 0, 0.5);
     color-scheme: dark;
-    --m-logo: url("/brand/cx-logo-white.png?v=3");
+    --m-logo: url("/brand/cxa-logo-white.svg");
     --m-slate-800: #d5d8df;
   }
 }
