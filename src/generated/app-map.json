@@ -26,6 +26,11 @@
       "adminOnly": true
     },
     {
+      "route": "/app/dashboard",
+      "title": "لوحة البيانات",
+      "adminOnly": false
+    },
+    {
       "route": "/app/events",
       "title": "البرامج والفعاليات",
       "adminOnly": false

@@ -32,3 +32,8 @@ Follow `CLAUDE.md`: Arabic RTL copy, logical CSS properties (`ms-`/`me-`/`ps-`/`
 - Certificates: `src/features/certificates/` — `template.ts` (texts, CPD hours), `pdf.ts` (landscape A4; Arabic shaped with fontkit and drawn as paths; fonts in `fonts/*.ttf`), `CertificatePreview.tsx`.
 - Platform jobs (event reminders; later campaigns/risk alerts): `src/features/jobs/` — register new jobs in `register.ts`.
 - Tables: `events`, `event_registrations`, `certificates` (migration 0007). Demo data: `scripts/lib/demo-events.mjs`.
+
+## Dashboard («لوحة البيانات»)
+- `/app/dashboard` (admin, finance, board): KPI tiles (`Stat`), SVG charts (`src/features/dashboard/charts.tsx`: `BarChart`, `HBars`), date-range filter (`?from=&to=`), CSV export at `/app/dashboard/export`.
+- Pure metrics (tested): `src/features/dashboard/metrics.ts`. Data loading: `src/features/dashboard/service.ts` (`loadDashboard(range)`); add a KPI there and render it in the page.
+- Renewal rate = completed renewal applications ÷ (renewals + memberships that lapsed) in the period.
