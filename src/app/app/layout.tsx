@@ -22,6 +22,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/app", label: "الرئيسية", icon: "🏠", exact: true },
     ...(canSeeMembers(staff) ? [{ href: "/app/dashboard", label: "لوحة البيانات", icon: "📊" }] : []),
     ...(canSeeMembers(staff) ? [{ href: "/app/members", label: "الأعضاء", icon: "👥" }] : []),
+    ...(canSeeMembers(staff) ? [{ href: "/app/monitoring", label: "مراقبة الأعضاء", icon: "📡" }] : []),
     { href: "/app/events", label: "الفعاليات", icon: "📅" },
     ...(reviewsAccess ? [{ href: "/app/applications", label: "طلبات العضوية", icon: "🪪", badge: pendingApplications }] : []),
     ...(admin ? [{ href: "/app/tickets", label: "طلبات التطوير", icon: "✅", badge: pending }] : []),

@@ -37,3 +37,8 @@ Follow `CLAUDE.md`: Arabic RTL copy, logical CSS properties (`ms-`/`me-`/`ps-`/`
 - `/app/dashboard` (admin, finance, board): KPI tiles (`Stat`), SVG charts (`src/features/dashboard/charts.tsx`: `BarChart`, `HBars`), date-range filter (`?from=&to=`), CSV export at `/app/dashboard/export`.
 - Pure metrics (tested): `src/features/dashboard/metrics.ts`. Data loading: `src/features/dashboard/service.ts` (`loadDashboard(range)`); add a KPI there and render it in the page.
 - Renewal rate = completed renewal applications ÷ (renewals + memberships that lapsed) in the period.
+
+## Member monitoring («مراقبة الأعضاء», Engine 04)
+- Rule-based leave-risk, `src/features/monitoring/risk.ts` (tested): six factors with fixed weights (expiry 25, attendance 20, last activity 20, engagement 15, payments 10, profile 10). ≥70 high (instant admin alert), 40–69 medium (weekly list, Sundays), <40 low.
+- `service.ts`: `computeRisks()`, `refreshRisks()` (snapshots in `member_risk`, one alert email per run), `riskJob()` (hourly via the jobs loop), one-click `inviteToNextEvent` / `sendPersonalEmail`.
+- Page: `/app/monitoring` (admin/finance/board).

@@ -61,6 +61,11 @@
       "adminOnly": false
     },
     {
+      "route": "/app/monitoring",
+      "title": "مراقبة الأعضاء",
+      "adminOnly": false
+    },
+    {
       "route": "/app/more",
       "title": "المزيد",
       "adminOnly": false
@@ -415,6 +420,56 @@
       "is_demo",
       "issued_by",
       "issued_at"
+    ],
+    "member_risk": [
+      "membership_id",
+      "member_id",
+      "score",
+      "level",
+      "reasons",
+      "step",
+      "alerted_at",
+      "computed_at"
+    ],
+    "campaigns": [
+      "id",
+      "subject",
+      "body",
+      "cta_label",
+      "cta_url",
+      "segment",
+      "status",
+      "scheduled_at",
+      "sent_at",
+      "parent_id",
+      "stats",
+      "is_demo",
+      "created_by",
+      "created_at",
+      "updated_at"
+    ],
+    "campaign_recipients": [
+      "id",
+      "campaign_id",
+      "member_id",
+      "email",
+      "name",
+      "status",
+      "token",
+      "sent_at",
+      "clicked_at",
+      "error",
+      "created_at"
+    ],
+    "announcements": [
+      "id",
+      "text",
+      "tone",
+      "link_url",
+      "active",
+      "ends_at",
+      "created_by",
+      "created_at"
     ]
   }
 }
