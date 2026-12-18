@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { sendEmail, wrapEmailHtml, htmlToText } from "@/lib/integrations/email";
+import { emailLogoUrl, sendEmail, wrapEmailHtml, htmlToText } from "@/lib/integrations/email";
 import { SESSION_COOKIE, SESSION_TTL_MS, checkChallenge, cleanCode, isEmail, makeChallenge, makeSession, newCode, normalizeEmail } from "@/features/member-madar/otp";
 import { allow, clientKey } from "@/features/member-madar/rateLimit";
 import { memberByEmail, memberSecret } from "@/features/member-madar/service";
@@ -32,6 +32,8 @@ export async function POST(req: Request) {
     if (who.found) {
       const html = wrapEmailHtml(
         `<p>أهلاً ${who.name ?? ""}،</p><p>رمز التحقق لمساعد «مدار» في جمعية تجربة العميل:</p><p style="font-size:28px;font-weight:700;letter-spacing:6px" dir="ltr">${code}</p><p>صالح لمدة 10 دقائق. إذا ما طلبته، تجاهل هذه الرسالة.</p>`,
+        undefined,
+        emailLogoUrl(),
       );
       const sent = await sendEmail({ to: { email, name: who.name ?? undefined }, subject: `رمز التحقق: ${code}`, html, text: htmlToText(html), templateKey: "member_otp" });
       if (sent.status === "failed") return Response.json({ error: "تعذّر إرسال الرمز الآن. حاول بعد قليل." }, { status: 502 });

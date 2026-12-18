@@ -70,6 +70,12 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
 // Templates are stored in message_templates and editable by admins.
 export type RenderedEmail = { subject: string; html: string; text: string };
 
+/**
+ * The logo in every email. Absolute, so mail apps can load it; local sends point at the live site, which serves the
+ * same file. A new file name when the logo changes: mail apps (Gmail's image proxy) cache images by address.
+ */
+export const emailLogoUrl = () => `${env.productionUrl() ?? env.appBaseUrl()}/brand/cxa-logo-email.png`;
+
 export async function renderEmail(
   templateKey: string,
   vars: Record<string, string>,
@@ -83,8 +89,7 @@ export async function renderEmail(
   if (error || !data) throw new Error(`Email template not found: ${templateKey}`);
   const subject = fillTemplate(data.subject_ar, vars, false);
   const body = fillTemplate(data.body_ar, vars, true);
-  // Absolute URL so mail apps can load it; local sends point at the live site, which serves the same file.
-  const html = wrapEmailHtml(body, button, `${env.productionUrl() ?? env.appBaseUrl()}/brand/cx-logo-email.png`);
+  const html = wrapEmailHtml(body, button, emailLogoUrl());
   const text = htmlToText(body) + (button ? `\n\n${button.label}: ${button.url}` : "");
   return { subject, html, text };
 }
