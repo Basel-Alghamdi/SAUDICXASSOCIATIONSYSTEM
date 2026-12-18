@@ -9,7 +9,7 @@ import { CX_KNOWLEDGE } from "./lib/cx-knowledge.mjs";
 const API = "https://api.elevenlabs.io";
 const AGENT_NAME = "مدار للأعضاء";
 const ID_FILE = "src/features/member-madar/agent.ts";
-const LLM_CANDIDATES = ["claude-haiku-4-5", "gemini-2.5-flash", "gpt-4.1-mini"];
+const LLM_CANDIDATES = ["claude-haiku-5-5", "claude-haiku-4-5", "gemini-2.5-flash", "gpt-4.1-mini"];
 // Page tools shared with the staff agent (same browser handlers); found by name, never modified here.
 const SHARED_TOOLS = ["ui_read", "ui_fill", "ui_click"];
 
