@@ -3,12 +3,14 @@ import { notFound } from "next/navigation";
 import { ROLE_LABELS, canSeeAllTickets, requireStaff, type Role } from "@/lib/auth";
 import { adminDb } from "@/lib/supabase/admin";
 import { BackLink, Card, LabelBadge, cx, formatDateTime } from "@/components/ui";
-import { SIZE_LABELS, progressStep, userLabel } from "@/features/tickets/labels";
-import { formatTicketNumber } from "@/features/tickets/state";
+import { SIZE_LABELS, TROUBLE_STATUSES, progressStep, userLabel } from "@/features/tickets/labels";
+import { CLOSABLE_STATUSES, formatTicketNumber } from "@/features/tickets/state";
 import { getTicket, type Ticket } from "@/features/tickets/repo";
 import { DecisionPanel } from "./DecisionPanel";
 import { LiveStatus } from "./LiveStatus";
 import { AdvancedActions } from "./AdvancedActions";
+import { ClarificationForm } from "./ClarificationForm";
+import { CloseTicketForm } from "./CloseTicketForm";
 
 export const metadata: Metadata = { title: "تفاصيل الطلب" };
 
@@ -34,13 +36,13 @@ function Screenshots({ urls }: { urls: string[] }) {
   );
 }
 
-function ProgressLine({ step, problem }: { step: number; problem: boolean }) {
+function ProgressLine({ step }: { step: number }) {
   const steps = ["اعتُمد", "جاري التنفيذ", "تم"];
   return (
     <ol className="flex items-center gap-2" aria-label="مراحل التنفيذ">
       {steps.map((s, i) => {
         // "اعتُمد" is always complete here; the middle step is current until done; "تم" only when done.
-        const state = step >= 3 || i === 0 ? "done" : i === 1 ? (problem ? "problem" : "current") : "todo";
+        const state = step >= 3 || i === 0 ? "done" : i === 1 ? "current" : "todo";
         return (
           <li key={s} className="flex flex-1 items-center gap-2">
             <span
@@ -48,7 +50,6 @@ function ProgressLine({ step, problem }: { step: number; problem: boolean }) {
                 "flex min-h-10 flex-1 items-center justify-center rounded-xl px-2 text-center text-sm font-semibold",
                 state === "done" && "bg-emerald-100 text-emerald-900",
                 state === "current" && "animate-pulse bg-sky-100 text-sky-900",
-                state === "problem" && "bg-rose-100 text-rose-900",
                 state === "todo" && "bg-slate-100 text-slate-500",
               )}
             >
@@ -73,7 +74,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
 
   const label = userLabel(ticket.status);
   const number = formatTicketNumber(ticket.number);
-  const live = !["done", "rejected", "rolled_back"].includes(ticket.status);
+  const live = !["done", "rejected", "closed"].includes(ticket.status);
   const urls = await screenshotUrls(ticket);
 
   // ----- Requester view: simple, no technical details ever -----
@@ -90,12 +91,12 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
             <LabelBadge label={label} />
           </div>
           <h1 className="mt-2 text-xl font-bold">{ticket.title}</h1>
-          <p className={cx("mt-4 rounded-xl p-4 text-lg", label.key === "done" ? "bg-emerald-50" : label.key === "problem" ? "bg-rose-50" : "bg-slate-50")}>
+          <p className={cx("mt-4 rounded-xl p-4 text-lg", label.key === "done" ? "bg-emerald-50" : "bg-slate-50")}>
             {label.message}
           </p>
-          {ticket.status === "rejected" && ticket.rejected_reason && (
+          {(ticket.status === "rejected" || ticket.status === "closed") && (ticket.rejected_reason || ticket.closed_reason) && (
             <p className="mt-3 text-slate-700">
-              <strong>السبب:</strong> {ticket.rejected_reason}
+              <strong>السبب:</strong> {ticket.closed_reason ?? ticket.rejected_reason}
             </p>
           )}
           {ticket.status === "done" && ticket.done_summary_ar && (
@@ -104,9 +105,17 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
             </p>
           )}
         </Card>
+        {ticket.status === "needs_clarification" && ticket.clarification_question_ar && (
+          <ClarificationForm ticketId={ticket.id} question={ticket.clarification_question_ar} />
+        )}
         <Card>
           <h2 className="mb-2 font-semibold text-slate-500">نص طلبك</h2>
           <p className="whitespace-pre-wrap text-lg leading-relaxed">{ticket.description}</p>
+          {ticket.clarification_answer && (
+            <p className="mt-3 rounded-xl bg-slate-50 p-3 text-slate-700">
+              <strong>توضيحك:</strong> {ticket.clarification_answer}
+            </p>
+          )}
           <Screenshots urls={urls} />
         </Card>
       </div>
@@ -154,6 +163,12 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
       <Card>
         <h2 className="mb-2 font-semibold text-slate-500">نص الطلب</h2>
         <p className="whitespace-pre-wrap text-lg leading-relaxed">{ticket.description}</p>
+        {ticket.clarification_question_ar && (
+          <div className="mt-3 rounded-xl bg-amber-50 p-3">
+            <p><strong>سؤال التوضيح:</strong> {ticket.clarification_question_ar}</p>
+            <p className="mt-1"><strong>الجواب:</strong> {ticket.clarification_answer ?? "بانتظار جواب صاحب الطلب"}</p>
+          </div>
+        )}
         <Screenshots urls={urls} />
       </Card>
 
@@ -180,18 +195,20 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
 
       {ticket.status === "awaiting_approval" && isAdminUser && <DecisionPanel ticketId={ticket.id} />}
 
-      {ticket.status === "rejected" && (
+      {(ticket.status === "rejected" || ticket.status === "closed") && (
         <Card>
-          <p className="font-semibold">لم يُعتمد</p>
-          <p className="mt-1 text-slate-700">{ticket.rejected_reason}</p>
+          <p className="font-semibold">
+            {ticket.status === "closed" ? "أُغلق الطلب" : ticket.declined_by_ai ? "اعتذر المساعد الآلي قبل الاعتماد" : "لم يُعتمد"}
+          </p>
+          <p className="mt-1 text-slate-700">{ticket.closed_reason ?? ticket.rejected_reason}</p>
         </Card>
       )}
 
       {step > 0 && (
         <Card>
-          <ProgressLine step={step} problem={label.key === "problem"} />
+          <ProgressLine step={step} />
           <p className="mt-3 text-slate-600">
-            {label.key === "problem" ? label.message : label.key === "done" ? `تم الانتهاء — ${ticket.done_summary_ar ?? ""}` : "جاري التنفيذ… تتحدّث هذه الصفحة تلقائياً."}
+            {label.key === "done" ? `تم الانتهاء — ${ticket.done_summary_ar ?? ""}` : "جاري التنفيذ… تتحدّث هذه الصفحة تلقائياً."}
           </p>
           {approver && <p className="mt-1 text-sm text-slate-500">اعتمده: {approver.full_name}</p>}
         </Card>
@@ -203,9 +220,19 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
           <span aria-hidden className="transition group-open:rotate-180">⌄</span>
         </summary>
         <div className="mt-3 space-y-4 text-sm">
+          {TROUBLE_STATUSES.includes(ticket.status) && (
+            <p className="rounded-xl bg-rose-50 p-3 text-rose-900">
+              مشكلة فنية — تم تنبيه الفريق التقني. صاحب الطلب يرى «جاري التنفيذ».
+            </p>
+          )}
+          {ticket.replan_count > 0 && (
+            <p className="rounded-xl bg-sky-50 p-3 text-sky-900">أُعيد التخطيط تلقائياً {ticket.replan_count} مرة.</p>
+          )}
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
             <dt className="text-slate-500">الحالة الداخلية</dt>
             <dd className="ltr font-mono">{ticket.status}</dd>
+            <dt className="text-slate-500">القناة</dt>
+            <dd>{ticket.channel === "voice" ? "صوتي" : "نموذج"}</dd>
             {ticket.github_issue_url && (
               <>
                 <dt className="text-slate-500">Issue</dt>
@@ -243,11 +270,12 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
             ))}
           </ol>
 
+          {isAdminUser && CLOSABLE_STATUSES.includes(ticket.status) && <CloseTicketForm ticketId={ticket.id} />}
           {isAdminUser && (
             <AdvancedActions
               ticketId={ticket.id}
               canRollback={ticket.status === "done" && Boolean(ticket.merge_commit_sha)}
-              canRetry={ticket.status === "failed" && ticket.size !== "settings"}
+              canRetry={(ticket.status === "failed" || ticket.status === "rolled_back") && ticket.size !== "settings"}
             />
           )}
         </div>

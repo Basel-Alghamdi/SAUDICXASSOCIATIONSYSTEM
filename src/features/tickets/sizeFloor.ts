@@ -5,7 +5,8 @@ import type { TicketSize } from "./state";
 const SENSITIVE_PATTERNS: { area: string; re: RegExp }[] = [
   { area: "payments", re: /payment|\btap\b|checkout|invoice|refund|دفع|سداد|الدفع|بوابة|فاتور|استرداد/i },
   { area: "auth", re: /\blogin\b|log ?in|sign ?in|\bauth|password|session|permission|\broles?\b|\brls\b|تسجيل الدخول|الدخول|كلمة المرور|كلمة السر|صلاحي|أدوار|الأدوار|دور المستخدم/i },
-  { area: "database", re: /schema|migration|\btable\b|column|database|\bsql\b|جداول|جدول|قاعدة البيانات|قاعدة بيانات|عمود|أعمدة/i },
+  // Schema changes only. Reading or displaying existing tables (a list, a count) is not sensitive.
+  { area: "database", re: /schema|migration|create table|alter table|new table|drop table|(add|new|drop|rename)( a)? column|\bddl\b|جدول جديد|جداول جديدة|إنشاء جدول|عمود جديد|أعمدة جديدة|قاعدة البيانات|قاعدة بيانات|هيكل البيانات/i },
   { area: "delete", re: /\bdelete\b|\bremove all\b|\bdrop\b|truncate|حذف|احذف|مسح|امسح|إزالة/i },
   { area: "secrets", re: /secret|api[ _-]?key|\btoken\b|credential|\.env|مفتاح|مفاتيح|سري|كلمات السر/i },
   { area: "repo-guardrails", re: /\.github|workflow|claude\.md|codeowners|\bci\b/i },

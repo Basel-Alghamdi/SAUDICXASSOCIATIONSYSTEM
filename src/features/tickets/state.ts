@@ -2,12 +2,14 @@
 
 export const TICKET_STATUSES = [
   "submitted",
+  "needs_clarification",
   "awaiting_approval",
   "rejected",
   "approved",
   "applying_settings",
   "queued",
   "building",
+  "replanning",
   "pr_open",
   "merging",
   "deploying",
@@ -15,6 +17,7 @@ export const TICKET_STATUSES = [
   "failed",
   "rolling_back",
   "rolled_back",
+  "closed",
 ] as const;
 export type TicketStatus = (typeof TICKET_STATUSES)[number];
 
@@ -22,20 +25,25 @@ export const TICKET_SIZES = ["settings", "small", "sensitive"] as const;
 export type TicketSize = (typeof TICKET_SIZES)[number];
 
 const TRANSITIONS: Record<TicketStatus, readonly TicketStatus[]> = {
-  submitted: ["awaiting_approval"],
-  awaiting_approval: ["approved", "rejected"],
+  // Before approval: triage either asks ONE question, declines forbidden requests, or sends to the admin.
+  submitted: ["awaiting_approval", "needs_clarification", "rejected", "closed"],
+  needs_clarification: ["submitted", "closed"],
+  awaiting_approval: ["approved", "rejected", "closed"],
   approved: ["applying_settings", "queued", "building", "failed"],
   applying_settings: ["done", "failed"],
-  queued: ["building", "failed"],
-  building: ["pr_open", "failed"],
-  pr_open: ["merging", "failed"],
+  queued: ["building", "failed", "closed"],
+  // After approval the AI developer must deliver: a decline or a stall triggers re-planning.
+  building: ["pr_open", "replanning", "failed"],
+  replanning: ["building", "awaiting_approval", "failed"],
+  pr_open: ["merging", "replanning", "failed"],
   merging: ["deploying", "failed"],
   deploying: ["done", "rolling_back", "failed"],
   done: ["rolling_back"],
-  failed: ["queued", "rolling_back"], // tech team can retry, or roll back a failed deploy
+  failed: ["queued", "replanning", "rolling_back", "closed"], // tech team can retry, re-plan or close
   rolling_back: ["rolled_back", "failed"],
-  rolled_back: [],
+  rolled_back: ["queued", "closed"],
   rejected: [],
+  closed: [],
 };
 
 export function canTransition(from: TicketStatus, to: TicketStatus): boolean {
@@ -67,6 +75,11 @@ export function statusAfterApproval(
 }
 
 export const isTerminal = (s: TicketStatus) => TRANSITIONS[s].length === 0 || s === "done";
+
+/** Statuses an admin may close by hand (team cleanup), with a reason. */
+export const CLOSABLE_STATUSES: readonly TicketStatus[] = (Object.keys(TRANSITIONS) as TicketStatus[]).filter((s) =>
+  TRANSITIONS[s].includes("closed"),
+);
 
 export function formatTicketNumber(n: number): string {
   return `T-${String(n).padStart(4, "0")}`;

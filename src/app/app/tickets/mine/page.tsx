@@ -12,7 +12,7 @@ export default async function MyTicketsPage() {
   const supabase = await createUserClient();
   const { data } = await supabase
     .from("tickets")
-    .select("id, number, title, status, created_at, rejected_reason")
+    .select("id, number, title, status, created_at, rejected_reason, closed_reason")
     .eq("requester_id", staff.userId)
     .order("created_at", { ascending: false })
     .limit(100);

@@ -1,0 +1,233 @@
+{
+  "pages": [
+    {
+      "route": "/",
+      "title": null,
+      "adminOnly": false
+    },
+    {
+      "route": "/app",
+      "title": "الرئيسية",
+      "adminOnly": false
+    },
+    {
+      "route": "/app/audit",
+      "title": "سجل الإجراءات",
+      "adminOnly": true
+    },
+    {
+      "route": "/app/settings/plans",
+      "title": "العضويات والخطط",
+      "adminOnly": true
+    },
+    {
+      "route": "/app/tickets",
+      "title": "طلبات التطوير",
+      "adminOnly": true
+    },
+    {
+      "route": "/app/tickets/[id]",
+      "title": "تفاصيل الطلب",
+      "adminOnly": false
+    },
+    {
+      "route": "/app/tickets/mine",
+      "title": "طلباتي",
+      "adminOnly": false
+    },
+    {
+      "route": "/app/tickets/new",
+      "title": "طلب جديد",
+      "adminOnly": false
+    },
+    {
+      "route": "/login",
+      "title": "تسجيل الدخول",
+      "adminOnly": false
+    }
+  ],
+  "apiRoutes": [
+    "/api/cron/tick",
+    "/api/health",
+    "/api/tickets/[id]/status",
+    "/api/version",
+    "/api/webhooks/github"
+  ],
+  "tables": {
+    "staff_profiles": [
+      "user_id",
+      "full_name",
+      "email",
+      "role",
+      "active",
+      "created_at",
+      "updated_at"
+    ],
+    "membership_plans": [
+      "id",
+      "code",
+      "name_ar",
+      "name_en",
+      "kind",
+      "price_sar",
+      "duration_months",
+      "benefits",
+      "requires_review",
+      "requires_board_approval",
+      "active",
+      "sort",
+      "created_at",
+      "updated_at"
+    ],
+    "organizations": [
+      "id",
+      "name",
+      "cr_number",
+      "sector",
+      "city",
+      "contact_name",
+      "contact_email",
+      "contact_phone",
+      "created_at",
+      "updated_at"
+    ],
+    "members": [
+      "id",
+      "user_id",
+      "organization_id",
+      "full_name",
+      "email",
+      "phone",
+      "city",
+      "job_title",
+      "created_at",
+      "updated_at"
+    ],
+    "applications": [
+      "id",
+      "plan_id",
+      "member_id",
+      "organization_id",
+      "status",
+      "data",
+      "notes",
+      "reviewed_by",
+      "reviewed_at",
+      "created_at",
+      "updated_at"
+    ],
+    "memberships": [
+      "id",
+      "plan_id",
+      "member_id",
+      "organization_id",
+      "application_id",
+      "status",
+      "starts_at",
+      "ends_at",
+      "created_at",
+      "updated_at"
+    ],
+    "payments": [
+      "id",
+      "application_id",
+      "membership_id",
+      "amount_sar",
+      "status",
+      "provider",
+      "provider_ref",
+      "paid_at",
+      "created_at",
+      "updated_at"
+    ],
+    "message_templates": [
+      "key",
+      "subject_ar",
+      "body_ar",
+      "description_ar",
+      "updated_at"
+    ],
+    "settings": [
+      "key",
+      "value",
+      "updated_at"
+    ],
+    "audit_log": [
+      "id",
+      "actor_type",
+      "actor_id",
+      "action",
+      "entity",
+      "entity_id",
+      "before",
+      "after",
+      "approved_by",
+      "created_at"
+    ],
+    "email_log": [
+      "id",
+      "to_email",
+      "subject",
+      "template_key",
+      "status",
+      "provider_id",
+      "error",
+      "created_at"
+    ],
+    "tickets": [
+      "id",
+      "number",
+      "title",
+      "description",
+      "requester_id",
+      "attachments",
+      "status",
+      "size",
+      "ai_summary_ar",
+      "ai_plan",
+      "settings_change",
+      "approved_by",
+      "approved_at",
+      "rejected_reason",
+      "github_issue_number",
+      "github_issue_url",
+      "pr_number",
+      "pr_url",
+      "pr_node_id",
+      "pr_head_sha",
+      "checks_status",
+      "checks_sha",
+      "fix_attempts",
+      "merge_commit_sha",
+      "deploy_started_at",
+      "deployed_at",
+      "done_summary_ar",
+      "revert_pr_number",
+      "revert_merge_sha",
+      "last_error",
+      "created_at",
+      "updated_at",
+      "clarification_question_ar",
+      "clarification_answer",
+      "declined_by_ai",
+      "replan_count",
+      "closed_reason",
+      "closed_by",
+      "channel"
+    ],
+    "ticket_events": [
+      "id",
+      "ticket_id",
+      "type",
+      "actor_type",
+      "message_ar",
+      "data",
+      "created_at"
+    ],
+    "webhook_deliveries": [
+      "delivery_id",
+      "event",
+      "received_at"
+    ]
+  }
+}

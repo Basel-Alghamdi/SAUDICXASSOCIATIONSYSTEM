@@ -173,3 +173,17 @@ export async function containsCommit(head: string, base: string): Promise<boolea
   const { data } = await octokit.rest.repos.compareCommitsWithBasehead({ owner, repo, basehead: `${base}...${head}`, per_page: 1 });
   return data.status === "identical" || data.status === "ahead";
 }
+
+export async function closeIssue(issueNumber: number, comment?: string) {
+  const { octokit, owner, repo } = gh();
+  if (comment) await octokit.rest.issues.createComment({ owner, repo, issue_number: issueNumber, body: comment });
+  await octokit.rest.issues.update({ owner, repo, issue_number: issueNumber, state: "closed", state_reason: "not_planned" });
+}
+
+export async function closePullRequest(prNumber: number, comment?: string) {
+  const { octokit, owner, repo } = gh();
+  const { data } = await octokit.rest.pulls.get({ owner, repo, pull_number: prNumber });
+  if (data.state !== "open") return;
+  if (comment) await octokit.rest.issues.createComment({ owner, repo, issue_number: prNumber, body: comment });
+  await octokit.rest.pulls.update({ owner, repo, pull_number: prNumber, state: "closed" });
+}

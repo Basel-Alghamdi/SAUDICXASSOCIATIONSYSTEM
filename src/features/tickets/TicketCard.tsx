@@ -10,6 +10,7 @@ export type TicketCardData = {
   status: TicketStatus;
   created_at: string;
   rejected_reason?: string | null;
+  closed_reason?: string | null;
   requester_name?: string;
 };
 
@@ -32,7 +33,11 @@ export function TicketCard({ t, showFriendly = true }: { t: TicketCardData; show
       </div>
       {showFriendly && (
         <p className="mt-2 text-slate-600">
-          {t.status === "rejected" && t.rejected_reason ? `لم يُعتمد: ${t.rejected_reason}` : label.message}
+          {t.status === "rejected" && t.rejected_reason
+            ? `لم يُعتمد: ${t.rejected_reason}`
+            : t.status === "closed" && t.closed_reason
+              ? `أُغلق: ${t.closed_reason}`
+              : label.message}
         </p>
       )}
     </Link>

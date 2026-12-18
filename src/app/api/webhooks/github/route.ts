@@ -3,10 +3,10 @@ import { verify } from "@octokit/webhooks-methods";
 import { env } from "@/lib/env";
 import { adminDb } from "@/lib/supabase/admin";
 import { logAction } from "@/lib/audit";
-import { AI_DEVELOPER_WORKFLOW_NAME, CI_WORKFLOW_NAME, failedJobsSummary, findOpenPullRequest, lastClaudeComment } from "@/lib/integrations/github";
+import { AI_DEVELOPER_WORKFLOW_NAME, CI_WORKFLOW_NAME, failedJobsSummary, findOpenPullRequest } from "@/lib/integrations/github";
 import { extractClosingIssue, extractIssueFromBranch, extractTicketId, extractTicketNumber } from "@/lib/integrations/githubParse";
 import { addEvent, findTicketBy, getTicket, transition, type Ticket } from "@/features/tickets/repo";
-import { failTicket, onCiResult, onPullRequest, tryMerge } from "@/features/tickets/pipeline";
+import { onAiDeveloperFinishedWithoutPr, onCiResult, onPullRequest, replanTicket, tryMerge } from "@/features/tickets/pipeline";
 
 export const dynamic = "force-dynamic";
 
@@ -106,8 +106,8 @@ async function handle(event: string, body: any) {
               messageAr: "جاري النشر",
               patch: { merge_commit_sha: pr.merge_commit_sha, deploy_started_at: new Date().toISOString() },
             });
-        } else if (!pr.merged && (ticket.status === "pr_open" || ticket.status === "building")) {
-          await failTicket(ticket, "PR was closed without merging", pr.html_url);
+        } else if (!pr.merged && (ticket.status === "pr_open" || ticket.status === "building") && ticket.pr_number === pr.number) {
+          await replanTicket(ticket, `The PR was closed without merging: ${pr.html_url}`);
         }
       }
       return;
@@ -145,7 +145,7 @@ async function handle(event: string, body: any) {
 
 /**
  * The AI developer's run for an issue finished. If the ticket is still "building" and no PR exists,
- * Claude declined or gave up: fail now (with its explanation) instead of waiting for the timeout.
+ * Claude declined or got stuck: re-plan now (with its explanation) instead of waiting for the timeout.
  */
 async function onAiDeveloperFinished(run: any) {
   if (run.event !== "issues" || run.conclusion === "skipped" || run.conclusion === "cancelled") return;
@@ -155,11 +155,6 @@ async function onAiDeveloperFinished(run: any) {
   const ticket = data as Ticket | null;
   if (!ticket || ticket.status !== "building" || !ticket.github_issue_number) return;
   if (await findOpenPullRequest(ticket.id, ticket.github_issue_number)) return; // the PR webhook handles it
-  const explanation = (await lastClaudeComment(ticket.github_issue_number).catch(() => null)) ?? "";
   await record(ticket, "workflow_run", `ai_developer_${run.conclusion}`, { run: run.html_url });
-  await failTicket(
-    ticket,
-    run.conclusion === "success" ? "AI developer finished without opening a PR (declined)" : `AI developer run ${run.conclusion}`,
-    `${explanation.slice(0, 1500)}\n\n${run.html_url}`,
-  );
+  await onAiDeveloperFinishedWithoutPr(ticket, run.html_url, run.conclusion);
 }

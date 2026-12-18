@@ -4,6 +4,7 @@ import { logAction } from "@/lib/audit";
 import type { Staff } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { isAiLive, structuredCall } from "@/lib/integrations/ai";
+import appMap from "@/generated/app-map.json";
 import {
   TriageOutputSchema,
   buildTriageSystemPrompt,
@@ -12,14 +13,16 @@ import {
   finalizeTriage,
   firstWords,
   mockTriageRaw,
+  type AppMap,
   type TriageContext,
+  type TriageOptions,
   type TriageResult,
 } from "./triage";
 import { describeSettingsChange, type SettingsChange } from "./settingsChange";
-import { ACTIVE_CODE_STATUSES, statusAfterApproval } from "./state";
+import { ACTIVE_CODE_STATUSES, CLOSABLE_STATUSES, statusAfterApproval } from "./state";
 import { addEvent, countByStatus, getTicket, transition, patchTicket, type Ticket } from "./repo";
-import { sendDoneEmail, sendNeedsApprovalEmail, sendTechAlert } from "./emails";
-import { startBuild } from "./pipeline";
+import { sendClarificationEmail, sendDoneEmail, sendNeedsApprovalEmail, sendTechAlert } from "./emails";
+import { closeGithubArtifacts, startBuild } from "./pipeline";
 
 export class TicketError extends Error {
   /** Message safe to show to the user (Arabic). */
@@ -95,7 +98,7 @@ export async function submitTicket(staff: Staff, description: string, files: Fil
 // ---------------------------------------------------------------------------
 // 2. AI summary (runs after the response; never blocks the user)
 // ---------------------------------------------------------------------------
-async function triageContext(): Promise<TriageContext> {
+export async function triageContext(): Promise<TriageContext> {
   const db = adminDb();
   const [{ data: plans }, { data: templates }] = await Promise.all([
     db.from("membership_plans").select("code, name_ar, name_en, price_sar, active").order("sort"),
@@ -104,22 +107,31 @@ async function triageContext(): Promise<TriageContext> {
   return {
     plans: (plans ?? []).map((p) => ({ ...p, price_sar: p.price_sar === null ? null : Number(p.price_sar) })),
     templateKeys: (templates ?? []).map((t) => t.key),
+    appMap: appMap as AppMap,
   };
 }
 
-export async function runTriage(ticket: Ticket): Promise<TriageResult> {
+/** The full request text the AI sees: the original words plus our one question and its answer. */
+export function requestTextFor(ticket: Pick<Ticket, "description" | "clarification_question_ar" | "clarification_answer">): string {
+  if (!ticket.clarification_answer) return ticket.description;
+  return `${ticket.description}\n\nسؤال التوضيح: ${ticket.clarification_question_ar ?? ""}\nجواب صاحب الطلب: ${ticket.clarification_answer}`;
+}
+
+export async function runTriage(ticket: Ticket, opts?: Partial<TriageOptions>): Promise<TriageResult> {
   const ctx = await triageContext();
-  if (!isAiLive()) return finalizeTriage(mockTriageRaw(ticket.description, ctx), ticket.description, ctx, "mock");
+  const options: TriageOptions = { allowClarify: !ticket.clarification_answer, ...opts };
+  const text = requestTextFor(ticket);
+  if (!isAiLive()) return finalizeTriage(mockTriageRaw(text, ctx), text, ctx, "mock", options);
   try {
     const raw = await structuredCall({
       schema: TriageOutputSchema,
-      system: buildTriageSystemPrompt(ctx),
-      user: buildTriageUserMessage(null, ticket.description),
+      system: buildTriageSystemPrompt(ctx, options),
+      user: buildTriageUserMessage(null, text),
     });
-    return finalizeTriage(raw, ticket.description, ctx, "ai");
+    return finalizeTriage(raw, text, ctx, "ai", options);
   } catch (e) {
     console.error("[triage] AI failed, using fallback:", e instanceof Error ? e.message : e);
-    return fallbackTriage(ticket.description);
+    return fallbackTriage(text);
   }
 }
 
@@ -127,20 +139,84 @@ export async function triageTicket(ticketId: string): Promise<void> {
   const ticket = await getTicket(ticketId);
   if (!ticket || ticket.status !== "submitted") return;
   const t = await runTriage(ticket);
+  const actorId = t.source === "ai" ? env.anthropicModel() : t.source;
+  const triagePatch = {
+    title: t.title,
+    ai_summary_ar: t.ai_summary_ar,
+    size: t.size,
+    ai_plan: { ...t.plan, raised_because: t.raised_because, source: t.source },
+    settings_change: t.settings_change,
+  };
+
+  if (t.decision === "clarify") {
+    const updated = await transition(ticket, "needs_clarification", {
+      actorType: "ai",
+      actorId,
+      messageAr: "نحتاج توضيحاً بسيطاً من صاحب الطلب",
+      patch: { ...triagePatch, clarification_question_ar: t.clarifying_question_ar },
+      data: { question: t.clarifying_question_ar },
+    });
+    if (updated) await sendClarificationEmail(updated);
+    return;
+  }
+
+  if (t.decision === "decline") {
+    await transition(ticket, "rejected", {
+      actorType: "ai",
+      actorId,
+      messageAr: "اعتذر المساعد الآلي عن الطلب قبل الاعتماد",
+      patch: { ...triagePatch, rejected_reason: t.decline_reason_ar, declined_by_ai: true },
+      data: { reason: t.decline_reason_ar },
+    });
+    return; // shown in the app only, like any rejection
+  }
+
   const updated = await transition(ticket, "awaiting_approval", {
     actorType: "ai",
-    actorId: t.source === "ai" ? env.anthropicModel() : t.source,
+    actorId,
     messageAr: "تم إعداد الملخص وإرسال الطلب للاعتماد",
-    patch: {
-      title: t.title,
-      ai_summary_ar: t.ai_summary_ar,
-      size: t.size,
-      ai_plan: { ...t.plan, raised_because: t.raised_because, source: t.source },
-      settings_change: t.settings_change,
-    },
+    patch: triagePatch,
     data: { size: t.size, source: t.source, raised_because: t.raised_because },
   });
   if (updated) await sendNeedsApprovalEmail(updated);
+}
+
+/** The requester answers our one question; the ticket goes back to triage (which may not ask again). */
+export async function answerClarification(staff: Staff, ticketId: string, answer: string): Promise<Ticket> {
+  const text = answer.trim();
+  if (text.length < 2) throw new TicketError("اكتب جوابك باختصار.");
+  if (text.length > 2000) throw new TicketError("الجواب طويل جداً، اختصره قليلاً.");
+  const ticket = await getTicket(ticketId);
+  if (!ticket || ticket.requester_id !== staff.userId) throw new TicketError("الطلب غير موجود.");
+  if (ticket.status !== "needs_clarification") throw new TicketError("تم استلام جوابك مسبقاً.");
+  const updated = await transition(ticket, "submitted", {
+    actorType: "user",
+    actorId: staff.userId,
+    messageAr: "أجاب صاحب الطلب على سؤال التوضيح",
+    patch: { clarification_answer: text },
+    data: { answer: text },
+  });
+  if (!updated) throw new TicketError("تم استلام جوابك مسبقاً.");
+  return updated;
+}
+
+/** Team cleanup: an admin closes a ticket with a reason (shown to the requester). */
+export async function closeTicket(admin: Staff, ticketId: string, reason: string): Promise<void> {
+  if (admin.role !== "admin") throw new TicketError("الإغلاق للمسؤولين فقط.");
+  const why = reason.trim();
+  if (why.length < 3) throw new TicketError("اكتب سبب الإغلاق.");
+  const ticket = await getTicket(ticketId);
+  if (!ticket) throw new TicketError("الطلب غير موجود.");
+  if (!CLOSABLE_STATUSES.includes(ticket.status)) throw new TicketError("لا يمكن إغلاق الطلب في حالته الحالية.");
+  const closed = await transition(ticket, "closed", {
+    actorType: "user",
+    actorId: admin.userId,
+    messageAr: `أغلقه ${admin.fullName}`,
+    patch: { closed_reason: why.slice(0, 1000), closed_by: admin.userId },
+    data: { reason: why },
+  });
+  if (!closed) throw new TicketError("تغيّرت حالة الطلب، حدّث الصفحة.");
+  await closeGithubArtifacts(closed, `Closed in Madar by ${admin.fullName}: ${why}`);
 }
 
 // ---------------------------------------------------------------------------
