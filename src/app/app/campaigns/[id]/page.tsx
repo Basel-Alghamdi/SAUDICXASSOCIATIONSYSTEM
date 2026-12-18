@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Check } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
-import { BackLink, Card, Eyebrow, Stat, formatDateTime } from "@/components/ui";
+import { Badge, Card, PageHeader, Stat, formatDateTime, type Tone } from "@/components/ui";
 import { audienceSummary, getCampaign, previewHtml, recipientsOf } from "@/features/campaigns/service";
-import { CAMPAIGN_STATUS, RECIPIENT_STATUS, SEGMENT_TYPES, statsOf } from "@/features/campaigns/model";
+import { CAMPAIGN_STATUS, RECIPIENT_STATUS, SEGMENT_TYPES, statsOf, type CampaignStatus, type RecipientStatus } from "@/features/campaigns/model";
 import { getI18n } from "@/lib/i18n/server";
+import { Trail } from "../../events/Trail";
 import { CampaignControls } from "./CampaignControls";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,6 +14,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("الحملة") };
 }
 export const dynamic = "force-dynamic";
+
+const STATUS_TONE: Record<CampaignStatus, Tone> = { draft: "neutral", scheduled: "info", sending: "warning", sent: "success", cancelled: "danger" };
+const RECIPIENT_TONE: Record<RecipientStatus, Tone> = { queued: "neutral", sent: "success", demo: "info", failed: "danger", deferred: "warning" };
 
 export default async function CampaignPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -22,64 +27,82 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
   const [audience, html, recipients] = await Promise.all([editable ? audienceSummary(c.segment) : Promise.resolve(null), previewHtml(c), recipientsOf(id)]);
   const stats = statsOf(recipients);
   const { t, locale } = await getI18n();
+  const reached = stats.sent + stats.demo;
 
   return (
     <>
-      <BackLink href="/app/campaigns">{t("الحملات والإشعارات")}</BackLink>
-      <Eyebrow>{t(CAMPAIGN_STATUS[c.status])} · {t(SEGMENT_TYPES[c.segment.type])}</Eyebrow>
-      <h1 className="mb-1 text-2xl font-black">{c.subject}</h1>
-      {c.scheduled_at && c.status === "scheduled" && <p className="text-cream-200">{t("مجدولة: {date}", { date: formatDateTime(c.scheduled_at, locale) })}</p>}
-      {c.sent_at && <p className="text-mist">{t("أُرسلت: {date}", { date: formatDateTime(c.sent_at, locale) })}</p>}
+      <PageHeader
+        crumbs={<Trail label={t("مسار التنقل")} items={[{ href: "/app/campaigns", label: t("الحملات والإشعارات") }]} current={c.subject} />}
+        title={c.subject}
+        subtitle={
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Badge tone={STATUS_TONE[c.status]}>{t(CAMPAIGN_STATUS[c.status])}</Badge>
+            <span>{t("الشريحة: {name}", { name: t(SEGMENT_TYPES[c.segment.type]) })}</span>
+            {c.scheduled_at && c.status === "scheduled" && <span className="text-fg-3">{t("مجدولة: {date}", { date: formatDateTime(c.scheduled_at, locale) })}</span>}
+            {c.sent_at && <span className="text-fg-3">{t("أُرسلت: {date}", { date: formatDateTime(c.sent_at, locale) })}</span>}
+          </span>
+        }
+      />
 
-      {recipients.length > 0 && (
-        <div className="my-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
-          <Stat label={t("المستلمون")} value={stats.recipients} />
-          <Stat label={t("أُرسل")} value={stats.sent} tone="mint" />
-          <Stat label={t("تجريبي (لم يُرسل)")} value={stats.demo} tone="violet" />
-          <Stat label={t("مؤجّل / فشل")} value={`${stats.deferred} / ${stats.failed}`} tone="cream" />
-          <Stat label={t("تفاعلوا (ضغطوا)")} value={stats.clicked} note={stats.sent + stats.demo ? t("{n}٪", { n: Math.round((stats.clicked / (stats.sent + stats.demo)) * 100) }) : undefined} />
+      <div className="flex flex-col gap-6">
+        {recipients.length > 0 && (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <Stat label={t("المستلمون")} value={<span className="num">{stats.recipients}</span>} note={`${t("تجريبي (لم يُرسل)")}: ${stats.demo}`} />
+            <Stat label={t("أُرسل")} value={<span className="num">{stats.sent}</span>} note={`${t("مؤجّل / فشل")}: ${stats.deferred} / ${stats.failed}`} />
+            <Stat label={t("تفاعلوا (ضغطوا)")} value={<span className="num">{stats.clicked}</span>} note={reached ? t("{n}٪", { n: Math.round((stats.clicked / reached) * 100) }) : undefined} />
+          </div>
+        )}
+
+        <div className="grid items-start gap-6 lg:grid-cols-2">
+          <Card title={t("الإرسال")}>
+            <CampaignControls
+              id={c.id}
+              status={c.status}
+              audience={audience}
+              myEmail={staff.email}
+              canFollowUp={c.status === "sent" && stats.sent + stats.demo - stats.clicked > 0}
+              nonActors={stats.sent + stats.demo - stats.clicked}
+            />
+          </Card>
+          <Card title={t("معاينة الإيميل")}>
+            <iframe title={t("معاينة")} srcDoc={html} sandbox="" className="h-[28rem] w-full rounded-lg border border-line bg-surface" />
+          </Card>
         </div>
-      )}
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <Card>
-          <h2 className="mb-3 font-black">{t("الإرسال")}</h2>
-          <CampaignControls
-            id={c.id}
-            status={c.status}
-            audience={audience}
-            myEmail={staff.email}
-            canFollowUp={c.status === "sent" && stats.sent + stats.demo - stats.clicked > 0}
-            nonActors={stats.sent + stats.demo - stats.clicked}
-          />
-        </Card>
-        <Card>
-          <h2 className="mb-3 font-black">{t("معاينة الإيميل")}</h2>
-          <iframe title={t("معاينة")} srcDoc={html} sandbox="" className="h-[28rem] w-full rounded-2xl bg-white" />
-        </Card>
+        {recipients.length > 0 && (
+          <section aria-labelledby="recipients-title">
+            <h2 id="recipients-title" className="mb-3 text-lg font-semibold leading-7">{t("سجل المستلمين ({n})", { n: recipients.length })}</h2>
+            <div className="card ds-table-wrap max-h-[560px] overflow-y-auto">
+              <table className="ds-table min-w-[640px]">
+                <thead className="sticky top-0 z-[1]">
+                  <tr>
+                    <th scope="col" className="w-[30%]">{t("الاسم")}</th>
+                    <th scope="col" className="w-[36%]">{t("البريد الإلكتروني")}</th>
+                    <th scope="col" className="w-[22%]">{t("الحالة")}</th>
+                    <th scope="col" className="w-[12%]">{t("تفاعل")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recipients.slice(0, 300).map((r) => (
+                    <tr key={r.email}>
+                      <th scope="row" className="font-normal"><span className="block truncate">{r.name ?? "—"}</span></th>
+                      <td><span className="mono inline-block max-w-full truncate align-middle text-[13px]" dir="ltr">{r.email}</span></td>
+                      <td><Badge tone={RECIPIENT_TONE[r.status]}>{t(RECIPIENT_STATUS[r.status])}</Badge></td>
+                      <td>
+                        {r.clicked_at ? (
+                          <span className="inline-flex items-center gap-1 text-success-fg"><Check aria-hidden className="size-4" strokeWidth={2} />{t("تفاعل")}</span>
+                        ) : (
+                          <span className="text-fg-3">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
       </div>
-
-      {recipients.length > 0 && (
-        <Card className="mt-4">
-          <details>
-            <summary className="cursor-pointer font-black">{t("سجل المستلمين ({n})", { n: recipients.length })}</summary>
-            <ul className="mt-3 divide-y divide-night-700 text-sm">
-              {recipients.slice(0, 300).map((r) => (
-                <li key={r.email} className="flex items-center justify-between gap-3 py-2">
-                  <span className="min-w-0">
-                    <span className="block truncate">{r.name ?? "—"}</span>
-                    <span className="ltr block truncate text-start text-mist">{r.email}</span>
-                  </span>
-                  <span className="shrink-0 text-end">
-                    <span className={r.status === "demo" ? "text-violet-300" : r.status === "sent" ? "text-mint-300" : r.status === "failed" ? "text-coral-400" : "text-cream-200"}>{t(RECIPIENT_STATUS[r.status])}</span>
-                    {r.clicked_at && <span className="block text-xs text-cyan-300">{t("✓ تفاعل")}</span>}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </details>
-        </Card>
-      )}
     </>
   );
 }

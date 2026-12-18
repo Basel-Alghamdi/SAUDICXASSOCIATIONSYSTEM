@@ -77,7 +77,7 @@ export function MembersFilters({
               apply(text, type);
             }
           }}
-          placeholder={t("ابحث بالاسم أو البريد أو الجوال أو رقم العضوية")}
+          placeholder={t("الاسم، البريد، الجوال أو رقم العضوية")}
           className="input ps-9"
           autoComplete="off"
         />

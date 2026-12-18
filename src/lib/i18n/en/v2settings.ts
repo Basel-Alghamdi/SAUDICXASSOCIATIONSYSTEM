@@ -1,3 +1,14 @@
 // English for the design v2 restyle of the settings screens (Arabic source → English).
 export const v2settings: Record<string, string> = {
+  // Certificate template (screen 12)
+  "يُطبّق على الشهادات الجديدة. الشهادات الصادرة تبقى كما هي.": "Applies to new certificates. Certificates already issued stay as they are.",
+  "نموذج PDF": "PDF sample",
+  "بيانات القالب": "Template details",
+  "الشعار": "Logo",
+  "شعار الجمعية": "Association logo",
+  "اسم العضو والفعالية مثال": "Member and event names are examples",
+  // Plans
+  "تم الحفظ": "Saved",
+  // Membership applications
+  "صفحة التقديم العامة": "Public application page",
 };

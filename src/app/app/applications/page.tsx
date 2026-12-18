@@ -3,7 +3,8 @@ import Link from "next/link";
 import { requireStaff } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { adminDb } from "@/lib/supabase/admin";
-import { EmptyState, PageHeader, cx, formatDate } from "@/components/ui";
+import { ExternalLink, Inbox } from "lucide-react";
+import { Badge, PageHeader, TabLinks, btn, formatDate, type Tone } from "@/components/ui";
 import { APPLICATION_STATUS } from "@/features/membership/journey";
 import { DemoBadge } from "@/features/members/ui";
 import { getI18n } from "@/lib/i18n/server";
@@ -12,6 +13,9 @@ export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
   return { title: t("طلبات العضوية") };
 }
+
+// Design v2 status tones (soft tint + dot + word).
+const TONE: Record<(typeof APPLICATION_STATUS)[string]["tone"], Tone> = { amber: "warning", blue: "info", green: "success", slate: "neutral", violet: "brand" };
 
 const TABS = [
   { key: "review", label: "بانتظار المراجعة", statuses: ["submitted", "under_review", "awaiting_board"] },
@@ -40,39 +44,70 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
 
   return (
     <div>
-      <PageHeader title={t("طلبات العضوية")} subtitle={t("راجع الطلبات الجديدة وتابع الدفع والتفعيل.")} />
-      <Link href="/join" target="_blank" className="mb-4 inline-block text-sm text-cyan-300 underline">{t("صفحة التقديم العامة ↗")}</Link>
-      <div role="tablist" className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        {TABS.map((x, i) => (
-          <Link key={x.key} role="tab" aria-selected={x.key === tab.key} href={`/app/applications?tab=${x.key}`}
-            className={cx("flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 font-medium", x.key === tab.key ? "bg-brand-50 text-brand-300 ring-1 ring-inset ring-brand-200" : "bg-white text-slate-700 ring-1 ring-slate-200")}>
-            {t(x.label)}
-            <span className={cx("rounded-full px-2 text-sm", x.key === tab.key ? "bg-brand-100" : "bg-slate-100")}>{counts[i]}</span>
+      <PageHeader
+        title={t("طلبات العضوية")}
+        subtitle={t("راجع الطلبات الجديدة وتابع الدفع والتفعيل.")}
+        action={
+          <Link href="/join" target="_blank" className={btn.secondary}>
+            {t("صفحة التقديم العامة")}
+            <ExternalLink aria-hidden className="size-4 [&:dir(rtl)]:-scale-x-100" strokeWidth={1.75} />
           </Link>
-        ))}
+        }
+      />
+      <div className="mb-5">
+        <TabLinks
+          label={t("حالة الطلب")}
+          items={TABS.map((x, i) => ({ href: `/app/applications?tab=${x.key}`, label: t(x.label), count: counts[i], active: x.key === tab.key }))}
+        />
       </div>
-      {rows.length === 0 ? (
-        <EmptyState title={t("لا توجد طلبات هنا")} />
-      ) : (
-        <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 2xl:grid-cols-3">
-          {rows.map((r) => (
-            <li key={r.id}>
-              <Link href={`/app/applications/${r.id}`} className="block rounded-2xl border border-slate-200 bg-white p-4 shadow-sm hover:border-brand-500">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="truncate text-lg font-semibold">{r.applicant_name}</p>
-                    <p className="text-sm text-slate-500">
-                      {r.kind === "renewal" ? t("تجديد") : t("عضوية جديدة")} · {locale === "en" ? (r.membership_plans?.name_en ?? r.membership_plans?.name_ar) : r.membership_plans?.name_ar} · {formatDate(r.created_at, locale)}
-                    </p>
-                  </div>
-                  <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-0.5 text-sm font-semibold">{APPLICATION_STATUS[r.status] ? t(APPLICATION_STATUS[r.status].label) : r.status}</span>
-                </div>
-                {r.is_demo && <p className="mt-2"><DemoBadge /></p>}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="card flex min-h-[392px] flex-col overflow-hidden">
+        {rows.length === 0 ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-10 text-center">
+            <span className="flex size-10 items-center justify-center rounded-lg bg-hover text-fg-2">
+              <Inbox aria-hidden className="size-5" strokeWidth={1.75} />
+            </span>
+            <p className="font-semibold">{t("لا توجد طلبات هنا")}</p>
+          </div>
+        ) : (
+          <div className="ds-table-wrap flex-1 rounded-none">
+            <table className="ds-table min-w-[720px] table-fixed">
+              <thead>
+                <tr>
+                  <th scope="col" className="w-[32%]">{t("مقدّم الطلب")}</th>
+                  <th scope="col" className="w-[15%]">{t("النوع")}</th>
+                  <th scope="col" className="w-[17%]">{t("العضوية")}</th>
+                  <th scope="col" className="w-[14%]">{t("التاريخ")}</th>
+                  <th scope="col" className="w-[22%]">{t("الحالة")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => {
+                  const status = APPLICATION_STATUS[r.status];
+                  return (
+                    // The whole row opens the application (the name link stretches over it).
+                    <tr key={r.id} className="relative">
+                      <th scope="row" className="font-normal">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <Link href={`/app/applications/${r.id}`} className="truncate font-medium text-fg after:absolute after:inset-0 hover:underline">
+                            {r.applicant_name}
+                          </Link>
+                          {r.is_demo && <DemoBadge />}
+                        </div>
+                      </th>
+                      <td className="truncate">{r.kind === "renewal" ? t("تجديد") : t("عضوية جديدة")}</td>
+                      <td className="truncate">{locale === "en" ? (r.membership_plans?.name_en ?? r.membership_plans?.name_ar) : r.membership_plans?.name_ar}</td>
+                      <td className="num">{formatDate(r.created_at, locale)}</td>
+                      <td>
+                        <Badge tone={status ? TONE[status.tone] : "neutral"}>{status ? t(status.label) : r.status}</Badge>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

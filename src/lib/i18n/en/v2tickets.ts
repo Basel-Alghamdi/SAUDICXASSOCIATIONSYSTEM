@@ -16,6 +16,8 @@ export const v2tickets: Record<string, string> = {
   "مسار التنقل": "Breadcrumb",
   "عن صفحة": "About the page",
   "أخذناها من الصفحة اللي كنت فيها.": "Taken from the page you were on.",
+  "تغيير": "Change",
+  "تغيير الصفحة": "Change page",
   "صورة توضيحية": "Screenshot",
   "(اختياري)": "(optional)",
   "اسحب لقطة شاشة هنا، أو": "Drop a screenshot here, or",

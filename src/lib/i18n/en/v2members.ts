@@ -6,6 +6,7 @@ export const v2members: Record<string, string> = {
   "تذكيرات التجديد تلقائية": "Renewal reminders are automatic",
   "شغّلها الآن": "Run them now",
   "بحث في الأعضاء": "Search members",
+  "الاسم، البريد، الجوال أو رقم العضوية": "Name, email, mobile or membership no.",
   "حالة العضوية": "Membership status",
   "العضو": "Member",
   "النوع": "Type",

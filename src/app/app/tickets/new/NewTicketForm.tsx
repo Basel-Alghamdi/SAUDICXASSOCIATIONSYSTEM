@@ -3,10 +3,17 @@
 import Link from "next/link";
 import { useActionState, useState, useSyncExternalStore } from "react";
 import { CircleCheck, ImageIcon, X } from "lucide-react";
-import { LAST_PAGE_KEY, pageOf } from "@/lib/pageContext";
+import appMap from "@/generated/app-map.json";
+import { LAST_PAGE_KEY, isNeutralPage, pageOf } from "@/lib/pageContext";
 import { submitTicketAction, type SubmitState } from "../actions";
 import { Field, btn, cx } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
+
+type PageRef = { route: string; title: string };
+// The «تغيير» list: the admin pages in the app map (the same map the server checks the choice against).
+const PAGE_CHOICES: PageRef[] = (appMap as { pages: { route: string; title: string | null }[] }).pages.flatMap((p) =>
+  p.route.startsWith("/app") && p.title && !isNeutralPage(p.route) ? [{ route: p.route, title: p.title }] : [],
+);
 
 export function NewTicketForm({ cancelHref }: { cancelHref: string }) {
   const { t } = useI18n();
@@ -18,9 +25,11 @@ export function NewTicketForm({ cancelHref }: { cancelHref: string }) {
     () => sessionStorage.getItem(LAST_PAGE_KEY),
     () => null,
   );
-  const [dropPage, setDropPage] = useState(false);
+  // undefined: the page the user came from; null: «not about a page»; otherwise the page picked with «تغيير».
+  const [chosen, setChosen] = useState<PageRef | null | undefined>(undefined);
+  const [picking, setPicking] = useState(false);
   const detected = pageOf(lastPath);
-  const page = dropPage ? null : detected;
+  const page = chosen === undefined ? detected : chosen;
 
   if (state.ok && state.number) {
     return (
@@ -59,26 +68,53 @@ export function NewTicketForm({ cancelHref }: { cancelHref: string }) {
         {detected && (
           <div className="field">
             <span className="field__label">{t("عن صفحة")}</span>
-            <div className="flex min-h-10 items-center gap-2">
-              {page ? (
-                <span className="inline-flex h-8 items-center gap-1 rounded-lg bg-selected pe-1 ps-3 text-sm font-medium text-fg-brand">
-                  <input type="hidden" name="page" value={page.route} />
-                  {t(page.title)}
-                  <button
-                    type="button"
-                    onClick={() => setDropPage(true)}
-                    aria-label={t("الطلب مو عن هذي الصفحة")}
-                    title={t("الطلب مو عن هذي الصفحة")}
-                    className="flex size-6 items-center justify-center rounded-md hover:bg-surface"
-                  >
-                    <X aria-hidden className="size-3.5" />
-                  </button>
-                </span>
+            <div className="flex min-h-10 flex-wrap items-center gap-2">
+              {page && <input type="hidden" name="page" value={page.route} />}
+              {picking ? (
+                <select
+                  autoFocus
+                  aria-label={t("عن صفحة")}
+                  value={page?.route ?? ""}
+                  onChange={(e) => {
+                    setChosen(PAGE_CHOICES.find((p) => p.route === e.target.value) ?? null);
+                    setPicking(false);
+                  }}
+                  onBlur={() => setPicking(false)}
+                  onKeyDown={(e) => e.key === "Escape" && setPicking(false)}
+                  className="input w-[320px] max-w-full"
+                >
+                  <option value="">{t("الطلب مو عن هذي الصفحة")}</option>
+                  {PAGE_CHOICES.map((p) => (
+                    <option key={p.route} value={p.route}>
+                      {t(p.title)}
+                    </option>
+                  ))}
+                </select>
               ) : (
-                <span className="text-sm text-fg-3">{t("الطلب مو عن هذي الصفحة")}</span>
+                <>
+                  {page ? (
+                    <span className="inline-flex h-8 items-center gap-1 rounded-lg bg-selected pe-1 ps-3 text-sm font-medium text-fg-brand">
+                      {t(page.title)}
+                      <button
+                        type="button"
+                        onClick={() => setChosen(null)}
+                        aria-label={t("الطلب مو عن هذي الصفحة")}
+                        title={t("الطلب مو عن هذي الصفحة")}
+                        className="flex size-6 items-center justify-center rounded-md hover:bg-surface"
+                      >
+                        <X aria-hidden className="size-3.5" />
+                      </button>
+                    </span>
+                  ) : (
+                    <span className="text-sm text-fg-3">{t("الطلب مو عن هذي الصفحة")}</span>
+                  )}
+                  <button type="button" onClick={() => setPicking(true)} aria-label={t("تغيير الصفحة")} className={cx(btn.secondary, btn.sm)}>
+                    {t("تغيير")}
+                  </button>
+                </>
               )}
             </div>
-            <span className="field__help">{page ? t("أخذناها من الصفحة اللي كنت فيها.") : "\u00a0"}</span>
+            <span className="field__help">{page && chosen === undefined ? t("أخذناها من الصفحة اللي كنت فيها.") : "\u00a0"}</span>
           </div>
         )}
 

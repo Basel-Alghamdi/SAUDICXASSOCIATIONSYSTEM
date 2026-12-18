@@ -1,37 +1,75 @@
 "use client";
 
 import Link from "next/link";
-import { Award } from "lucide-react";
+import { Award, Check, Copy, Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useMemo, useState, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { attendanceAction, decideAction, issueCertificatesAction, setFlagAction, type Result } from "../actions";
-import { btn, cx } from "@/components/ui";
+import { Badge, btn, cx, type Tone } from "@/components/ui";
 import { REG_STATUS, type RegStatus } from "@/features/events/model";
 import { useI18n } from "@/lib/i18n/client";
+
+type Note = { ok: boolean; text: string };
+
+/**
+ * The result of an action, floating at the bottom of the screen (so nothing on the page moves when it appears).
+ * A success closes itself after a few seconds; an error stays until closed.
+ */
+function Toast({ note, onClose }: { note: Note | null; onClose: () => void }) {
+  const { t } = useI18n();
+  useEffect(() => {
+    if (!note?.ok) return;
+    const id = setTimeout(onClose, 6000);
+    return () => clearTimeout(id);
+  }, [note, onClose]);
+  if (!note) return null;
+  return (
+    <div
+      role={note.ok ? "status" : "alert"}
+      className="toast fixed inset-x-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-50 mx-auto w-fit max-w-[min(36rem,calc(100vw-2rem))] lg:bottom-6"
+    >
+      <span className="py-3">{note.text}</span>
+      <button type="button" onClick={onClose} aria-label={t("إغلاق")} className="-me-2 grid size-8 shrink-0 place-items-center rounded-md opacity-80 hover:opacity-100">
+        <X aria-hidden className="size-4" strokeWidth={1.75} />
+      </button>
+    </div>
+  );
+}
 
 function useRun() {
   const { t } = useI18n();
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [msg, setMsg] = useState<Note | null>(null);
+  const close = useCallback(() => setMsg(null), []);
   const run = (fn: () => Promise<Result>) =>
     start(async () => {
       const r = await fn();
       setMsg(r.ok ? { ok: true, text: r.message ? t(r.message) : t("تم") } : { ok: false, text: t(r.error) });
       router.refresh();
     });
-  const note = msg && (
-    <p role="status" className={cx("mt-3 rounded-2xl p-3 text-sm", msg.ok ? "bg-emerald-50 text-emerald-900" : "bg-rose-50 text-rose-800")}>{msg.text}</p>
-  );
+  const note = <Toast note={msg} onClose={close} />;
   return { pending, run, note };
+}
+
+/** Two labels stacked in one cell: the button is as wide as the longer one, so it never resizes when the label swaps. */
+function Swap({ on, off, active }: { on: string; off: string; active: boolean }) {
+  return (
+    <span className="grid">
+      <span className={cx("col-start-1 row-start-1", active && "invisible")}>{off}</span>
+      <span aria-hidden={!active} className={cx("col-start-1 row-start-1", !active && "invisible")}>{on}</span>
+    </span>
+  );
 }
 
 export function CopyLink({ url }: { url: string }) {
   const { t } = useI18n();
   const [copied, setCopied] = useState(false);
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <a href={url} target="_blank" rel="noreferrer" className="ltr min-w-0 flex-1 truncate rounded-2xl border border-night-700 bg-night-950 px-4 py-3 text-sm text-cyan-300">{url}</a>
+    <div className="flex items-center gap-2">
+      <a href={url} target="_blank" rel="noreferrer" dir="ltr" className="input flex min-w-0 flex-1 items-center text-[13px] text-fg-brand hover:underline">
+        <span className="truncate">{url}</span>
+      </a>
       <button
         type="button"
         className={btn.secondary}
@@ -45,7 +83,8 @@ export function CopyLink({ url }: { url: string }) {
           setCopied(true);
         }}
       >
-        {copied ? t("تم ✓") : t("مشاركة / نسخ")}
+        {copied ? <Check aria-hidden className="size-4" strokeWidth={1.75} /> : <Copy aria-hidden className="size-4" strokeWidth={1.75} />}
+        <Swap active={copied} on={t("تم ✓")} off={t("مشاركة / نسخ")} />
       </button>
     </div>
   );
@@ -55,16 +94,16 @@ export function EventFlags({ eventId, registrationOpen, autoAccept }: { eventId:
   const { t } = useI18n();
   const { pending, run, note } = useRun();
   const toggle = (flag: "registration_open" | "auto_accept", label: string, value: boolean, hint: string) => (
-    <label className="flex min-h-12 items-start gap-3">
-      <input type="checkbox" checked={value} disabled={pending} onChange={(e) => run(() => setFlagAction(eventId, flag, e.target.checked))} className="mt-1 size-5 accent-indigo-500" />
-      <span>
+    <label className="flex items-start gap-3">
+      <input type="checkbox" checked={value} disabled={pending} onChange={(e) => run(() => setFlagAction(eventId, flag, e.target.checked))} className="mt-0.5 size-4 shrink-0 accent-action" />
+      <span className="text-sm font-medium text-fg">
         {label}
-        <span className="block text-sm text-mist">{hint}</span>
+        <span className="block text-[13px] font-normal leading-5 text-fg-3">{hint}</span>
       </span>
     </label>
   );
   return (
-    <div>
+    <div className="flex flex-col gap-4">
       {toggle("registration_open", t("التسجيل مفتوح"), registrationOpen, t("اقفله إذا ما تبي تسجيلات جديدة."))}
       {toggle("auto_accept", t("قبول تلقائي حتى اكتمال السعة"), autoAccept, t("يقبل المنتظرين أولاً بأول، وبعد الاكتمال قائمة انتظار."))}
       {note}
@@ -87,10 +126,13 @@ export function IssueCertificates({ eventId, disabled }: { eventId: string; disa
   };
   return (
     <div>
-      <button className={cx(btn.primary, "w-full sm:w-auto")} disabled={pending || disabled} onClick={() => run(issue)}>
-        {pending ? t("جاري الإصدار والإرسال…") : t("إصدار الشهادات")}
+      {/* While sending, a spinner replaces the label and the button keeps its width. */}
+      <button type="button" className={btn.primary} disabled={pending || disabled} aria-busy={pending || undefined} onClick={() => run(issue)}>
+        <Award aria-hidden className="size-4" strokeWidth={1.75} />
+        {t("إصدار الشهادات")}
       </button>
-      {disabled && !note && <p className="mt-2 text-sm text-mist">{t("لا يوجد حاضرون بدون شهادة.")}</p>}
+      {pending && <span role="status" className="sr-only">{t("جاري الإصدار والإرسال…")}</span>}
+      {disabled && <p className="mt-2 text-[13px] leading-5 text-fg-3">{t("لا يوجد حاضرون بدون شهادة.")}</p>}
       {note}
     </div>
   );
@@ -98,13 +140,7 @@ export function IssueCertificates({ eventId, disabled }: { eventId: string; disa
 
 type Reg = { id: string; name: string; email: string; phone: string | null; is_member: boolean; status: RegStatus; checked_in_at: string | null; is_demo: boolean; cert: string | null };
 
-const TONE: Record<string, string> = {
-  amber: "bg-amber-100 text-amber-900",
-  green: "bg-emerald-100 text-emerald-900",
-  blue: "bg-sky-100 text-sky-900",
-  rose: "bg-rose-100 text-rose-900",
-  slate: "bg-slate-100 text-slate-600",
-};
+const STATUS_TONE: Record<RegStatus, Tone> = { pending: "warning", accepted: "success", waitlisted: "info", declined: "danger", cancelled: "neutral" };
 
 export function Registrations({ eventId, regs, started }: { eventId: string; regs: Reg[]; started: boolean }) {
   const { t } = useI18n();
@@ -128,52 +164,126 @@ export function Registrations({ eventId, regs, started }: { eventId: string; reg
     ["declined", t("معتذر عنهم")],
     ...(started ? ([["attended", t("حضروا")]] as [typeof filter, string][]) : []),
   ];
+  const cols = started ? 4 : 3;
 
   return (
-    <section aria-labelledby="regs" className="rounded-3xl border border-night-700 bg-night-900/90 p-4 sm:p-6">
-      <h2 id="regs" className="font-black">{t("التسجيلات")}</h2>
-      {started && <p className="mt-1 text-sm text-mist">{t("سجّل الحضور بالضغط على المربع، أو امسح رمز QR من إيميل الشخص بكاميرا جوالك.")}</p>}
-      <div className="-mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1">
-        {tabs.map(([k, label]) => (
-          <button key={k} onClick={() => setFilter(k)} className={cx("flex min-h-10 shrink-0 items-center gap-2 rounded-full px-3 text-sm", filter === k ? "bg-brand-50 text-brand-300 ring-1 ring-inset ring-brand-200" : "border border-night-700 text-mist")}>
-            {label} <span className="font-latin">{count(k)}</span>
-          </button>
-        ))}
+    <section aria-labelledby="regs" className="card min-w-0">
+      <div className="flex flex-col gap-4 p-5">
+        <div>
+          <h2 id="regs" className="card__title">{t("التسجيلات")}</h2>
+          {started && <p className="mt-1 text-sm text-fg-2">{t("سجّل الحضور بالضغط على المربع، أو امسح رمز QR من إيميل الشخص بكاميرا جوالك.")}</p>}
+        </div>
+        <div role="tablist" aria-label={t("تصفية")} className="tabs self-start">
+          {tabs.map(([k, label]) => (
+            <button key={k} type="button" role="tab" aria-selected={filter === k} aria-controls="regs-table" onClick={() => setFilter(k)} className="tab shrink-0">
+              {label}
+              <span className="tab__count">{count(k)}</span>
+            </button>
+          ))}
+        </div>
+        <label className="relative block sm:max-w-80">
+          <Search aria-hidden className="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-fg-3" strokeWidth={1.75} />
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            aria-label={t("ابحث بالاسم أو الإيميل أو الجوال")}
+            placeholder={t("ابحث بالاسم أو الإيميل أو الجوال")}
+            className="input w-full ps-9"
+          />
+        </label>
       </div>
-      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("ابحث بالاسم أو الإيميل أو الجوال")} className="mt-3 min-h-11 w-full rounded-2xl border border-night-700 bg-night-950 px-4" />
+
+      <div className="ds-table-wrap rounded-t-none border-t border-line">
+        <table id="regs-table" className="ds-table min-w-[560px]">
+          <thead>
+            <tr>
+              {started && <th scope="col" className="w-20">{t("الحضور")}</th>}
+              <th scope="col">{t("الاسم")}</th>
+              <th scope="col" className="w-36">{t("الحالة")}</th>
+              {started ? (
+                <th scope="col" className="w-28">{t("الشهادة")}</th>
+              ) : (
+                <th scope="col" className="w-56">
+                  <span className="sr-only">{t("إجراءات")}</span>
+                </th>
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {shown.length === 0 && (
+              <tr>
+                <td colSpan={cols} className="text-center text-fg-3">{t("ما فيه أحد هنا.")}</td>
+              </tr>
+            )}
+            {shown.map((r) => (
+              <tr key={r.id}>
+                {started && (
+                  <td>
+                    {r.status === "accepted" && (
+                      <input
+                        type="checkbox"
+                        aria-label={t("حضر {name}", { name: r.name })}
+                        checked={Boolean(r.checked_in_at)}
+                        disabled={pending}
+                        onChange={(e) => run(() => attendanceAction(eventId, r.id, e.target.checked))}
+                        className="block size-5 accent-action"
+                      />
+                    )}
+                  </td>
+                )}
+                <th scope="row" className="py-2.5 font-normal">
+                  <div className="flex min-w-0 flex-col">
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-medium text-fg">{r.name}</span>
+                      {r.is_member && <Badge tag>{t("عضو")}</Badge>}
+                    </span>
+                    <span className="truncate text-[13px] leading-5 text-fg-3">
+                      <bdi dir="ltr">{r.email}{r.phone ? ` · ${r.phone}` : ""}</bdi>
+                    </span>
+                  </div>
+                </th>
+                <td>
+                  <Badge tone={STATUS_TONE[r.status]}>{t(REG_STATUS[r.status].label)}</Badge>
+                </td>
+                {started ? (
+                  <td>
+                    {r.cert ? (
+                      <Link href={`/verify/${r.cert}`} className="inline-flex items-center gap-1 text-sm font-medium text-fg-brand hover:underline">
+                        <Award aria-hidden className="size-4" strokeWidth={1.75} />
+                        {t("الشهادة")}
+                      </Link>
+                    ) : (
+                      <span className="text-fg-3">—</span>
+                    )}
+                  </td>
+                ) : (
+                  <td>
+                    <div className="flex justify-end gap-2">
+                      {r.status !== "accepted" && (
+                        <button type="button" disabled={pending} aria-label={t("قبول {name}", { name: r.name })} onClick={() => run(() => decideAction(eventId, r.id, "accepted"))} className={cx(btn.secondary, btn.sm)}>
+                          {t("قبول")}
+                        </button>
+                      )}
+                      {r.status === "pending" && (
+                        <button type="button" disabled={pending} aria-label={t("انتظار {name}", { name: r.name })} onClick={() => run(() => decideAction(eventId, r.id, "waitlisted"))} className={cx(btn.secondary, btn.sm)}>
+                          {t("انتظار")}
+                        </button>
+                      )}
+                      {r.status !== "declined" && (
+                        <button type="button" disabled={pending} aria-label={t("اعتذار {name}", { name: r.name })} onClick={() => run(() => decideAction(eventId, r.id, "declined"))} className={cx(btn.secondary, btn.sm, "enabled:text-danger-fg")}>
+                          {t("اعتذار")}
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {note}
-      <ul className="mt-3 divide-y divide-night-700">
-        {shown.length === 0 && <li className="py-6 text-center text-mist">{t("ما فيه أحد هنا.")}</li>}
-        {shown.map((r) => (
-          <li key={r.id} className="flex flex-wrap items-center gap-3 py-3">
-            {started && r.status === "accepted" && (
-              <input
-                type="checkbox"
-                aria-label={t("حضر {name}", { name: r.name })}
-                checked={Boolean(r.checked_in_at)}
-                disabled={pending}
-                onChange={(e) => run(() => attendanceAction(eventId, r.id, e.target.checked))}
-                className="size-6 accent-mint-300"
-              />
-            )}
-            <div className="min-w-0 flex-1">
-              <p className="font-semibold">
-                {r.name} {r.is_member && <span className="text-xs text-cream-200">· {t("عضو")}</span>} {r.is_demo && <span className="text-xs text-violet-300">· {t("تجريبي")}</span>}
-              </p>
-              <p className="ltr truncate text-start text-sm text-mist">{r.email}{r.phone ? ` · ${r.phone}` : ""}</p>
-              {r.cert && <Link href={`/verify/${r.cert}`} className="text-xs text-cyan-300 underline"><Award aria-hidden className="inline size-4 align-[-2px]" strokeWidth={1.75} /> {t("الشهادة")}</Link>}
-            </div>
-            <span className={cx("rounded-full px-2.5 py-0.5 text-xs font-semibold", TONE[REG_STATUS[r.status].tone])}>{t(REG_STATUS[r.status].label)}</span>
-            {!started && (
-              <div className="flex w-full gap-2 sm:w-auto">
-                {r.status !== "accepted" && <button disabled={pending} onClick={() => run(() => decideAction(eventId, r.id, "accepted"))} className="min-h-10 flex-1 rounded-full bg-indigo-500 px-4 text-sm font-black text-on-accent sm:flex-none">{t("قبول")}</button>}
-                {r.status === "pending" && <button disabled={pending} onClick={() => run(() => decideAction(eventId, r.id, "waitlisted"))} className="min-h-10 flex-1 rounded-full border border-night-700 px-3 text-sm sm:flex-none">{t("انتظار")}</button>}
-                {r.status !== "declined" && <button disabled={pending} onClick={() => run(() => decideAction(eventId, r.id, "declined"))} className="min-h-10 flex-1 rounded-full border border-night-700 px-3 text-sm text-coral-400 sm:flex-none">{t("اعتذار")}</button>}
-              </div>
-            )}
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }

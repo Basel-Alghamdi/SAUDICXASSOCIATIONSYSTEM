@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Clock, Search, ShieldCheck, TriangleAlert, type LucideIcon } from "lucide-react";
 import { requireMembersAccess } from "@/lib/auth";
-import { PageHeader, Stat, cx } from "@/components/ui";
+import { PageHeader, cx } from "@/components/ui";
 import { computeRisks, nextMatchingEvent } from "@/features/monitoring/service";
-import { FACTOR_LABELS, LEVELS, WEIGHTS, type Level } from "@/features/monitoring/risk";
-import { MemberRow, Recompute } from "./MemberRow";
+import { LEVELS, type Level } from "@/features/monitoring/risk";
+import { Recompute } from "./MemberRow";
+import { HowWeScore } from "./HowWeScore";
+import { RiskBoard } from "./RiskBoard";
+import { RISK_TITLE } from "./levels";
 import { getI18n } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -12,6 +16,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("مراقبة الأعضاء") };
 }
 export const dynamic = "force-dynamic";
+
+// Each risk segment's icon tile: a soft status tint with its icon.
+const SEGMENTS: Record<Level, { icon: LucideIcon; tile: string }> = {
+  high: { icon: TriangleAlert, tile: "bg-danger-bg text-danger-fg" },
+  medium: { icon: Clock, tile: "bg-warning-bg text-warning-fg" },
+  low: { icon: ShieldCheck, tile: "bg-success-bg text-success-fg" },
+};
 
 export default async function MonitoringPage({ searchParams }: { searchParams: Promise<{ level?: string; q?: string }> }) {
   await requireMembersAccess("/app/monitoring");
@@ -25,53 +36,75 @@ export default async function MonitoringPage({ searchParams }: { searchParams: P
   const list = all
     .filter((r) => r.level === level && (!q || r.name.includes(q) || r.email.includes(q.toLowerCase()) || (r.membershipNumber ?? "").includes(q.toUpperCase())))
     .sort((a, b) => b.score - a.score);
+  const rules: Record<Level, string> = { high: t("70٪+ · تنبيه فوري"), medium: t("40–69٪ · متابعة أسبوعية"), low: t("أقل من 40٪ · بدون إجراء") };
 
   return (
     <>
-      <PageHeader title={t("مراقبة الأعضاء")} subtitle={t("محرك التنبؤ: احتمال مغادرة كل عضو، ليش، ووش الخطوة المقترحة.")} action={<Recompute />} />
+      <PageHeader
+        title={t("مراقبة الأعضاء")}
+        subtitle={t("محرك التنبؤ: احتمال مغادرة كل عضو، ليش، ووش الخطوة المقترحة.")}
+        action={
+          <>
+            <HowWeScore />
+            <Recompute />
+          </>
+        }
+      />
 
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <Stat label={t("مرتفع")} value={counts.high} note={t("70٪+ · تنبيه فوري")} tone="coral" />
-        <Stat label={t("متوسط")} value={counts.medium} note={t("40–69٪ · متابعة أسبوعية")} tone="cream" />
-        <Stat label={t("منخفض")} value={counts.low} note={t("أقل من 40٪ · بدون إجراء")} tone="mint" />
-      </div>
-
-      <details className="mb-4 rounded-3xl border border-night-700 bg-night-900/90 p-4">
-        <summary className="cursor-pointer font-black">{t("كيف نحسب الاحتمال؟")}</summary>
-        <p className="mt-2 text-sm text-mist">{t("قواعد واضحة بأوزان ثابتة (المجموع 100). لا يوجد صندوق أسود: كل نقطة لها سبب مكتوب.")}</p>
-        <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
-          {(Object.keys(WEIGHTS) as (keyof typeof WEIGHTS)[]).map((k) => (
-            <li key={k} className="flex justify-between rounded-2xl bg-night-950 px-3 py-2">
-              <span>{t(FACTOR_LABELS[k])}</span>
-              <span className="font-latin font-black text-cyan-300">{WEIGHTS[k]}</span>
-            </li>
-          ))}
-        </ul>
-      </details>
-
-      <nav className="mb-3 flex gap-2" aria-label={t("المستوى")}>
-        {(["high", "medium", "low"] as Level[]).map((l) => (
-          <Link key={l} href={`/app/monitoring?level=${l}`} aria-current={l === level ? "page" : undefined} className={cx("flex min-h-11 items-center gap-2 rounded-full px-4", l === level ? "bg-brand-50 text-brand-300 ring-1 ring-inset ring-brand-200" : "border border-night-700 text-mist")}>
-            {t(LEVELS[l].label)} <span className="font-latin">{counts[l]}</span>
-          </Link>
-        ))}
+      {/* The three segments are the level filter; the selected one gets a 1px inset ring, so its size never changes. */}
+      <nav aria-label={t("المستوى")} className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        {(["high", "medium", "low"] as Level[]).map((l) => {
+          const { icon: Icon, tile } = SEGMENTS[l];
+          const on = l === level;
+          return (
+            <Link
+              key={l}
+              href={`/app/monitoring?level=${l}`}
+              aria-current={on ? "page" : undefined}
+              scroll={false}
+              className={cx("card flex flex-col gap-3 p-4 hover:bg-subtle sm:p-5 xl:flex-row xl:items-center xl:gap-4", on && "border-action ring-1 ring-inset ring-action")}
+            >
+              <span className={cx("grid size-10 shrink-0 place-items-center rounded-lg xl:size-12", tile)}>
+                <Icon aria-hidden className="size-5" strokeWidth={1.75} />
+              </span>
+              <span className="min-w-0">
+                <span className="stat__label block">{t(LEVELS[l].label)}</span>
+                <span className="stat__value block">{counts[l]}</span>
+                <span className="stat__context block">{rules[l]}</span>
+              </span>
+            </Link>
+          );
+        })}
       </nav>
-      <form className="mb-4">
-        <input type="hidden" name="level" value={level} />
-        <input name="q" defaultValue={q} placeholder={t("ابحث بالاسم أو الإيميل أو رقم العضوية")} className="min-h-11 w-full rounded-2xl border border-night-700 bg-night-950 px-4" />
-      </form>
 
-      <ul className="grid grid-cols-1 items-start gap-3 xl:grid-cols-2">
-        {list.length === 0 && <li className="rounded-3xl border border-dashed border-night-700 p-8 text-center text-mist">{t("ما فيه أعضاء هنا.")}</li>}
-        {list.slice(0, 100).map((r) => (
-          <MemberRow
-            key={r.membershipId}
-            r={{ membershipId: r.membershipId, name: r.name, plan: r.plan, number: r.membershipNumber, score: r.score, level: r.level, reasons: r.reasons, step: r.step, isDemo: r.isDemo, factors: r.factors }}
-            nextEvent={(r.daysToExpiry !== null && r.daysToExpiry >= 0 ? nextMembers : nextPublic)?.title ?? null}
-          />
-        ))}
-      </ul>
-      {list.length > 100 && <p className="mt-3 text-center text-sm text-mist">{t("يظهر أعلى 100. استخدم البحث للباقي.")}</p>}
+      <RiskBoard
+        key={`${level}|${q}`}
+        title={t(RISK_TITLE[level])}
+        more={list.length > 100}
+        search={
+          <form role="search" className="w-full sm:w-[280px]">
+            <input type="hidden" name="level" value={level} />
+            <label className="relative block">
+              <span className="sr-only">{t("ابحث بالاسم أو الإيميل أو رقم العضوية")}</span>
+              <Search aria-hidden className="pointer-events-none absolute start-3 top-3 size-4 text-fg-3" strokeWidth={1.75} />
+              <input type="search" name="q" defaultValue={q} placeholder={t("ابحث بالاسم أو الإيميل أو رقم العضوية")} className="input ps-9" autoComplete="off" />
+            </label>
+          </form>
+        }
+        rows={list.slice(0, 100).map((r) => ({
+          membershipId: r.membershipId,
+          name: r.name,
+          plan: r.plan,
+          number: r.membershipNumber,
+          score: r.score,
+          level: r.level,
+          step: r.step,
+          isDemo: r.isDemo,
+          factors: r.factors,
+          days: r.daysToExpiry,
+          nextEvent: (r.daysToExpiry !== null && r.daysToExpiry >= 0 ? nextMembers : nextPublic)?.title ?? null,
+        }))}
+      />
     </>
   );
 }

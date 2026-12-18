@@ -85,7 +85,8 @@ function ProgressLine({ step, t }: { step: number; t: T }) {
 /** Title, status and «T-0009 · date» on one side; the decision buttons (if any) on the other. */
 function TicketHeader({ crumbs, title, badge, meta, action }: { crumbs: ReactNode; title: string; badge: ReactNode; meta: ReactNode; action?: ReactNode }) {
   return (
-    <header className="mb-6">
+    // mb-2 + the detail grid's 16px gap = the design's 24px under the header.
+    <header className="mb-2">
       {crumbs}
       <div className="page-header">
         <div className="flex min-w-0 flex-col gap-1.5">
@@ -156,7 +157,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
   // ----- Requester view: simple, no technical details ever -----
   if (!staffView) {
     return (
-      <div>
+      <div className="detail-grid">
         <LiveStatus ticketId={ticket.id} updatedAt={ticket.updated_at} active={live} />
         <TicketHeader
           crumbs={<Crumbs label={t("مسار التنقل")} parent={{ href: "/app/tickets/mine", label: t("طلباتي") }}><span className="mono">{number}</span></Crumbs>}
@@ -218,8 +219,9 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
   const step = progressStep(ticket.status);
   const isAdminUser = staff.role === "admin";
 
+  // detail-grid: every child here spans the full width; the two columns are the flex row below.
   return (
-    <div>
+    <div className="detail-grid">
       <LiveStatus ticketId={ticket.id} updatedAt={ticket.updated_at} active={live} />
       <TicketHeader
         crumbs={<Crumbs label={t("مسار التنقل")} parent={{ href: "/app/tickets", label: t("طلبات التطوير") }}><span className="mono">{number}</span></Crumbs>}

@@ -7,6 +7,7 @@ import { listEvents } from "@/features/events/service";
 import { AUDIENCES, EVENT_KINDS, EVENT_MODES, attendanceRate, isPast } from "@/features/events/model";
 import { getI18n } from "@/lib/i18n/server";
 import { intlLocale, type Locale } from "@/lib/i18n";
+import { Summary } from "./Summary";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -55,14 +56,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
         }
       />
       <div className="flex flex-col gap-6">
-        <section aria-label={t("ملخص")} className="card grid grid-cols-1 sm:grid-cols-3">
-          {summary.map((s, i) => (
-            <div key={s.label} className={cx("flex flex-col gap-0.5 px-5 py-[18px]", i < summary.length - 1 && "border-line max-sm:border-b sm:border-e")}>
-              <span className="text-sm text-fg-2">{s.label}</span>
-              <span className="num text-2xl font-semibold leading-8">{s.value}</span>
-            </div>
-          ))}
-        </section>
+        <Summary label={t("ملخص")} cells={summary} />
 
         <div className="self-start">
           <TabLinks
@@ -133,7 +127,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
                             {e.stats.waitlisted > 0 && <span className="text-fg-3"> · {t("الانتظار:")} {e.stats.waitlisted}</span>}
                           </span>
                           {/* Always the same height, so rows line up whether or not the event has a seat limit. */}
-                          <span aria-hidden className={cx("block h-1.5 rounded-full", e.capacity && "bg-chart-track")}>
+                          <span aria-hidden className={cx("block h-1.5 rounded-full", !!e.capacity && "bg-chart-track")}>
                             {e.capacity && e.stats.accepted > 0 ? <span className="block h-1.5 min-w-1 rounded-full bg-chart-fill" style={{ width: `${fill}%` }} /> : null}
                           </span>
                         </div>

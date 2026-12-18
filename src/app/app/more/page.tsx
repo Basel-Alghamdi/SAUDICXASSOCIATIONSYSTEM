@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { canSeeMembers, requireStaff, ROLE_LABELS } from "@/lib/auth";
-import { PageHeader } from "@/components/ui";
+import { ChevronLeft } from "lucide-react";
+import { PageHeader, btn } from "@/components/ui";
 import { NavIcon, type NavIconName } from "@/components/icons";
 import { signOut } from "@/app/login/actions";
 import { getI18n } from "@/lib/i18n/server";
@@ -39,18 +40,19 @@ export default async function MorePage() {
   return (
     <div>
       <PageHeader title={t("المزيد")} subtitle={`${staff.fullName} · ${t(ROLE_LABELS[staff.role])}`} />
-      <ul className="grid grid-cols-2 gap-3">
+      <ul className="card max-w-2xl divide-y divide-line overflow-hidden">
         {links.map((l) => (
           <li key={l.href}>
-            <Link href={l.href} className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border border-slate-200 bg-white p-3 text-center font-medium shadow-sm active:scale-[.98]">
-              <NavIcon name={l.icon as NavIconName} className="size-6 text-brand-300" />
-              {t(l.label)}
+            <Link href={l.href} className="flex h-12 items-center gap-3 px-4 text-[15px] font-medium hover:bg-hover">
+              <NavIcon name={l.icon as NavIconName} className="size-[18px] shrink-0 text-fg-2" />
+              <span className="min-w-0 flex-1 truncate">{t(l.label)}</span>
+              <ChevronLeft aria-hidden className="size-4 shrink-0 text-fg-3 [&:dir(ltr)]:-scale-x-100" strokeWidth={1.75} />
             </Link>
           </li>
         ))}
       </ul>
       <form action={signOut} className="mt-6">
-        <button className="min-h-12 w-full rounded-xl border border-slate-300 bg-white font-semibold text-slate-700">{t("تسجيل الخروج")}</button>
+        <button className={btn.secondary}>{t("تسجيل الخروج")}</button>
       </form>
     </div>
   );

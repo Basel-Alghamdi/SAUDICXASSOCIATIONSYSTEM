@@ -18,7 +18,7 @@ export default async function PlansPage() {
   return (
     <div>
       <PageHeader title={t("العضويات والخطط")} subtitle={t("أي تعديل هنا يُسجَّل في سجل الإجراءات.")} />
-      <div className="space-y-4">{plans.map((p) => <PlanEditor key={p.id} plan={p} />)}</div>
+      <div className="flex flex-col gap-4">{plans.map((p) => <PlanEditor key={p.id} plan={p} />)}</div>
     </div>
   );
 }

@@ -682,3 +682,17 @@ html.madar-theme-switching *::after {
 @media (prefers-reduced-motion: reduce) {
   .madar-drive-glow, .madar-drive-armed { animation: none; }
 }
+
+/* «مدار» panel (VoiceAssistant): slides open instead of appearing at once. On wide screens it grows beside the page
+   (the page makes room smoothly); on phones it rises from the bottom. */
+.madar-panel { animation: madar-panel-up 260ms cubic-bezier(0.2, 0, 0, 1) both; }
+.madar-panel__inner { animation: madar-panel-fade 320ms ease-out both; }
+@keyframes madar-panel-up { from { opacity: 0; transform: translateY(16px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes madar-panel-fade { from { opacity: 0; } 40% { opacity: 0; } to { opacity: 1; } }
+@media (min-width: 64rem) {
+  .madar-panel { animation-name: madar-panel-open; animation-duration: 320ms; }
+  @keyframes madar-panel-open { from { width: 0; opacity: 0.4; } to { width: 380px; opacity: 1; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .madar-panel, .madar-panel__inner { animation: none; }
+}

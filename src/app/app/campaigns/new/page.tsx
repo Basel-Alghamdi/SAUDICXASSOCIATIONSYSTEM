@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth";
 import { adminDb } from "@/lib/supabase/admin";
-import { BackLink, Card, PageHeader } from "@/components/ui";
+import { PageHeader } from "@/components/ui";
 import { getI18n } from "@/lib/i18n/server";
+import { Trail } from "../../events/Trail";
 import { ComposeForm } from "./ComposeForm";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,15 +23,16 @@ export default async function NewCampaignPage({ searchParams }: { searchParams: 
   ]);
   return (
     <>
-      <BackLink href="/app/campaigns">{t("الحملات والإشعارات")}</BackLink>
-      <PageHeader title={t("حملة بريدية جديدة")} subtitle={t("اكتب بالعربي، اختر الشريحة، وراجع قبل الإرسال.")} />
-      <Card>
-        <ComposeForm
-          events={(events ?? []).map((e) => ({ id: e.id as string, title: e.title as string }))}
-          plans={(plans ?? []).map((p) => ({ code: p.code as string, name: ((locale === "en" && p.name_en) || p.name_ar) as string }))}
-          defaults={sp.segment === "event_attendees" && sp.event ? { segment: "event_attendees", event_id: sp.event } : undefined}
-        />
-      </Card>
+      <PageHeader
+        crumbs={<Trail label={t("مسار التنقل")} items={[{ href: "/app/campaigns", label: t("الحملات والإشعارات") }]} current={t("حملة جديدة")} />}
+        title={t("حملة بريدية جديدة")}
+        subtitle={t("اكتب بالعربي، اختر الشريحة، وراجع قبل الإرسال.")}
+      />
+      <ComposeForm
+        events={(events ?? []).map((e) => ({ id: e.id as string, title: e.title as string }))}
+        plans={(plans ?? []).map((p) => ({ code: p.code as string, name: ((locale === "en" && p.name_en) || p.name_ar) as string }))}
+        defaults={sp.segment === "event_attendees" && sp.event ? { segment: "event_attendees", event_id: sp.event } : undefined}
+      />
     </>
   );
 }

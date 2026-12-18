@@ -296,3 +296,8 @@
 @media (prefers-reduced-motion: reduce) {
   .ds2 .skeleton, .ds2 .btn[aria-busy="true"]::after { animation: none; }
 }
+
+/* The «مدار» button sits in the corner on wide screens: keep the sticky form bar's end clear of it. */
+@media (min-width: 64rem) {
+  .ds2 .form-footer { padding-inline-end: 96px; }
+}
