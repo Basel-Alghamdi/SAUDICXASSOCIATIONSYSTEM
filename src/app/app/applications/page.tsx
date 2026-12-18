@@ -49,7 +49,7 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
       {rows.length === 0 ? (
         <EmptyState title="لا توجد طلبات هنا" />
       ) : (
-        <ul className="space-y-2">
+        <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 2xl:grid-cols-3">
           {rows.map((r) => (
             <li key={r.id}>
               <Link href={`/app/applications/${r.id}`} className="block rounded-2xl border border-slate-200 bg-white p-4 shadow-sm hover:border-brand-500">
