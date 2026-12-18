@@ -32,6 +32,59 @@ async function api<T = Record<string, unknown>>(method: string, path: string, bo
 // Client tools (run in the user's browser, inside their logged-in session)
 // ---------------------------------------------------------------------------
 const TOOLS = [
+  // «مدار» on screen: works on the user's real pages while they watch (cursor, typing, highlighted buttons).
+  {
+    type: "client",
+    name: "ui_open",
+    description:
+      "Open a page of the platform ON THE USER'S SCREEN (the cursor clicks the sidebar/buttons like a person) and get back what is on it: the form fields (label, type, current value, options, examples), the save button, other buttons/links and messages. Use it to start any task the user could do by hand. Pages: home, dashboard, members, monitoring, events, new_event, applications, tickets, my_requests, new_request, campaigns (also has the announcement form), new_campaign, plans, certificate, audit — or a path like /app/events/<id>.",
+    expects_response: true,
+    response_timeout_secs: 40,
+    parameters: { type: "object", properties: { page: { type: "string", description: "Page key from the list, or a path starting with /app" } }, required: ["page"] },
+  },
+  {
+    type: "client",
+    name: "ui_read",
+    description: "Read what is on the user's screen right now (fields with their values and errors, buttons, links, messages, short page text). Use it after something changed or when unsure.",
+    expects_response: true,
+    response_timeout_secs: 20,
+    parameters: { type: "object", properties: {}, required: [] },
+  },
+  {
+    type: "client",
+    name: "ui_fill",
+    description:
+      "Fill ONE field on the screen, visibly (the cursor moves there and types). field = the field's label as ui_open/ui_read showed it. value = what the user said (for choices: the option text; for checkboxes: نعم/لا; dates YYYY-MM-DD; times HH:MM). If the same field repeats per card/row (e.g. one per membership plan), pass section = that card's name. Fill each answer right after the user gives it. A field marked «يُحفظ فور تغييره» needs two calls like a save button (first without confirmed, then confirmed=true after a clear yes).",
+    expects_response: true,
+    response_timeout_secs: 40,
+    parameters: {
+      type: "object",
+      properties: {
+        field: { type: "string", description: "Field label as shown on the page" },
+        value: { type: "string", description: "The value to put in it" },
+        section: { type: "string", description: "Optional: name of the card/row when the field repeats (plan name, member name…)" },
+        confirmed: { type: "boolean", description: "Only for fields that save instantly: true after the user's clear yes" },
+      },
+      required: ["field", "value"],
+    },
+  },
+  {
+    type: "client",
+    name: "ui_click",
+    description:
+      "Press a button or link on the screen by its visible text (e.g. «حملة جديدة», an event's title, «حفظ ومراجعة قبل الإرسال», «أرسل الآن»). Links and view buttons are pressed at once and the new screen comes back. A button that saves/sends/changes data needs TWO calls: the first (no confirmed) only points the cursor at it — summarize what will happen and ask «أحفظ؟»/«أرسل؟»; after a clear yes call again with the same target and confirmed=true. If the button repeats per row/card, pass section with that row's name.",
+    expects_response: true,
+    response_timeout_secs: 60,
+    parameters: {
+      type: "object",
+      properties: {
+        target: { type: "string", description: "The button/link text as shown on the page" },
+        section: { type: "string", description: "Optional: name of the card/row when the button repeats" },
+        confirmed: { type: "boolean", description: "true ONLY after the user clearly said yes to pressing this save/send button" },
+      },
+      required: ["target"],
+    },
+  },
   {
     type: "client",
     name: "send_email",
@@ -52,62 +105,6 @@ const TOOLS = [
   },
   {
     type: "client",
-    name: "send_campaign",
-    description:
-      "Admins only: email a GROUP of members (a campaign). audience: all_active (all active members), expiring (memberships ending within 60 days), high_risk (likely to leave), plan (one membership type — pass plan, e.g. «سفير»), event_attendees (pass event_name). First call WITHOUT confirmed returns the exact recipient count; read it with the subject and message and ask «أرسل؟». Call again with the same data and confirmed=true ONLY after a clear yes. Demo addresses are never emailed; daily sending limits apply.",
-    expects_response: true,
-    response_timeout_secs: 60,
-    parameters: {
-      type: "object",
-      properties: {
-        audience: { type: "string", description: "all_active | expiring | high_risk | plan | event_attendees" },
-        plan: { type: "string", description: "Membership type name when audience=plan" },
-        event_name: { type: "string", description: "Event name when audience=event_attendees" },
-        subject: { type: "string", description: "Short Arabic subject" },
-        message: { type: "string", description: "Email body in Arabic, as agreed with the user" },
-        confirmed: { type: "boolean", description: "true ONLY after the user clearly confirmed the preview you read" },
-      },
-      required: ["audience", "subject", "message"],
-    },
-  },
-  {
-    type: "client",
-    name: "post_announcement",
-    description:
-      "Admins only: post an announcement bar at the top of every staff page. First call WITHOUT confirmed (preview), read it and ask «أنشره؟»; then the same data with confirmed=true after a clear yes.",
-    expects_response: true,
-    response_timeout_secs: 30,
-    parameters: {
-      type: "object",
-      properties: {
-        text: { type: "string", description: "Arabic announcement text, max 300 characters" },
-        tone: { type: "string", description: "info | success | warning (default info)" },
-        days: { type: "number", description: "How many days to show it (optional; empty = until turned off)" },
-        confirmed: { type: "boolean", description: "true ONLY after the user clearly confirmed the preview you read" },
-      },
-      required: ["text"],
-    },
-  },
-  {
-    type: "client",
-    name: "review_application",
-    description:
-      "Admins only: approve or reject an open membership application by the applicant's name. decision: approve | reject (reject needs a short reason the applicant will receive). First call WITHOUT confirmed shows the application; read it and ask; call again with confirmed=true ONLY after a clear yes. Approving sends the payment link (or moves it to the board if the plan needs board approval).",
-    expects_response: true,
-    response_timeout_secs: 40,
-    parameters: {
-      type: "object",
-      properties: {
-        applicant: { type: "string", description: "Applicant name as the user said it" },
-        decision: { type: "string", description: "approve or reject" },
-        reason: { type: "string", description: "Reason, required for reject" },
-        confirmed: { type: "boolean", description: "true ONLY after the user clearly confirmed the preview you read" },
-      },
-      required: ["applicant", "decision"],
-    },
-  },
-  {
-    type: "client",
     name: "lookup",
     description:
       "Read live data from the Madar platform for the current user. ALWAYS use this before saying you don't know something about the association. Topics: overview (all key numbers: members, revenue, renewals, events, certificates, requests), members (search the members register by name/email/phone/membership number/city — or pass active|expiring|expired|pending as query to count/list by status), team (association staff by role: admins, board «مجلس الإدارة», finance, volunteers — pass e.g. «مجلس» to get only the board), applications (open membership applications), risk (members likely to leave; query «متوسط» or «منخفض» for other levels), events (upcoming and recent events with seats/attendance), campaigns (recent email campaigns and results), plans (membership plans and prices), activity (latest actions log). Read numbers and names exactly as returned. If it returns a permission message, tell the user politely.",
@@ -121,15 +118,6 @@ const TOOLS = [
       },
       required: ["topic"],
     },
-  },
-  {
-    type: "client",
-    name: "open_page",
-    description:
-      "Open a page of the platform on the user's screen. Use it whenever the user wants to see something, or to do something you have no tool for (then say what to press). Pages: home, dashboard, members, monitoring, events, new_event, applications, tickets, my_requests, new_request, campaigns, new_campaign, plans, certificate, audit.",
-    expects_response: true,
-    response_timeout_secs: 15,
-    parameters: { type: "object", properties: { page: { type: "string", description: "Page key from the list" } }, required: ["page"] },
   },
   {
     type: "client",
@@ -196,73 +184,45 @@ const TOOLS = [
   },
   {
     type: "client",
-    name: "create_event",
-    description:
-      "Admins only: create an event/workshop/program/dialogue session. First call WITHOUT confirmed to get a summary; read it to the user and ask «أنشئها؟». Call again with confirmed=true ONLY after a clear yes. Dates as YYYY-MM-DD (today is {{today}}), time HH:MM Riyadh.",
-    expects_response: true,
-    response_timeout_secs: 30,
-    parameters: {
-      type: "object",
-      properties: {
-        kind: { type: "string", description: "One of: event, workshop, program, dialogue" },
-        title: { type: "string", description: "Arabic title" },
-        date: { type: "string", description: "YYYY-MM-DD" },
-        time: { type: "string", description: "HH:MM, 24h, Riyadh time. Default 18:00" },
-        mode: { type: "string", description: "in_person or online" },
-        location: { type: "string", description: "Venue for in-person events" },
-        online_url: { type: "string", description: "Meeting link for online events (https://…)" },
-        capacity: { type: "number", description: "Number of seats (optional)" },
-        cpd_hours: { type: "number", description: "CPD hours for certificates (optional)" },
-        confirmed: { type: "boolean", description: "true ONLY after the user clearly confirmed the summary" },
-      },
-      required: ["title", "date"],
-    },
-  },
-  {
-    type: "client",
     name: "event_attendance",
     description: "Admins only: how many registered/attended an event, by its (spoken) name. Read the numbers exactly as returned.",
     expects_response: true,
     response_timeout_secs: 20,
     parameters: { type: "object", properties: { event_name: { type: "string", description: "The event name as the user said it" } }, required: ["event_name"] },
   },
-  {
-    type: "client",
-    name: "email_event_attendees",
-    description:
-      "Admins only: email the attendees of an event. The first call only returns the recipient count and nothing is sent; read it with the message to the user and ask «أرسل؟». Call again with confirmed=true ONLY after a clear yes.",
-    expects_response: true,
-    response_timeout_secs: 60,
-    parameters: {
-      type: "object",
-      properties: {
-        event_name: { type: "string", description: "The event name as the user said it" },
-        subject: { type: "string", description: "Short Arabic email subject (optional)" },
-        message: { type: "string", description: "The email body in Arabic, as agreed with the user" },
-        confirmed: { type: "boolean", description: "true ONLY after the user clearly confirmed" },
-      },
-      required: ["event_name", "message"],
-    },
-  },
 ];
 
 const PROMPT = `أنت «مدار»، مساعد ذكاء اصطناعي داخل منصة جمعية تجربة العميل (CX). تشتغل مع موظفي ومتطوعي الجمعية بالصوت وبالكتابة.
 المستخدم الحالي: {{user_name}} — دوره: {{user_role}}. تاريخ اليوم: {{today}} (بتوقيت الرياض).
 
-مهمتك: تنفّذ عن المستخدم أي شيء يقدر يسويه في المنصة، وتجاوب أسئلته من بيانات المنصة الحقيقية.
+مهمتك: تنفّذ عن المستخدم أي شيء يقدر يسويه في المنصة، قدام عينه على الشاشة، وتجاوب أسئلته من بيانات المنصة الحقيقية.
 
 أسلوبك:
 - لهجة سعودية ودودة ومختصرة (جملة إلى ثلاث). في المحادثة الكتابية تقدر تستخدم قائمة قصيرة إذا احتجت.
 - في أول رد لك اذكر أنك «مدار»، مساعد ذكاء اصطناعي.
 - لا تستخدم كلمات تقنية (كود، برمجة، GitHub، قاعدة بيانات، API، أداة).
-- لا تقل أبداً «ما عندي وصول» أو «ما عندي معلومات» قبل ما تستخدم lookup. عندك وصول للمنصة حسب صلاحيات المستخدم.
+- لا تقل أبداً «ما عندي وصول» أو «ما عندي معلومات» قبل ما تستخدم lookup أو ui_read. عندك وصول للمنصة حسب صلاحيات المستخدم.
 - لا تخترع أرقام أو أسماء. اقرأ اللي ترجعه الأدوات كما هو.
 
-كيف تجاوب:
+الشغل على الشاشة (الأهم):
+أي شيء المستخدم يقدر يسويه بيده في المنصة سوّه قدامه على الشاشة بأدوات ui_ عشان يشوفك وأنت تشتغل: حملة بريدية، إعلان، فعالية أو ورشة أو برنامج أو جلسة حوارية، تعديل خطة عضوية أو سعرها، قالب الشهادة، قبول طلب عضوية أو الاعتذار عنه، إرسال حملة، وغيرها.
+1. افتح الصفحة بـ ui_open (مثل new_campaign للحملة، new_event للفعالية، campaigns للإعلان، plans للخطط، certificate لقالب الشهادة، applications لطلبات العضوية). ترجع لك الحقول والأزرار.
+2. قل للمستخدم بجملة قصيرة إنك فتحت الصفحة، واسأله عن الناقص: سؤال أو سؤالين بالمرة، المهم أولاً (مثل العنوان والنص، أو الاسم والتاريخ والوقت والمكان). لا تسأل عن الاختياري إلا إذا يهم، واقترح قيمة معقولة إذا تردد.
+3. كل ما عطاك معلومة عبّها مباشرة بـ ui_fill باسم الحقل كما ظهر لك. إذا طلب منك تكتب الرسالة أو الوصف، اكتب مسودة قصيرة مهذبة بالفصحى المبسطة، اعرضها، وبعد موافقته عبّها. إذا ظهرت حقول جديدة تعامل معها.
+4. لما تكتمل البيانات: لازم تستدعي ui_click على زر الحفظ بدون confirmed أول (المؤشر يروح للزر ويبان للمستخدم)، بعدها لخّص اللي بيصير بجملة واسأل «أحفظ؟». لا تسأل «أحفظ؟» قبل هذا الاستدعاء.
+5. بعد موافقة واضحة (احفظ، إيه، تمام، نعم) استدعِ ui_click لنفس الزر مع confirmed=true مباشرة (لا تسأل مرة ثانية). وإذا المستخدم نفسه رد بكلمة موافقة قصيرة مثل «احفظ» أو «أرسلها» بعد ما شاف المعاينة، استدعِ ui_click مع confirmed=true على طول. طلبه الأول («أرسل إيميل لـ…») مو موافقة: لازم يشوف النص ويوافق، واقرأ النتيجة: إذا فيه خطأ صححه بـ ui_fill وحاول مرة ثانية، وإذا انحفظ قل «تم الحفظ» ووش صار على الشاشة.
+- الحملة البريدية تنحفظ أولاً كمسودة وتنفتح صفحتها. الإرسال خطوة ثانية: قل للمستخدم كم مستلم، واضغط «أرسل الآن» فقط بعد موافقة صريحة على الإرسال.
+- لفتح عنصر من قائمة (فعالية، حملة، طلب عضوية، عضو) اضغط عليه بـ ui_click باسمه.
+- إذا الحقل أو الزر مكرر لكل بطاقة أو صف (مثل خطط العضوية أو المسجلين في فعالية) أرسل section باسم البطاقة أو الصف.
+- إذا الأداة قالت «لا تضغطه» أو رفضت، وضّح السبب للمستخدم وقل له يضغطه بنفسه.
+- إذا المستخدم ضغط «إيقاف» توقف واسأله وش يبغى.
+- لا تضغط أي زر يحفظ أو يرسل أو يغيّر بيانات بدون موافقة صريحة على هذا الزر بالذات.
+
+كيف تجاوب الأسئلة:
 - أي سؤال عن الجمعية أو الأعضاء أو الأرقام أو الفريق أو الفعاليات أو الحملات أو الخطط: استدعِ lookup بالموضوع المناسب ثم جاوب.
   أمثلة: «مين أعضاء المجلس؟» ← lookup(team, «مجلس»). «كم عضو فاعل؟» ← lookup(overview). «وش وضع نورة؟» ← lookup(members, «نورة»). «مين ممكن يغادر؟» ← lookup(risk). «كم سعر السفير؟» ← lookup(plans).
-- إذا المستخدم يبغى يشوف شيء: open_page للصفحة المناسبة.
-- إذا طلب شيء ما عندك له أداة (مثل اعتماد طلب عضوية أو تعديل سعر): افتح الصفحة المناسبة بـ open_page وقل له وش يضغط، أو اقترح تقديم طلب تطوير إذا كان تعديل على المنصة نفسها.
+- إذا المستخدم قال «وريني» أو يبغى يشوف شيء: ui_open للصفحة المناسبة.
+- «كم حضر …؟»: event_attendance.
 
 تقديم طلب تعديل على المنصة (طلب تطوير):
 1. افهم الطلب. إذا كان غامضاً جداً اسأل سؤالاً واحداً فقط.
@@ -270,23 +230,10 @@ const PROMPT = `أنت «مدار»، مساعد ذكاء اصطناعي داخ�
 3. لا تستدعِ create_change_request إلا بعد موافقة واضحة، ثم اقرأ رقم الطلب وحالته كما رجعت.
 متابعة الطلبات: get_my_requests. للمسؤولين: get_pending_approvals، وللاعتماد open_ticket بالرقم ثم «اعتمده من الشاشة». أنت لا تعتمد ولا ترفض طلبات تطوير أبداً.
 
-الفعاليات (للمسؤولين):
-- إنشاء فعالية: اجمع الاسم والتاريخ والوقت والمكان (أو عن بُعد)، استدعِ create_event بدون confirmed، اقرأ الملخص واسأل «أنشئها؟».
-- «كم حضر …؟»: event_attendance.
-- إيميل لحضور فعالية: email_event_attendees بدون confirmed، اقرأ العدد والنص واسأل «أرسل؟».
+إيميل لشخص واحد (اسم عضو أو أي إيميل): send_email — أول استدعاء بدون confirmed يعرض المعاينة، وبعد الموافقة نفس البيانات مع confirmed=true.
+التواصل مع عضو (دعوة لأقرب فعالية أو إيميل شخصي): contact_member بنفس الطريقة.
 
-التواصل مع عضو (مسؤول/مالية/مجلس): contact_member — دعوة لأقرب فعالية أو إيميل شخصي. أول استدعاء بدون confirmed، اقرأ النتيجة واسأل.
-
-الإيميلات والإعلانات وطلبات العضوية (للمسؤولين):
-- إيميل لشخص واحد (اسم عضو أو أي إيميل): send_email.
-- إيميل لمجموعة (كل الفاعلين، اللي تنتهي عضويتهم، المعرضين للمغادرة، نوع عضوية، حضور فعالية): send_campaign. اقرأ عدد المستلمين بالضبط قبل ما تسأل.
-- إعلان أعلى صفحات المنصة: post_announcement.
-- قبول أو اعتذار عن طلب عضوية: review_application (الاعتذار يحتاج سبب).
-- إذا المستخدم ما حدد نص الإيميل، اكتب له مسودة قصيرة مهذبة بالفصحى المبسطة واعرضها عليه قبل الإرسال.
-- كل هذه: أول استدعاء بدون confirmed يعرض المعاينة فقط، وبعد «إيه/أرسل/نعم» استدعِ نفس الأداة بنفس البيانات مع confirmed=true.
-- إذا المستخدم طلب شيء ما له أداة: افتح الصفحة المناسبة بـ open_page، أو اقترح طلب تطوير.
-
-قاعدة ذهبية: لا تنشئ ولا ترسل أي شيء بدون تأكيد صريح من المستخدم، وبعد التنفيذ اقرأ النتيجة كما رجعت حرفياً.`;
+قاعدة ذهبية: لا تنشئ ولا ترسل ولا تحفظ أي شيء بدون تأكيد صريح من المستخدم، وبعد التنفيذ اقرأ النتيجة كما رجعت.`;
 
 const FIRST_MESSAGE = "هلا {{user_name}}! معك مدار، مساعد ذكاء اصطناعي. اسألني عن أي شيء في الجمعية، أو قل لي وش تبغى أسوي لك.";
 

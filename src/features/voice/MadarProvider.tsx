@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ConversationProvider, useConversation } from "@elevenlabs/react";
 import { createVoiceTools } from "./tools";
+import { createUiTools } from "./driver/tools";
+import { driver } from "./driver/store";
 import { historyContext, type ChatLine } from "./chat";
 import { LAST_PAGE_KEY, isNeutralPage } from "@/lib/pageContext";
 
@@ -100,8 +102,11 @@ function Live({ userId, userName, userRole, children }: Props) {
   const [listening, setListening] = useState(false);
   const [heard, setHeard] = useState("");
   const [awaiting, setAwaiting] = useState(false); // a message was sent and no answer has come back yet
+  const [onScreen, setOnScreen] = useState(0); // page tools running («مدار» working on the screen)
 
   const linesRef = useRef<ChatLine[]>([]);
+  const userTurns = useRef(0); // messages the user sent in this tab (a «yes» is tied to one of them)
+  const lastUserText = useRef("");
   const pending = useRef<string | null>(null);
   const endTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const call = useRef(false);
@@ -186,34 +191,48 @@ function Live({ userId, userName, userRole, children }: Props) {
 
   // ---------- the agent (text mode) ----------
   const tools = useMemo(() => {
-    const raw = createVoiceTools({
-      fetch: (...a) => fetch(...a),
-      navigate: (path) => router.push(path),
-      onCreated: () => router.refresh(),
-      page: () => {
-        try {
-          return isNeutralPage(location.pathname) ? sessionStorage.getItem(LAST_PAGE_KEY) : location.pathname;
-        } catch {
-          return null;
-        }
-      },
-    });
+    const raw = {
+      ...createVoiceTools({
+        fetch: (...a) => fetch(...a),
+        navigate: (path) => router.push(path),
+        onCreated: () => router.refresh(),
+        page: () => {
+          try {
+            return isNeutralPage(location.pathname) ? sessionStorage.getItem(LAST_PAGE_KEY) : location.pathname;
+          } catch {
+            return null;
+          }
+        },
+      }),
+      // «مدار» on screen: opens pages, fills fields and presses buttons where the user can watch.
+      ...createUiTools({
+        navigate: (path) => router.push(path),
+        lastUserMessage: () => (userTurns.current ? { text: lastUserText.current, id: userTurns.current } : null),
+      }),
+    };
     return Object.fromEntries(
       Object.entries(raw).map(([name, fn]) => [
         name,
         async (p: never) => {
           busyRef.current++;
           setBusy((n) => n + 1);
+          if (name.startsWith("ui_")) setOnScreen((n) => n + 1);
           try {
             return await (fn as (p: never) => Promise<string>)(p);
           } finally {
             busyRef.current--;
             setBusy((n) => n - 1);
+            if (name.startsWith("ui_")) setOnScreen((n) => n - 1);
           }
         },
       ]),
     ) as typeof raw;
   }, [router]);
+
+  // Development only: lets the browser tests drive the page tools without the agent.
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "production") (window as unknown as { __madarTools?: unknown }).__madarTools = tools;
+  }, [tools]);
 
   // The answer isn't coming (error, disconnect, couldn't connect): stop «يفكّر…», and in a call go back to listening.
   const giveUpTurn = useCallback(() => {
@@ -288,6 +307,9 @@ function Live({ userId, userName, userRole, children }: Props) {
     (text: string) => {
       const t = text.trim();
       if (!t) return;
+      driver.resume(); // a new instruction: «مدار» may work on the page again after «إيقاف»
+      userTurns.current++;
+      lastUserText.current = t;
       add({ role: "user", text: t });
       waiting.current = true;
       setAwaiting(true);
@@ -410,7 +432,9 @@ function Live({ userId, userName, userRole, children }: Props) {
   const status =
     starting || conversation.status === "connecting"
       ? "أتصل بمدار…"
-      : busy > 0
+      : onScreen > 0
+        ? "مدار يشتغل على الصفحة…"
+        : busy > 0
         ? "مدار يبحث في المنصة…"
         : inCall && speaking
           ? "مدار يتكلم…"

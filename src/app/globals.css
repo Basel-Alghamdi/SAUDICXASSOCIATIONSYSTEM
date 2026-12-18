@@ -608,3 +608,31 @@ html.madar-theme-switching *::after {
   transition: none !important;
   animation-play-state: paused !important;
 }
+
+/* «مدار» on screen (src/features/voice/driver/Overlay.tsx): glow while it works, ring around what it touches,
+   a pulsing ring on a save/send button waiting for the user's yes, and a ripple on each click. */
+.madar-drive-glow {
+  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--color-indigo-500) 85%, transparent),
+    inset 0 0 80px -12px color-mix(in oklab, var(--color-indigo-500) 55%, transparent);
+  animation: madar-glow 2.4s ease-in-out infinite;
+}
+@keyframes madar-glow { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
+.madar-drive-ring {
+  box-shadow: 0 0 0 2px var(--color-indigo-500), 0 0 26px 2px color-mix(in oklab, var(--color-indigo-500) 40%, transparent);
+}
+.madar-drive-armed {
+  box-shadow: 0 0 0 3px var(--color-indigo-500);
+  animation: madar-armed 1.15s ease-in-out infinite;
+}
+@keyframes madar-armed {
+  0%, 100% { box-shadow: 0 0 0 3px var(--color-indigo-500), 0 0 0 5px color-mix(in oklab, var(--color-indigo-500) 35%, transparent); }
+  50% { box-shadow: 0 0 0 3px var(--color-indigo-500), 0 0 0 15px color-mix(in oklab, var(--color-indigo-500) 0%, transparent); }
+}
+.madar-drive-ripple {
+  background: color-mix(in oklab, var(--color-indigo-500) 45%, transparent);
+  animation: madar-ripple 0.6s ease-out forwards;
+}
+@keyframes madar-ripple { from { transform: scale(0.3); opacity: 0.9; } to { transform: scale(2.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .madar-drive-glow, .madar-drive-armed { animation: none; }
+}
