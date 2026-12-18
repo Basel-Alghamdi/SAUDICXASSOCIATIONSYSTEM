@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Download } from "lucide-react";
+import Link from "next/link";
+import { ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Download, IdCard } from "lucide-react";
 import { saveTemplateAction } from "@/app/app/events/actions";
 import { Badge, Card, Field, PageHeader, btn, cx } from "@/components/ui";
 import { CertificatePreview } from "@/features/certificates/CertificatePreview";
@@ -60,6 +61,10 @@ export function TemplateEditor({ initial, sample }: { initial: CertificateTempla
         subtitle={t("يُطبّق على الشهادات الجديدة. الشهادات الصادرة تبقى كما هي.")}
         action={
           <>
+            <Link href="/app/settings/certificate/member-card" className={btn.secondary}>
+              <IdCard aria-hidden className="size-4" strokeWidth={1.75} />
+              {t("قالب المنتسب")}
+            </Link>
             <a href="/app/settings/certificate/sample" target="_blank" rel="noopener" title={t("نموذج PDF (القالب المحفوظ)")} className={btn.secondary}>
               {t("نموذج PDF")}
               <Download aria-hidden className="size-4" strokeWidth={1.75} />

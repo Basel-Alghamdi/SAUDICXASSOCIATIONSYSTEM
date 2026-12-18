@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Award, ChevronLeft } from "lucide-react";
+import { Award, ChevronLeft, IdCard } from "lucide-react";
 import { notFound } from "next/navigation";
 import { requireMembersAccess } from "@/lib/auth";
 import { adminDb } from "@/lib/supabase/admin";
-import { Badge, Card, cx, formatDate, formatDateTime, type Tone } from "@/components/ui";
+import { Badge, Card, btn, cx, formatDate, formatDateTime, type Tone } from "@/components/ui";
 import { riyadhToday } from "@/features/memberships/activeCount";
 import { daysBetween, type RegisterStatus } from "@/features/members/register";
 import { DaysLeft, DemoBadge, StatusBadge } from "@/features/members/ui";
@@ -12,7 +12,6 @@ import { cpdHoursInYear } from "@/features/certificates/template";
 import Link from "next/link";
 import { getI18n } from "@/lib/i18n/server";
 import type { T } from "@/lib/i18n";
-import { ShareCardStudio } from "@/features/social/ShareCardStudio";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -32,6 +31,8 @@ const ACTION_LABEL: Record<string, string> = {
   "membership.renewed": "تجديد العضوية",
   "risk.invited_to_event": "دعوة لفعالية",
   "risk.personal_email": "إيميل شخصي",
+  "member_card.issued": "إصدار بطاقة المنتسب",
+  "member_photo.uploaded": "رفع صورة العضو",
 };
 
 /** CPD hours in the page language (same Arabic wording as `hoursLabel` in features/certificates/template). */
@@ -56,7 +57,7 @@ function Row({ label, value, ltr, className }: { label: string; value: React.Rea
 export default async function MemberPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!UUID_RE.test(id)) notFound();
-  await requireMembersAccess(`/app/members/${id}`);
+  const staff = await requireMembersAccess(`/app/members/${id}`);
   const { t, locale, intl } = await getI18n();
   const db = adminDb();
   const { data: reg } = await db.from("membership_register").select("*").eq("membership_id", id).maybeSingle();
@@ -106,6 +107,13 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
             </p>
           </div>
         </div>
+        {/* The member card is issued from «قالب المنتسب» (admins), with this member preselected. */}
+        {staff.role === "admin" && (status === "active" || status === "expiring") && (
+          <Link href={`/app/settings/certificate/member-card?m=${id}`} className={btn.secondary}>
+            <IdCard aria-hidden className="size-4" strokeWidth={1.75} />
+            {t("بطاقة المنتسب")}
+          </Link>
+        )}
       </header>
 
       <div className="flex flex-wrap items-start gap-4">
@@ -256,13 +264,6 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
           )}
         </div>
       </div>
-
-      {(status === "active" || status === "expiring") && (
-        <Card title={t("بطاقة للمشاركة")} className="mt-4">
-          <p className="-mt-1 mb-4 text-sm text-fg-2">{t("بطاقة جاهزة للنشر على لينكدإن والشبكات الاجتماعية، بتصاميم الجمعية.")}</p>
-          <ShareCardStudio name={name} plan={reg.plan_name_ar ?? ""} organization={reg.plan_kind === "organization"} defaultMessage="welcome" />
-        </Card>
-      )}
     </div>
   );
 }

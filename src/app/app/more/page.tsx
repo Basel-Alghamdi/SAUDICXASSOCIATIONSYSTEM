@@ -31,6 +31,7 @@ export default async function MorePage() {
           { href: "/app/campaigns", label: "الحملات والإشعارات", icon: "campaigns" },
           { href: "/app/settings/plans", label: "العضويات والخطط", icon: "plans" },
           { href: "/app/settings/certificate", label: "قالب الشهادة", icon: "certificate" },
+          { href: "/app/settings/certificate/member-card", label: "قالب المنتسب", icon: "certificate" },
           { href: "/app/audit", label: "سجل الإجراءات", icon: "audit" },
         ]
       : []),
