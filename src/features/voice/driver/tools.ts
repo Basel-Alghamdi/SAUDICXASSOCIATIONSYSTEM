@@ -11,6 +11,10 @@ export type UiToolDeps = {
   navigate: (path: string) => void;
   /** The user's latest message (and its position): a clear «احفظ/إيه/أرسلها» there counts as the yes for ONE press. */
   lastUserMessage?: () => { text: string; id: number } | null;
+  /** Which pages ui_open may go to (default: the staff app's /app pages). The members' «مدار» passes public pages. */
+  resolvePath?: (page: string) => string | null;
+  /** What to list when the page is unknown. */
+  pagesHint?: string;
 };
 
 const STOPPED = "المستخدم ضغط «إيقاف»: توقّف عن التحكم بالشاشة ولا تستدعِ أدوات ui_ حتى يطلب منك المستخدم تكمل. اسأله وش يبغى.";
@@ -98,8 +102,8 @@ export function createUiTools(deps: UiToolDeps) {
   return {
     ui_open: (p: { page?: string }) =>
       run("يفتح الصفحة", "", async () => {
-        const path = pathOf(String(p?.page ?? ""));
-        if (!path) return `صفحة غير معروفة. المتاح: ${Object.keys(PAGES).join(", ")} (أو مسار يبدأ بـ /app).`;
+        const path = (deps.resolvePath ?? pathOf)(String(p?.page ?? ""));
+        if (!path) return `صفحة غير معروفة. المتاح: ${deps.pagesHint ?? `${Object.keys(PAGES).join(", ")} (أو مسار يبدأ بـ /app)`}.`;
         armed.clear();
         await go(path);
         if (location.pathname !== path.split("?")[0]) return `ما انفتحت الصفحة (يمكن ما عند المستخدم صلاحية). المفتوح الحين: ${location.pathname}.`;

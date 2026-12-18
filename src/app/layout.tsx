@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { THEME_INIT_SCRIPT } from "@/components/ThemeToggle";
+import { PublicMadar } from "@/features/member-madar/MemberMadar";
 
 // Madar design system type: ABC Favorit Arabic (Arabic) and Coco Gothic Pro (Latin), regular + ultra/fat.
 const favorit = localFont({
@@ -26,7 +27,7 @@ export const metadata: Metadata = {
   description: "منصة جمعية تجربة العميل، ومساعدها الذكي مدار",
   applicationName: "جمعية تجربة العميل",
   appleWebApp: { capable: true, title: "تجربة العميل", statusBarStyle: "black-translucent" },
-  icons: { icon: [{ url: "/brand/icon-32.png", sizes: "32x32" }, { url: "/brand/icon-192.png", sizes: "192x192" }], apple: "/brand/icon-180.png" },
+  icons: { icon: [{ url: "/brand/cxa-icon-32.png", sizes: "32x32" }, { url: "/brand/cxa-icon-192.png", sizes: "192x192" }], apple: "/brand/cxa-icon-180.png" },
 };
 
 export const viewport: Viewport = {
@@ -45,7 +46,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
-      <body className="min-h-dvh font-sans antialiased">{children}</body>
+      <body className="min-h-dvh font-sans antialiased">
+        {children}
+        {/* «مدار» for members and visitors on the public site (one instance, so it survives moving between pages). */}
+        <PublicMadar />
+      </body>
     </html>
   );
 }
