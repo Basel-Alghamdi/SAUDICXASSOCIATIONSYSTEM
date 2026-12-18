@@ -10,6 +10,7 @@ type Props = { enabled: boolean; userName: string; userRole: string };
 type Line = { role: "user" | "agent"; text: string };
 
 const MAX_SESSION_MS = 5 * 60 * 1000;
+const riyadhToday = () => new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
 
 function MicIcon() {
   return (
@@ -47,6 +48,8 @@ function VoiceInner({ userName, userRole }: Props) {
   const [problem, setProblem] = useState<"mic" | "connect" | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const [draft, setDraft] = useState("");
   const endTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const tools = useMemo(
@@ -80,19 +83,22 @@ function VoiceInner({ userName, userRole }: Props) {
 
   useEffect(() => () => { if (endTimer.current) clearTimeout(endTimer.current); }, []);
 
-  async function start() {
+  async function start(textOnly = false) {
     setOpen(true);
     setProblem(null);
     setLines([]);
     setStarting(true);
-    try {
-      // Ask for the mic first so a denial gets a friendly message.
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      stream.getTracks().forEach((t) => t.stop());
-    } catch {
-      setProblem("mic");
-      setStarting(false);
-      return;
+    setTyping(textOnly);
+    if (!textOnly) {
+      try {
+        // Ask for the mic first so a denial gets a friendly message.
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach((t) => t.stop());
+      } catch {
+        setProblem("mic");
+        setStarting(false);
+        return;
+      }
     }
     try {
       const res = await fetch("/api/voice/signed-url", { cache: "no-store" });
@@ -101,7 +107,8 @@ function VoiceInner({ userName, userRole }: Props) {
       conversation.startSession({
         signedUrl: body.signedUrl,
         connectionType: "websocket",
-        dynamicVariables: { user_name: userName, user_role: userRole },
+        ...(textOnly ? { textOnly: true } : {}),
+        dynamicVariables: { user_name: userName, user_role: userRole, today: riyadhToday() },
       });
       endTimer.current = setTimeout(() => conversation.endSession(), MAX_SESSION_MS);
     } catch {
@@ -119,14 +126,16 @@ function VoiceInner({ userName, userRole }: Props) {
         ? "انتهت المحادثة"
         : conversation.isSpeaking
           ? "أتكلم…"
-          : lines.at(-1)?.role === "user"
+          : typing && lines.at(-1)?.role !== "user"
+            ? "جاهز، اكتب لي"
+            : lines.at(-1)?.role === "user"
             ? "أفكّر…"
             : "أسمعك…";
 
   return (
     <>
       {!open && (
-        <button onClick={start} className={`${fab} bg-brand-700 text-snow active:scale-95`} aria-label="مساعد مدار الصوتي">
+        <button onClick={() => start()} className={`${fab} bg-brand-700 text-snow active:scale-95`} aria-label="مساعد مدار الصوتي">
           <MicIcon />
         </button>
       )}
@@ -154,6 +163,7 @@ function VoiceInner({ userName, userRole }: Props) {
               <div className="mt-4 rounded-xl bg-amber-50 p-4 text-amber-950">
                 <p className="font-semibold">نحتاج إذن المايكروفون عشان نسمعك.</p>
                 <p className="mt-1 text-sm">فعّل المايكروفون من إعدادات المتصفح، أو اكتب طلبك مباشرة.</p>
+                <button onClick={() => start(true)} className="mt-3 me-4 inline-block font-semibold text-cyan-300 underline">كلّم المساعد بالكتابة</button>
                 <Link href="/app/tickets/new" onClick={() => setOpen(false)} className="mt-3 inline-block font-semibold text-cyan-300 underline">اكتب طلب جديد</Link>
               </div>
             )}
@@ -170,6 +180,26 @@ function VoiceInner({ userName, userRole }: Props) {
                   <li key={i} className={l.role === "user" ? "ms-8 rounded-2xl bg-brand-50 p-3" : "me-8 rounded-2xl bg-slate-100 p-3"}>{l.text}</li>
                 ))}
               </ol>
+            )}
+
+            {connected && (
+              <form
+                className="mt-3 flex gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const t = draft.trim();
+                  if (!t) return;
+                  conversation.sendUserMessage(t);
+                  setLines((l) => [...l.slice(-30), { role: "user", text: t }]);
+                  setDraft("");
+                }}
+              >
+                <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={typing ? "اكتب رسالتك…" : "أو اكتب هنا…"} aria-label="اكتب للمساعد" className="min-h-12 min-w-0 flex-1 rounded-2xl border border-night-700 bg-night-950 px-4" />
+                <button className="min-h-12 rounded-2xl bg-indigo-500 px-4 font-black text-snow">إرسال</button>
+              </form>
+            )}
+            {!connected && !starting && !problem && (
+              <button onClick={() => start(true)} className="mt-3 text-sm text-cyan-300 underline">ابدأ محادثة كتابية</button>
             )}
 
             <button

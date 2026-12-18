@@ -48,3 +48,8 @@ Follow `CLAUDE.md`: Arabic RTL copy, logical CSS properties (`ms-`/`me-`/`ps-`/`
 - Service: `src/features/campaigns/service.ts` — compose → draft → preview + count + test-send → confirm → send now or schedule (jobs loop) → click tracking `/c/<token>` → «أعد الإرسال لمن لم يتفاعل».
 - In-app announcements: `announcements` table, banner `src/components/AnnouncementBanner.tsx` in the app layout.
 - Pages: `/app/campaigns`, `/app/campaigns/new`, `/app/campaigns/[id]` (admin only).
+
+## Admin agent tools («وكيل الإدارة», Engine 01)
+- The voice/text assistant (`src/features/voice/`) has admin tools: `create_event`, `event_attendance`, `email_event_attendees` (plus the ticket tools). Defined for ElevenLabs in `scripts/setup-voice-agent.ts` (`npm run voice:setup` updates the agent), implemented in `tools.ts`.
+- Always confirm first: the tool's first call only previews (summary / recipient count); the second needs `confirmed=true`. The API re-checks: `POST /api/agent/events` needs `confirmed: true`; `POST /api/agent/events/[id]/email` sends only with `confirm_count` equal to the current audience.
+- Typed mode: the assistant sheet has a text box (and a text-only session when the mic is unavailable).

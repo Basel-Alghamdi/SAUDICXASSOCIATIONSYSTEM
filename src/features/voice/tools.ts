@@ -21,8 +21,76 @@ async function call(deps: VoiceToolDeps, path: string, init?: RequestInit): Prom
 
 const errorText = (body: Json | Json[], fallback: string) => (!Array.isArray(body) && typeof body.error === "string" && /[\u0600-\u06FF]/.test(body.error) ? body.error : fallback);
 
+const KIND_AR: Record<string, string> = { program: "برنامج", event: "فعالية", workshop: "ورشة عمل", dialogue: "جلسة حوارية" };
+
+type EventMatch = { id: string; title: string; kind: string; date: string; past: boolean; registered: number; accepted: number; attended: number; rate: number | null };
+
 export function createVoiceTools(deps: VoiceToolDeps) {
+  // Audience sizes the user was told, per event: the send must use the same number (the server re-checks it).
+  const previewed = new Map<string, number>();
+
+  async function findEvent(name: string): Promise<{ list: EventMatch[] } | { error: string }> {
+    const r = await call(deps, `/api/agent/events?q=${encodeURIComponent(name)}`);
+    if (r.status === 403) return { error: "هذه الأداة للمسؤولين فقط." };
+    if (!r.ok || !Array.isArray(r.body)) return { error: "تعذّر البحث عن الفعالية الآن." };
+    return { list: r.body as unknown as EventMatch[] };
+  }
+
   return {
+    create_event: async (p: Record<string, unknown>) => {
+      const title = String(p?.title ?? "").trim();
+      const date = String(p?.date ?? "").trim();
+      if (title.length < 3 || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return "ناقص: اسم الفعالية وتاريخها (YYYY-MM-DD). اسأل المستخدم عنها.";
+      const mode = p?.mode === "online" ? "online" : "in_person";
+      const summary = `${KIND_AR[String(p?.kind)] ?? "فعالية"} «${title}» بتاريخ ${date} الساعة ${p?.time ?? "18:00"}، ${mode === "online" ? "عن بُعد" : `في ${p?.location ?? "(المكان؟)"}`}${p?.capacity ? `، ${p.capacity} مقعد` : ""}${p?.cpd_hours ? `، ${p.cpd_hours} ساعة تطوير مهني` : ""}.`;
+      if (p?.confirmed !== true) {
+        return `لم يُنشأ شيء بعد. اقرأ هذا الملخص على المستخدم واسأله «أنشئها؟»: ${summary} لا تستدعِ create_event مع confirmed=true إلا بعد موافقة واضحة.`;
+      }
+      const r = await call(deps, "/api/agent/events", { method: "POST", body: JSON.stringify({ ...p, mode, confirmed: true }) });
+      if (!r.ok) return `تعذّر إنشاء الفعالية: ${errorText(r.body, "تأكد من البيانات وحاول مرة ثانية.")}`;
+      const b = r.body as Json;
+      deps.navigate(`/app/events/${b.id}`);
+      return `تم إنشاء «${b.title}» (${b.date}) والتسجيل مفتوح. فتحتها على الشاشة؛ رابط التسجيل فيها جاهز للمشاركة.`;
+    },
+
+    event_attendance: async (p: { event_name?: string }) => {
+      const name = String(p?.event_name ?? "").trim();
+      if (!name) return "اسأل المستخدم عن اسم الفعالية.";
+      const found = await findEvent(name);
+      if ("error" in found) return found.error;
+      if (!found.list.length) return "ما لقيت فعالية بهذا الاسم. اسأل المستخدم عن اسم أوضح.";
+      return found.list
+        .map((e) =>
+          e.past
+            ? `«${e.title}» (${e.date}): حضر ${e.attended} من ${e.accepted} مقبول، نسبة الحضور ${e.rate ?? 0}٪.`
+            : `«${e.title}» (${e.date}) لسا ما صارت: ${e.accepted} مقبول من ${e.registered} مسجل.`,
+        )
+        .join("\n");
+    },
+
+    email_event_attendees: async (p: { event_name?: string; subject?: string; message?: string; confirmed?: boolean }) => {
+      const name = String(p?.event_name ?? "").trim();
+      const message = String(p?.message ?? "").trim();
+      if (!name) return "اسأل المستخدم عن اسم الفعالية.";
+      if (message.length < 5) return "اسأل المستخدم وش يبغى يقول في الإيميل.";
+      const found = await findEvent(name);
+      if ("error" in found) return found.error;
+      const ev = found.list.find((e) => e.past) ?? found.list[0];
+      if (!ev) return "ما لقيت فعالية بهذا الاسم.";
+      if (p?.confirmed !== true || !previewed.has(ev.id)) {
+        const r = await call(deps, `/api/agent/events/${ev.id}/email`, { method: "POST", body: JSON.stringify({}) });
+        if (!r.ok) return errorText(r.body, "تعذّر حساب المستلمين.");
+        const b = r.body as Json;
+        previewed.set(ev.id, Number(b.total));
+        if (!Number(b.total)) return `ما فيه حضور مسجّل في «${ev.title}»، فما فيه أحد نرسل له.`;
+        return `لم يُرسل شيء بعد. الإيميل بيروح لحضور «${ev.title}»: ${b.total} شخص${Number(b.demo) ? ` (منهم ${b.demo} عناوين تجريبية لا يُرسل لها)` : ""}. نص الرسالة: «${message}». اسأل المستخدم «أرسل؟» ولا تستدعِ email_event_attendees مع confirmed=true إلا بعد موافقة واضحة.`;
+      }
+      const r = await call(deps, `/api/agent/events/${ev.id}/email`, { method: "POST", body: JSON.stringify({ subject: p?.subject, message, confirm_count: previewed.get(ev.id) }) });
+      previewed.delete(ev.id);
+      if (!r.ok) return `ما انرسل: ${errorText(r.body, "حاول مرة ثانية.")}`;
+      return `تم. ${(r.body as Json).result}`;
+    },
+
     create_change_request: async (p: { title?: string; description?: string }) => {
       const description = String(p?.description ?? "").trim();
       if (description.length < 5) return "الطلب غير واضح. اطلب من المستخدم يوضّح أكثر.";
