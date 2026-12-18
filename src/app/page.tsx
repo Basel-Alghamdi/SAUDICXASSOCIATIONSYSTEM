@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 const ENGINES = [
   {
     n: "01",
-    name: "وكيل الإدارة",
+    name: "وكيلك مساعد الريس",
     x: 1060,
     y: 215,
     hex: "#7deaff",
@@ -24,7 +24,7 @@ const ENGINES = [
   },
   {
     n: "02",
-    name: "محرك التذاكر",
+    name: "وكيلك المبرمج",
     x: 380,
     y: 335,
     hex: "#b9a0ff",
@@ -35,7 +35,7 @@ const ENGINES = [
   },
   {
     n: "03",
-    name: "محرك التسويق",
+    name: "وكيلك المسوّق",
     x: 1000,
     y: 525,
     hex: "#b9a0ff",
@@ -46,7 +46,7 @@ const ENGINES = [
   },
   {
     n: "04",
-    name: "محرك التنبؤ",
+    name: "وكيلك الذيب",
     x: 440,
     y: 625,
     hex: "#8ef0cf",
