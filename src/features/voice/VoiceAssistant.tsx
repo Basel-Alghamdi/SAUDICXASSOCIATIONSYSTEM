@@ -135,7 +135,7 @@ function VoiceInner({ userName, userRole }: Props) {
   return (
     <>
       {!open && (
-        <button onClick={() => start()} className={`${fab} bg-brand-700 text-snow active:scale-95`} aria-label="مساعد مدار الصوتي">
+        <button onClick={() => start()} className={`${fab} bg-indigo-500 text-on-accent shadow-lg active:scale-95`} aria-label="مساعد مدار الصوتي">
           <MicIcon />
         </button>
       )}
@@ -195,7 +195,7 @@ function VoiceInner({ userName, userRole }: Props) {
                 }}
               >
                 <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={typing ? "اكتب رسالتك…" : "أو اكتب هنا…"} aria-label="اكتب للمساعد" className="min-h-12 min-w-0 flex-1 rounded-2xl border border-night-700 bg-night-950 px-4" />
-                <button className="min-h-12 rounded-2xl bg-indigo-500 px-4 font-black text-snow">إرسال</button>
+                <button className="min-h-12 rounded-2xl bg-indigo-500 px-4 font-black text-on-accent">إرسال</button>
               </form>
             )}
             {!connected && !starting && !problem && (
@@ -207,7 +207,7 @@ function VoiceInner({ userName, userRole }: Props) {
                 stop();
                 setOpen(false);
               }}
-              className="mt-5 min-h-14 w-full rounded-2xl bg-rose-600 text-lg font-bold text-snow active:scale-[.98]"
+              className="mt-5 min-h-14 w-full rounded-2xl bg-rose-600 text-lg font-bold text-on-accent active:scale-[.98]"
             >
               إنهاء
             </button>

@@ -4,7 +4,7 @@ import { certificateLines, type CertificateData, type CertificateTemplate } from
 export function CertificatePreview({ t, d }: { t: CertificateTemplate; d: CertificateData }) {
   const l = certificateLines(t, d);
   return (
-    <div className="relative aspect-[842/595] w-full overflow-hidden rounded-xl bg-snow text-ink shadow-[0_20px_60px_-20px_rgba(90,60,240,.6)]" style={{ containerType: "inline-size" }}>
+    <div className="relative aspect-[842/595] w-full overflow-hidden rounded-xl bg-paper text-paper-ink shadow-[0_20px_60px_-20px_rgba(90,60,240,.6)]" style={{ containerType: "inline-size" }}>
       <div className="absolute inset-x-0 top-0 h-[2.4%] bg-indigo-500" />
       <div className="absolute inset-x-0 bottom-0 h-[1%] bg-cyan-500" />
       <div className="absolute inset-[4%] top-[5%] border border-violet-300" />
@@ -31,7 +31,7 @@ export function CertificatePreview({ t, d }: { t: CertificateTemplate; d: Certif
       </div>
       <div className="absolute bottom-[10%] start-[7%] flex items-center gap-[1.5cqw]">
         <div className="grid size-[9.7cqw] grid-cols-5 gap-[.3cqw] bg-white p-[.6cqw]">
-          {Array.from({ length: 25 }, (_, i) => <span key={i} className={(i * 7) % 3 ? "bg-ink" : ""} />)}
+          {Array.from({ length: 25 }, (_, i) => <span key={i} className={(i * 7) % 3 ? "bg-paper-ink" : ""} />)}
         </div>
         <div style={{ fontSize: "1.3cqw" }}>
           <p className="font-black">امسح للتحقق من الشهادة</p>

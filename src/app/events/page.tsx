@@ -1,3 +1,4 @@
+import { MapPin } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState, Eyebrow } from "@/components/ui";
@@ -22,7 +23,7 @@ export default async function PublicEventsPage() {
               <p className="text-sm text-violet-300">{EVENT_KINDS[e.kind]} · {AUDIENCES[e.audience]}</p>
               <p className="mt-1 text-xl font-black">{e.title}</p>
               <p className="mt-1 text-mist">{formatEventDate(e.starts_at)}</p>
-              <p className="text-sm text-mist">📍 {placeLabel({ ...e, online_url: null })}</p>
+              <p className="text-sm text-mist"><MapPin aria-hidden className="inline size-4 align-[-2px] text-mist" strokeWidth={1.75} /> {placeLabel({ ...e, online_url: null })}</p>
               <p className="mt-2 text-sm font-semibold text-cyan-300">{e.registration_open ? "التسجيل مفتوح ←" : "التسجيل مغلق"}</p>
             </Link>
           </li>

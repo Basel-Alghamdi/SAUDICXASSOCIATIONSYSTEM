@@ -60,7 +60,7 @@ const MODULES = [
 
 export default function Landing() {
   return (
-    <div className="relative min-h-dvh overflow-x-clip bg-night-950 text-snow">
+    <div className="theme-dark relative min-h-dvh overflow-x-clip bg-night-950 text-snow">
       {/* Hero glow arc */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[44rem] overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}

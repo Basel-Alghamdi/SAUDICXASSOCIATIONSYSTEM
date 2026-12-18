@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Building2 } from "lucide-react";
 import Link from "next/link";
 import { requireMembersAccess } from "@/lib/auth";
 import { RemindersButton } from "./RemindersButton";
@@ -91,11 +92,11 @@ export default async function MembersPage({
       aria-current={status === value ? "page" : undefined}
       className={cx(
         "flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 font-medium",
-        status === value ? "bg-brand-700 text-snow" : "bg-white text-slate-700 ring-1 ring-slate-200",
+        status === value ? "bg-brand-50 text-brand-300 ring-1 ring-inset ring-brand-200" : "bg-white text-slate-700 ring-1 ring-slate-200",
       )}
     >
       {label}
-      <span className={cx("rounded-full px-2 text-sm", status === value ? "bg-snow/20" : "bg-slate-100")}>{n}</span>
+      <span className={cx("rounded-full px-2 text-sm", status === value ? "bg-brand-100" : "bg-slate-100")}>{n}</span>
     </Link>
   );
 
@@ -155,7 +156,7 @@ export default async function MembersPage({
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="truncate text-lg font-semibold">
-                        {r.plan_kind === "organization" && <span aria-hidden>🏢 </span>}
+                        {r.plan_kind === "organization" && <Building2 aria-hidden className="inline size-4 align-[-2px]" strokeWidth={1.75} /> }
                         {r.holder_name}
                       </p>
                       <p className="text-sm text-slate-500">

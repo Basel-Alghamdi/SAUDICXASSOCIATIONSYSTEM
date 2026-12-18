@@ -28,7 +28,7 @@ export function RegisterForm({ slug, membersOnly }: { slug: string; membersOnly:
         <legend className="mb-1.5 font-semibold">هل أنت عضو في الجمعية؟</legend>
         <div className="grid grid-cols-2 gap-2">
           {[["yes", "نعم"], ["no", "لا"]].map(([k, label]) => (
-            <label key={k} className="flex min-h-12 cursor-pointer items-center justify-center rounded-full border border-night-700 has-checked:border-cyan-300 has-checked:bg-indigo-500">
+            <label key={k} className="flex min-h-12 cursor-pointer items-center justify-center rounded-full border border-night-700 has-checked:border-brand-500 has-checked:bg-brand-50 has-checked:text-brand-300">
               <input type="radio" name="is_member" value={k} defaultChecked={(v.is_member ?? (membersOnly ? "yes" : "no")) === k} className="sr-only" />
               {label}
             </label>

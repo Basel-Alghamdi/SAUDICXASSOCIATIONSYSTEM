@@ -97,7 +97,7 @@ export function ComposeForm({ events, plans, defaults }: { events: { id: string;
           <p className="text-xs text-slate-ink">العنوان: {subject || "—"}</p>
           <p className="mt-4">أهلاً نورة،</p>
           <div className="mt-2 whitespace-pre-line leading-relaxed">{body || "نص الرسالة يظهر هنا."}</div>
-          {ctaLabel && <span className="mt-4 inline-block rounded-full bg-indigo-500 px-5 py-2 font-black text-snow">{ctaLabel}</span>}
+          {ctaLabel && <span className="mt-4 inline-block rounded-full bg-indigo-500 px-5 py-2 font-black text-on-accent">{ctaLabel}</span>}
         </div>
       </div>
     </div>

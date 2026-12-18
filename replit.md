@@ -18,10 +18,13 @@
 Follow `CLAUDE.md`: Arabic RTL copy, logical CSS properties (`ms-`/`me-`/`ps-`/`pe-`/`start`/`end`), large touch targets, no secrets in code, additive-only migrations, and tests for every change.
 
 ## Design system («Night», from the Madar landing page design)
+- Light and dark mode: every colour is a CSS variable with a dark and a light value (`--m-*` blocks in `src/app/globals.css`). Light follows the phone/computer setting; the sun/moon button (`src/components/ThemeToggle.tsx`) overrides it on this device. The public landing page is always dark (`theme-dark`). Never hard-code hex colours in pages; use the tokens below. Text on a solid `bg-indigo-500`/`bg-rose-600` uses `text-on-accent`; white paper previews (certificate, email, QR) use `bg-paper text-paper-ink`.
+- Icons: line icons from `lucide-react` (no emojis as icons). Nav icons are named in `src/components/icons.tsx` (`NavIcon`).
+- Active tabs/filters: tinted pill `bg-brand-50 text-brand-300 ring-1 ring-inset ring-brand-200` (not solid colour).
 - Tokens live in `src/app/globals.css` (`@theme`): `night-950/900/700`, `snow`, `mist`, `indigo-500`, `violet-300`, `cyan-300`, `mint-300`, `cream-200`, `coral-400`, `ink`. Use them as Tailwind colours (`bg-night-900`, `text-cyan-300` …).
 - The generic scales (`white`, `slate`, `brand`, `amber`, `emerald`, `rose`, `sky`, `violet`) are remapped onto the DS, so `bg-white` is a night card and `text-slate-600` is mist. New code should prefer the DS names.
 - Type: ABC Favorit Arabic (Arabic) / Coco Gothic Pro (`font-latin`, numbers and Latin), weights 400 and 900, loaded from `src/app/fonts/`.
-- Shared components in `src/components/ui.tsx`: `Card`, `PageHeader`, `btn.*` (pill buttons), `LabelBadge`, `EmptyState`, `Logo`, `Eyebrow`, `Stat` (KPI tile), `formatDate`.
+- Shared components in `src/components/ui.tsx`: `Card`, `PageHeader`, `btn.*` (rounded buttons), `LabelBadge`, `EmptyState`, `Logo`, `Eyebrow`, `Stat` (KPI tile), `formatDate`.
 - Colour meaning: cyan = signal/active, mint = healthy/success, cream = ownership/highlight, coral = risk (always with a word, never colour alone).
 - The public landing page is `src/app/page.tsx`; its images are in `public/landing/`.
 

@@ -40,9 +40,9 @@ export default async function ApplicationsPage({ searchParams }: { searchParams:
       <div role="tablist" className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
         {TABS.map((t, i) => (
           <Link key={t.key} role="tab" aria-selected={t.key === tab.key} href={`/app/applications?tab=${t.key}`}
-            className={cx("flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 font-medium", t.key === tab.key ? "bg-brand-700 text-snow" : "bg-white text-slate-700 ring-1 ring-slate-200")}>
+            className={cx("flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 font-medium", t.key === tab.key ? "bg-brand-50 text-brand-300 ring-1 ring-inset ring-brand-200" : "bg-white text-slate-700 ring-1 ring-slate-200")}>
             {t.label}
-            <span className={cx("rounded-full px-2 text-sm", t.key === tab.key ? "bg-snow/20" : "bg-slate-100")}>{counts[i]}</span>
+            <span className={cx("rounded-full px-2 text-sm", t.key === tab.key ? "bg-brand-100" : "bg-slate-100")}>{counts[i]}</span>
           </Link>
         ))}
       </div>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { canSeeMembers, requireStaff, ROLE_LABELS } from "@/lib/auth";
 import { PageHeader } from "@/components/ui";
+import { NavIcon, type NavIconName } from "@/components/icons";
 import { signOut } from "@/app/login/actions";
 
 export const metadata: Metadata = { title: "المزيد" };
@@ -10,25 +11,25 @@ export default async function MorePage() {
   const staff = await requireStaff("/app/more");
   const admin = staff.role === "admin";
   const links = [
-    { href: "/app", label: "الرئيسية", icon: "🏠" },
-    ...(canSeeMembers(staff) ? [{ href: "/app/dashboard", label: "لوحة البيانات", icon: "📊" }] : []),
-    ...(canSeeMembers(staff) ? [{ href: "/app/members", label: "الأعضاء", icon: "👥" }] : []),
-    ...(canSeeMembers(staff) ? [{ href: "/app/monitoring", label: "مراقبة الأعضاء", icon: "📡" }] : []),
-    { href: "/app/events", label: "الفعاليات", icon: "📅" },
-    ...(["admin", "board", "finance"].includes(staff.role) ? [{ href: "/app/applications", label: "طلبات العضوية", icon: "🪪" }] : []),
-    ...(admin ? [{ href: "/app/tickets", label: "طلبات التطوير", icon: "✅" }] : []),
-    { href: "/app/tickets/mine", label: "طلباتي", icon: "📝" },
-    { href: "/app/tickets/new", label: "طلب جديد", icon: "➕" },
+    { href: "/app", label: "الرئيسية", icon: "home" },
+    ...(canSeeMembers(staff) ? [{ href: "/app/dashboard", label: "لوحة البيانات", icon: "dashboard" }] : []),
+    ...(canSeeMembers(staff) ? [{ href: "/app/members", label: "الأعضاء", icon: "members" }] : []),
+    ...(canSeeMembers(staff) ? [{ href: "/app/monitoring", label: "مراقبة الأعضاء", icon: "monitoring" }] : []),
+    { href: "/app/events", label: "الفعاليات", icon: "events" },
+    ...(["admin", "board", "finance"].includes(staff.role) ? [{ href: "/app/applications", label: "طلبات العضوية", icon: "applications" }] : []),
+    ...(admin ? [{ href: "/app/tickets", label: "طلبات التطوير", icon: "tickets" }] : []),
+    { href: "/app/tickets/mine", label: "طلباتي", icon: "mine" },
+    { href: "/app/tickets/new", label: "طلب جديد", icon: "new" },
     ...(admin
       ? [
-          { href: "/app/campaigns", label: "الحملات والإشعارات", icon: "📣" },
-          { href: "/app/settings/plans", label: "العضويات والخطط", icon: "💳" },
-          { href: "/app/settings/certificate", label: "قالب الشهادة", icon: "🎓" },
-          { href: "/app/audit", label: "سجل الإجراءات", icon: "📜" },
+          { href: "/app/campaigns", label: "الحملات والإشعارات", icon: "campaigns" },
+          { href: "/app/settings/plans", label: "العضويات والخطط", icon: "plans" },
+          { href: "/app/settings/certificate", label: "قالب الشهادة", icon: "certificate" },
+          { href: "/app/audit", label: "سجل الإجراءات", icon: "audit" },
         ]
       : []),
-    { href: "/join", label: "صفحة العضوية العامة", icon: "🌐" },
-    { href: "/events", label: "صفحة الفعاليات العامة", icon: "🎟️" },
+    { href: "/join", label: "صفحة العضوية العامة", icon: "web" },
+    { href: "/events", label: "صفحة الفعاليات العامة", icon: "ticket" },
   ];
   return (
     <div>
@@ -36,8 +37,8 @@ export default async function MorePage() {
       <ul className="grid grid-cols-2 gap-3">
         {links.map((l) => (
           <li key={l.href}>
-            <Link href={l.href} className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border border-slate-200 bg-white p-3 text-center font-semibold shadow-sm active:scale-[.98]">
-              <span aria-hidden className="text-2xl">{l.icon}</span>
+            <Link href={l.href} className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border border-slate-200 bg-white p-3 text-center font-medium shadow-sm active:scale-[.98]">
+              <NavIcon name={l.icon as NavIconName} className="size-6 text-brand-300" />
               {l.label}
             </Link>
           </li>

@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { Mail } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { btn, cx } from "@/components/ui";
 import { FACTOR_LABELS, LEVELS, STEP_LABELS, type FactorScore, type Level, type StepKind } from "@/features/monitoring/risk";
 import { inviteAction, personalEmailAction, recomputeAction, type Result } from "./actions";
 
-const BADGE: Record<Level, string> = { high: "bg-coral-400 text-ink", medium: "bg-cream-200 text-ink", low: "bg-mint-300 text-ink" };
+const BADGE: Record<Level, string> = { high: "bg-rose-100 text-rose-700 ring-1 ring-inset ring-rose-200", medium: "bg-amber-100 text-amber-800 ring-1 ring-inset ring-amber-200", low: "bg-emerald-100 text-emerald-800 ring-1 ring-inset ring-emerald-200" };
 const BAR: Record<Level, string> = { high: "bg-coral-400", medium: "bg-cream-200", low: "bg-mint-300" };
 
 type Row = { membershipId: string; name: string; plan: string; number: string | null; score: number; level: Level; reasons: string[]; step: StepKind; isDemo: boolean; factors: FactorScore[] };
@@ -75,7 +76,7 @@ export function MemberRow({ r, nextEvent }: { r: Row; nextEvent: string | null }
             <button className={btn.primary} disabled={pending || !nextEvent} onClick={() => run(() => inviteAction(r.membershipId))}>
               {nextEvent ? `ادعه لـ «${nextEvent.length > 28 ? nextEvent.slice(0, 28) + "…" : nextEvent}»` : "ما فيه فعالية قادمة"}
             </button>
-            <button className={btn.secondary} onClick={() => setComposing(!composing)}>✉️ إيميل شخصي</button>
+            <button className={btn.secondary} onClick={() => setComposing(!composing)}><Mail aria-hidden className="size-4" strokeWidth={1.75} /> إيميل شخصي</button>
             <Link href={`/app/members/${r.membershipId}`} className={btn.ghost}>ملف العضو</Link>
           </div>
           {composing && (
