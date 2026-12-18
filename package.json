@@ -17,7 +17,8 @@
     "pretest": "node scripts/gen-app-map.mjs",
     "pretypecheck": "node scripts/gen-app-map.mjs",
     "db:seed-demo": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/seed-demo-members.mjs",
-    "voice:setup": "node --env-file=.env --experimental-strip-types --no-warnings scripts/setup-voice-agent.ts"
+    "voice:setup": "node --env-file=.env --experimental-strip-types --no-warnings scripts/setup-voice-agent.ts",
+    "demo:reset": "node --env-file=.env --experimental-strip-types --no-warnings scripts/demo-reset.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",
