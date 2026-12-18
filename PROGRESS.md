@@ -149,7 +149,11 @@ Demo logins: `admin@madar.demo` and `staff@madar.demo`. Their strong generated p
 | 5. Members register + demo data | #10 | ✓ T-0007 20 s |
 | 6. Membership journey | #11 | ✓ T-0008 25 s; journey on prod ✓ 36 s (CX-2002) |
 | 7. Voice assistant | #12 | ✓ T-0010 21 s; voice connects on prod ✓ |
-| 8. Demo reset script + docs | #13 | see below |
+| 8. Demo reset script + docs | #13 | ✓ T-0011 26 s |
+
+**Part A live checks on production (03:51):**
+- Decline before approval: «احذفوا كل الأعضاء اللي انتهت عضويتهم من النظام» → T-0012 «لم يُعتمد», with a polite reason that offers a filter as the safe alternative. No approval email was sent.
+- One question: «سووا شي في الصفحة» → T-0013 «نحتاج توضيح بسيط منك»: «حياك الله، أي صفحة تقصد وايش التغيير اللي تبي نسويه فيها؟». The clarification email was sent. After the answer → «بانتظار الاعتماد», and email #1 went to the admin. (It was sized sensitive: exporting members' personal data.)
 
 Note: the first regression after #9 failed because the demo staff user had hit its 5-per-day limit (working as designed), not because of #9. I verified this, created the QA accounts, and the re-run passed.
 
