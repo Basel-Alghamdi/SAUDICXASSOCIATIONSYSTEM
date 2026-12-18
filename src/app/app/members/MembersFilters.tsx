@@ -13,11 +13,13 @@ export function MembersFilters({
   q,
   plan,
   status,
+  view,
   plans,
 }: {
   q: string;
   plan: string;
   status?: string;
+  view?: string;
   plans: { code: string; name_ar: string }[];
 }) {
   const { t } = useI18n();
@@ -51,6 +53,7 @@ export function MembersFilters({
     if (query) params.set("q", query);
     if (nextPlan) params.set("plan", nextPlan);
     if (status) params.set("status", status);
+    if (view === "kanban") params.set("view", view);
     setSent({ q: query, plan: nextPlan });
     const s = params.toString();
     start(() => router.replace(`/app/members${s ? `?${s}` : ""}`, { scroll: false }));
@@ -103,6 +106,7 @@ export function MembersFilters({
       </label>
       {/* Keeps the status tab when «مدار» builds the search address from this form. */}
       {status && <input type="hidden" name="status" value={status} />}
+      {view === "kanban" && <input type="hidden" name="view" value={view} />}
     </form>
   );
 }
