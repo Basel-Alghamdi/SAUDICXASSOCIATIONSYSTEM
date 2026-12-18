@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
-import { Building2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Info, SearchX } from "lucide-react";
 import Link from "next/link";
 import { requireMembersAccess } from "@/lib/auth";
 import { RemindersButton } from "./RemindersButton";
+import { MembersFilters } from "./MembersFilters";
 import { adminDb } from "@/lib/supabase/admin";
-import { EmptyState, PageHeader, btn, cx, formatDate } from "@/components/ui";
+import { PageHeader, TabLinks, btn, cx, formatDate } from "@/components/ui";
 import { riyadhToday } from "@/features/memberships/activeCount";
-import { DaysLeft, DemoBadge, StatusBadge } from "@/features/members/ui";
+import { DaysLeft, StatusBadge } from "@/features/members/ui";
 import {
   daysBetween,
   isRegisterStatus,
@@ -36,6 +37,9 @@ type RegisterRow = {
   is_demo: boolean;
 };
 
+/** First letter of the name for the avatar. */
+const initial = (name: string) => Array.from(name.trim())[0] ?? "؟";
+
 export default async function MembersPage({
   searchParams,
 }: {
@@ -57,7 +61,7 @@ export default async function MembersPage({
   const plan = sp.plan && planCodes.has(sp.plan) ? sp.plan : undefined;
   const or = searchFilter(sp.q ?? "");
 
-  // Counts per status (respecting search + plan filters) for the chips.
+  // Counts per status (respecting search + plan filters) for the tabs.
   const counts = await Promise.all(
     (["active", "expiring", "expired"] as RegisterStatus[]).map(async (st) => {
       let q = db.from("membership_register").select("membership_id", { count: "exact", head: true }).eq("register_status", st);
@@ -83,6 +87,8 @@ export default async function MembersPage({
   const today = riyadhToday();
   const anyDemo = rows.some((r) => r.is_demo);
   const [demoBefore, demoAfter] = t("هذه {demo} لأغراض العرض فقط، وليست أعضاء حقيقيين.").split("{demo}");
+  const from = rows.length ? (page - 1) * PAGE_SIZE + 1 : 0;
+  const to = (page - 1) * PAGE_SIZE + rows.length;
 
   const href = (over: Record<string, string | undefined>) => {
     const params = new URLSearchParams();
@@ -91,107 +97,134 @@ export default async function MembersPage({
     const s = params.toString();
     return `/app/members${s ? `?${s}` : ""}`;
   };
-  const chip = (label: string, value: RegisterStatus | undefined, n: number) => (
-    <Link
-      href={href({ status: value, page: undefined })}
-      aria-current={status === value ? "page" : undefined}
-      className={cx(
-        "flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 font-medium",
-        status === value ? "bg-brand-50 text-brand-300 ring-1 ring-inset ring-brand-200" : "bg-white text-slate-700 ring-1 ring-slate-200",
-      )}
-    >
-      {label}
-      <span className={cx("rounded-full px-2 text-sm", status === value ? "bg-brand-100" : "bg-slate-100")}>{n}</span>
-    </Link>
-  );
+  const tab = (label: string, value: RegisterStatus | undefined, n: number) => ({
+    href: href({ status: value, page: undefined }),
+    label,
+    count: n,
+    active: status === value,
+  });
+  // Points toward the start for «previous» (→ in Arabic) and toward the end for «next»; mirrored in English.
+  const flip = "[&:dir(ltr)]:-scale-x-100";
+  const pageBtn = cx(btn.secondary, btn.sm, "w-8 px-0");
 
   return (
-    <div>
-      <PageHeader title={t("الأعضاء")} subtitle={t("سجل العضويات: الأفراد والمنشآت.")} />
-
+    <div className="group/members">
       {anyDemo && (
-        <p className="mb-4 rounded-xl bg-violet-50 p-3 text-sm text-violet-900">
-          {demoBefore}<strong>{t("بيانات تجريبية")}</strong>{demoAfter}
+        <p className="notice mb-5 bg-surface">
+          <Info aria-hidden className="size-4 shrink-0 text-fg-3" strokeWidth={1.75} />
+          <span>
+            {demoBefore}
+            <strong className="font-medium text-fg">{t("بيانات تجريبية")}</strong>
+            {demoAfter}
+          </span>
         </p>
       )}
 
-      {staff.role === "admin" && (
-        <div className="mb-4">
-          <RemindersButton lastRun={lastRun} />
-        </div>
-      )}
+      <PageHeader
+        title={t("الأعضاء")}
+        subtitle={t("سجل العضويات: الأفراد والمنشآت.")}
+        action={staff.role === "admin" ? <RemindersButton lastRun={lastRun} /> : undefined}
+      />
 
-      <form className="mb-3 grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[1fr_auto_auto]" role="search">
-        {status && <input type="hidden" name="status" value={status} />}
-        <input
-          name="q"
-          defaultValue={sp.q ?? ""}
-          placeholder={t("ابحث بالاسم أو البريد أو الجوال أو رقم العضوية")}
-          className="col-span-2 min-h-12 rounded-xl border border-slate-300 bg-white px-4 text-base focus:border-brand-600 focus:outline-none sm:col-span-1"
-          dir="auto"
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <TabLinks
+          label={t("حالة العضوية")}
+          items={[
+            tab(t("الكل"), undefined, total),
+            tab(t("سارية"), "active", countBy.active),
+            tab(t("تنتهي قريباً"), "expiring", countBy.expiring),
+            tab(t("منتهية"), "expired", countBy.expired),
+          ]}
         />
-        <select name="plan" defaultValue={plan ?? ""} aria-label={t("نوع العضوية")} className="min-h-12 rounded-xl border border-slate-300 bg-white px-3">
-          <option value="">{t("كل أنواع العضوية")}</option>
-          {(plans ?? []).map((p) => (
-            <option key={p.code} value={p.code}>{p.name_ar}</option>
-          ))}
-        </select>
-        <button className={btn.secondary}>{t("بحث")}</button>
-      </form>
-
-      <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        {chip(t("الكل"), undefined, total)}
-        {chip(t("سارية"), "active", countBy.active)}
-        {chip(t("تنتهي قريباً"), "expiring", countBy.expiring)}
-        {chip(t("منتهية"), "expired", countBy.expired)}
+        <MembersFilters q={sp.q ?? ""} plan={plan ?? ""} status={status} plans={plans ?? []} />
       </div>
 
-      {rows.length === 0 ? (
-        <EmptyState title={t("لا يوجد أعضاء مطابقون")} />
-      ) : (
-        <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 2xl:grid-cols-3">
-          {rows.map((r) => {
-            const days = r.ends_at ? daysBetween(today, r.ends_at) : null;
-            return (
-              <li key={r.membership_id}>
-                <Link
-                  href={`/app/members/${r.membership_id}`}
-                  className="block rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-brand-500 active:scale-[.99]"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="truncate text-lg font-semibold">
-                        {r.plan_kind === "organization" && <Building2 aria-hidden className="inline size-4 align-[-2px]" strokeWidth={1.75} /> }
-                        {r.holder_name}
-                      </p>
-                      <p className="text-sm text-slate-500">
-                        <span className="ltr font-mono">{r.membership_number}</span> · {r.plan_name_ar}
-                        {r.city ? ` · ${r.city}` : ""}
-                      </p>
-                    </div>
-                    <StatusBadge status={r.register_status} />
-                  </div>
-                  <div className="mt-2 flex items-center justify-between gap-2 text-sm text-slate-600">
-                    <span>{r.ends_at ? t("تنتهي {date}", { date: formatDate(r.ends_at, locale) }) : "—"}</span>
-                    <span className="flex items-center gap-2">
-                      {days !== null && r.register_status !== "pending" && <span><DaysLeft days={days} /></span>}
-                      {r.is_demo && <DemoBadge />}
-                    </span>
-                  </div>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      <div className="card flex min-h-[392px] flex-col overflow-hidden transition-opacity group-has-[[data-pending]]/members:opacity-60">
+        {rows.length === 0 ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-10 text-center">
+            <span className="flex size-10 items-center justify-center rounded-lg bg-hover text-fg-2">
+              <SearchX aria-hidden className="size-5" strokeWidth={1.75} />
+            </span>
+            <p className="font-semibold">{t("لا يوجد أعضاء مطابقون")}</p>
+          </div>
+        ) : (
+          <div className="ds-table-wrap flex-1 rounded-none">
+            <table className="ds-table min-w-[760px] table-fixed">
+              <thead>
+                <tr>
+                  <th scope="col" className="w-[32%]">{t("العضو")}</th>
+                  <th scope="col" className="w-[12%]">{t("النوع")}</th>
+                  <th scope="col" className="w-[14%]">{t("المدينة")}</th>
+                  <th scope="col" className="w-[17%]">{t("تنتهي في")}</th>
+                  <th scope="col" className="w-[11%]">{t("المتبقي")}</th>
+                  <th scope="col" className="w-[14%]">{t("الحالة")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((r) => {
+                  const days = r.ends_at ? daysBetween(today, r.ends_at) : null;
+                  return (
+                    // The whole row opens the member profile (the name link stretches over it).
+                    <tr key={r.membership_id} className="relative">
+                      <th scope="row" className="font-normal">
+                        <div className="flex items-center gap-3">
+                          <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-hover text-[13px] font-semibold text-fg-2">
+                            {initial(r.holder_name)}
+                          </span>
+                          <div className="flex min-w-0 flex-col leading-[1.4]">
+                            <Link
+                              href={`/app/members/${r.membership_id}`}
+                              className="truncate font-medium text-fg after:absolute after:inset-0 hover:underline"
+                            >
+                              {r.holder_name}
+                            </Link>
+                            {r.membership_number && <span className="mono text-xs text-fg-3">{r.membership_number}</span>}
+                          </div>
+                        </div>
+                      </th>
+                      <td className="truncate">{r.plan_name_ar}</td>
+                      <td className={cx("truncate", !r.city && "text-fg-3")}>{r.city || "—"}</td>
+                      <td className={cx("num", !r.ends_at && "text-fg-3")}>{r.ends_at ? formatDate(r.ends_at, locale) : "—"}</td>
+                      <td className="num text-fg-2">
+                        {days !== null && r.register_status !== "pending" ? <DaysLeft days={days} compact /> : <span className="text-fg-3">—</span>}
+                      </td>
+                      <td>
+                        <StatusBadge status={r.register_status} />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
 
-      {totalPages > 1 && (
-        <nav className="mt-4 flex items-center justify-between" aria-label={t("الصفحات")}>
-          {page > 1 ? <Link className={btn.secondary} href={href({ page: String(page - 1) })}>{t("السابق")}</Link> : <span />}
-          <span className="text-slate-500">{page} / {totalPages}</span>
-          {page < totalPages ? <Link className={btn.secondary} href={href({ page: String(page + 1) })}>{t("التالي")}</Link> : <span />}
-        </nav>
-      )}
+        {rows.length > 0 && (
+          <div className="flex h-[52px] shrink-0 items-center justify-between gap-3 border-t border-line px-4">
+            <span className="num text-[13px] text-fg-2">{t("عرض {from}–{to} من {total}", { from, to, total: count ?? 0 })}</span>
+            <nav className="flex gap-2" aria-label={t("الصفحات")}>
+              {page > 1 ? (
+                <Link className={pageBtn} href={href({ page: String(page - 1) })} aria-label={t("الصفحة السابقة")} scroll={false}>
+                  <ChevronRight aria-hidden className={cx("size-4", flip)} strokeWidth={1.75} />
+                </Link>
+              ) : (
+                <button type="button" className={pageBtn} aria-label={t("الصفحة السابقة")} disabled>
+                  <ChevronRight aria-hidden className={cx("size-4", flip)} strokeWidth={1.75} />
+                </button>
+              )}
+              {page < totalPages ? (
+                <Link className={pageBtn} href={href({ page: String(page + 1) })} aria-label={t("الصفحة التالية")} scroll={false}>
+                  <ChevronLeft aria-hidden className={cx("size-4", flip)} strokeWidth={1.75} />
+                </Link>
+              ) : (
+                <button type="button" className={pageBtn} aria-label={t("الصفحة التالية")} disabled>
+                  <ChevronLeft aria-hidden className={cx("size-4", flip)} strokeWidth={1.75} />
+                </button>
+              )}
+            </nav>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

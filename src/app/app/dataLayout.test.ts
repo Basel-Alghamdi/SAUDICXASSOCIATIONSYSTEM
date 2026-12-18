@@ -1,33 +1,29 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-// Data pages fill the screen: a wide fluid container, responsive card grids, and scrollable tables.
+// Design v2: content sits in a centred column (~1120px) and lists of the same shape are tables that scroll
+// sideways inside their card on small screens, instead of overflowing the page.
 const src = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
-describe("data pages use the available width", () => {
-  it("the app container is fluid with a reasonable max width on very wide screens", () => {
+describe("data pages (design v2)", () => {
+  it("the app content is a centred column with the design's max width", () => {
     const layout = src("./layout.tsx");
-    expect(layout).toContain("max-w-[1920px]");
-    expect(layout).not.toContain("max-w-[1400px]");
-    expect(layout).not.toContain("lg:px-10");
+    expect(layout).toContain("max-w-[1184px]"); // 1120px content + the page padding
+    expect(layout).toContain("mx-auto");
   });
 
-  it.each(["./members/page.tsx", "./applications/page.tsx", "./events/page.tsx"])("%s lists cards in a responsive grid", (path) => {
-    const page = src(path);
-    expect(page).toMatch(/<ul className="grid grid-cols-1 gap-\d md:grid-cols-2 2xl:grid-cols-3">/);
+  it.each(["./members/page.tsx", "./applications/page.tsx", "./events/page.tsx", "./dashboard/page.tsx", "./monitoring/RiskBoard.tsx"])(
+    "%s shows its list as a table",
+    (path) => {
+      expect(src(path)).toContain("ds-table");
+    },
+  );
+
+  it.each(["./members/page.tsx", "./applications/page.tsx", "./events/page.tsx", "./dashboard/page.tsx"])("%s table scrolls inside its card", (path) => {
+    expect(src(path)).toMatch(/ds-table-wrap|overflow-x-auto/);
   });
 
-  it("monitoring rows sit two per row on wide screens", () => {
-    expect(src("./monitoring/page.tsx")).toContain('<ul className="grid grid-cols-1 items-start gap-3 xl:grid-cols-2">');
-  });
-
-  it.each(["./events/page.tsx", "./monitoring/page.tsx"])("%s stat cards don't squeeze three across on small phones", (path) => {
-    expect(src(path)).toMatch(/grid grid-cols-2 gap-3 sm:grid-cols-3/);
-  });
-
-  it("the dashboard table scrolls inside its card instead of overflowing the page", () => {
-    const page = src("./dashboard/page.tsx");
-    expect(page).toContain('<div className="mt-3 overflow-x-auto">');
-    expect(page).toContain("min-w-[32rem]");
+  it("tables scroll sideways inside their wrapper", () => {
+    expect(src("../ds2.css")).toMatch(/\.ds-table-wrap \{ overflow-x: auto;/);
   });
 });

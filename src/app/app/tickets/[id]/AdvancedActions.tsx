@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { RotateCw, Undo2 } from "lucide-react";
 import { retryAction, rollbackAction } from "../actions";
 import { btn } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
@@ -23,30 +24,32 @@ export function AdvancedActions({ ticketId, canRollback, canRetry }: { ticketId:
 
   if (!canRollback && !canRetry) return null;
   return (
-    <div className="mt-4 flex flex-wrap gap-3">
+    <div className="flex flex-wrap gap-2">
       {canRollback && (
         <button className={btn.secondary} onClick={() => setConfirming(true)} disabled={pending}>
-          ↩︎ {t("التراجع عن هذا التغيير")}
+          <Undo2 aria-hidden className="size-4" />
+          {t("التراجع عن هذا التغيير")}
         </button>
       )}
       {canRetry && (
-        <button className={btn.secondary} onClick={() => run(() => retryAction(ticketId))} disabled={pending}>
+        <button className={btn.secondary} aria-busy={pending && !confirming} onClick={() => !pending && run(() => retryAction(ticketId))}>
+          <RotateCw aria-hidden className="size-4" />
           {t("إعادة المحاولة")}
         </button>
       )}
-      {msg && <p className="w-full text-slate-700">{t(msg)}</p>}
+      {msg && <p className="w-full text-fg-2">{t(msg)}</p>}
 
       {confirming && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 sm:items-center">
-          <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
-            <h3 className="text-lg font-bold">{t("متأكد من التراجع؟")}</h3>
-            <p className="mt-2 text-slate-600">{t("سترجع المنصة لما كانت عليه قبل هذا الطلب. قد يستغرق ذلك بضع دقائق.")}</p>
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              <button className={btn.danger} disabled={pending} onClick={() => run(() => rollbackAction(ticketId))}>
-                {pending ? "…" : t("نعم، تراجع")}
-              </button>
+        <div role="dialog" aria-modal="true" aria-labelledby="rollback-title" className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center">
+          <div className="w-full max-w-sm rounded-xl border border-line bg-surface p-5 shadow-panel">
+            <h3 id="rollback-title" className="card__title">{t("متأكد من التراجع؟")}</h3>
+            <p className="mt-2 text-fg-2">{t("سترجع المنصة لما كانت عليه قبل هذا الطلب. قد يستغرق ذلك بضع دقائق.")}</p>
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
               <button className={btn.secondary} disabled={pending} onClick={() => setConfirming(false)}>
                 {t("إلغاء")}
+              </button>
+              <button className={btn.danger} aria-busy={pending} onClick={() => !pending && run(() => rollbackAction(ticketId))}>
+                {t("نعم، تراجع")}
               </button>
             </div>
           </div>

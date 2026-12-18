@@ -2,13 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { CircleAlert, CircleCheck, Download } from "lucide-react";
 import { saveTemplateAction } from "@/app/app/events/actions";
-import { btn, cx } from "@/components/ui";
+import { Card, Field, PageHeader, btn, cx } from "@/components/ui";
 import { CertificatePreview } from "@/features/certificates/CertificatePreview";
 import type { CertificateData, CertificateTemplate } from "@/features/certificates/template";
 import { useI18n } from "@/lib/i18n/client";
 
-// Labels are Arabic keys, shown through t().
+// Labels are Arabic keys, shown through t(). The association's logo itself is fixed (read-only row after the title).
 const FIELDS: [keyof CertificateTemplate, string][] = [
   ["title", "عنوان الشهادة"],
   ["logo_text", "نص الشعار"],
@@ -17,39 +18,84 @@ const FIELDS: [keyof CertificateTemplate, string][] = [
   ["signatory_title", "صفة المعتمِد"],
 ];
 
+/**
+ * Design v2 (screen 12): the whole page is one form, so «حفظ القالب» in the header stays its submit button.
+ * Two cards in one row with the same top and height: the template fields and the live preview.
+ */
 export function TemplateEditor({ initial, sample }: { initial: CertificateTemplate; sample: CertificateData }) {
   const { t } = useI18n();
   const [tpl, setTpl] = useState(initial);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
+
+  const input = (k: keyof CertificateTemplate, label: string) => (
+    <Field key={k} label={t(label)}>
+      <input name={k} value={tpl[k]} onChange={(e) => setTpl({ ...tpl, [k]: e.target.value })} className="input" />
+    </Field>
+  );
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_1.4fr]">
-      <form
-        className="space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          start(async () => {
-            const r = await saveTemplateAction(tpl);
-            setMsg(r.ok ? { ok: true, text: r.message ?? "تم" } : { ok: false, text: r.error });
-            router.refresh();
-          });
-        }}
-      >
-        {FIELDS.map(([k, label]) => (
-          <label key={k} className="block">
-            <span className="mb-1.5 block font-semibold">{t(label)}</span>
-            <input value={tpl[k]} onChange={(e) => setTpl({ ...tpl, [k]: e.target.value })} className="min-h-12 w-full rounded-2xl border border-night-700 bg-night-950 px-4 focus:border-cyan-300 focus:outline-none" />
-          </label>
-        ))}
-        {msg && <p role="status" className={cx("rounded-2xl p-3", msg.ok ? "bg-emerald-50 text-emerald-900" : "bg-rose-50 text-rose-800")}>{t(msg.text)}</p>}
-        <button className={cx(btn.primary, "w-full")} disabled={pending}>{pending ? t("جاري الحفظ…") : t("حفظ القالب")}</button>
-        <a href="/app/settings/certificate/sample" target="_blank" className={cx(btn.secondary, "w-full")}>{t("نموذج PDF (القالب المحفوظ)")}</a>
-      </form>
-      <div>
-        <p className="mb-2 text-sm text-mist">{t("معاينة مباشرة")}</p>
-        <CertificatePreview t={tpl} d={sample} />
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (pending) return;
+        start(async () => {
+          const r = await saveTemplateAction(tpl);
+          setMsg(r.ok ? { ok: true, text: r.message ?? "تم" } : { ok: false, text: r.error });
+          router.refresh();
+        });
+      }}
+    >
+      <PageHeader
+        title={t("قالب الشهادة")}
+        subtitle={t("يُطبّق على الشهادات الجديدة. الشهادات الصادرة تبقى كما هي.")}
+        action={
+          <>
+            <a href="/app/settings/certificate/sample" target="_blank" rel="noopener" title={t("نموذج PDF (القالب المحفوظ)")} className={btn.secondary}>
+              {t("نموذج PDF")}
+              <Download aria-hidden className="size-4" strokeWidth={1.75} />
+            </a>
+            <button type="submit" className={btn.primary} aria-busy={pending || undefined}>
+              {t("حفظ القالب")}
+            </button>
+          </>
+        }
+      />
+
+      <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <Card title={t("بيانات القالب")} className="flex flex-col">
+          {input(...FIELDS[0])}
+          <div className="field">
+            <span className="field__label">{t("الشعار")}</span>
+            <div className="flex h-14 items-center gap-3 rounded-lg border border-line-input px-2">
+              <span className="grid size-10 shrink-0 place-items-center rounded-md bg-subtle">
+                <span role="img" aria-label={t("شعار الجمعية")} className="cx-logo h-5" />
+              </span>
+              <span className="text-sm font-medium">{t("شعار الجمعية")}</span>
+            </div>
+            <span className="field__help">{"\u00a0"}</span>
+          </div>
+          {FIELDS.slice(1).map(([k, label]) => input(k, label))}
+          <p
+            role={msg && !msg.ok ? "alert" : "status"}
+            className={cx("mt-auto flex min-h-5 items-center gap-1.5 text-[13px] leading-5", msg?.ok ? "text-success-fg" : "text-danger-fg")}
+          >
+            {msg && (msg.ok ? <CircleCheck aria-hidden className="size-4 shrink-0" strokeWidth={1.75} /> : <CircleAlert aria-hidden className="size-4 shrink-0" strokeWidth={1.75} />)}
+            {msg && t(msg.text)}
+          </p>
+        </Card>
+
+        <Card
+          title={t("معاينة مباشرة")}
+          action={<span className="text-[13px] text-fg-3">{t("اسم العضو والفعالية مثال")}</span>}
+          className="flex flex-col"
+        >
+          <div className="rounded-lg border border-line bg-subtle p-4">
+            <CertificatePreview t={tpl} d={sample} />
+          </div>
+        </Card>
       </div>
-    </div>
+    </form>
   );
 }

@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { adminDb } from "@/lib/supabase/admin";
-import { EmptyState, PageHeader, btn, cx, formatDateTime } from "@/components/ui";
+import { EmptyState, PageHeader, btn, formatDateTime } from "@/components/ui";
 import { getI18n } from "@/lib/i18n/server";
+import { intlLocale, type Locale, type T } from "@/lib/i18n";
+import { AuditFilters } from "./AuditFilters";
+import { AuditLog, type AuditDay } from "./AuditLog";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -35,27 +38,29 @@ type Row = {
   created_at: string;
 };
 
-function changedKeys(before: Row["before"], after: Row["after"]): Set<string> {
-  const keys = new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})]);
-  return new Set(
-    [...keys].filter((k) => k !== "updated_at" && JSON.stringify(before?.[k]) !== JSON.stringify(after?.[k])),
-  );
-}
+const TZ = "Asia/Riyadh";
+const DAY_KEY = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" });
 
-function JsonBlock({ title, value, changed }: { title: string; value: Row["before"]; changed: Set<string> }) {
-  if (!value) return null;
-  return (
-    <div className="min-w-0 flex-1">
-      <p className="mb-1 text-xs font-semibold text-slate-500">{title}</p>
-      <div className="ltr overflow-x-auto rounded-lg bg-slate-50 p-2 font-mono text-xs">
-        {Object.entries(value).map(([k, v]) => (
-          <div key={k} className={cx("whitespace-pre-wrap break-all", changed.has(k) && "bg-amber-100")}>
-            <span className="text-slate-500">{k}:</span> {JSON.stringify(v)}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+/** Rows (newest first) grouped by their day in Riyadh, under «اليوم · الجمعة 18 ديسمبر». */
+function groupByDay(rows: Row[], locale: Locale, t: T) {
+  const now = Date.now();
+  const today = DAY_KEY.format(now);
+  const yesterday = DAY_KEY.format(now - 86400_000);
+  const time = new Intl.DateTimeFormat(intlLocale(locale), { timeZone: TZ, hour: "numeric", minute: "2-digit" });
+  const day = (sameYear: boolean) =>
+    new Intl.DateTimeFormat(intlLocale(locale), { timeZone: TZ, weekday: "long", day: "numeric", month: "long", ...(!sameYear && { year: "numeric" }) });
+  const groups: { key: string; label: string; rows: Row[] }[] = [];
+  for (const r of rows) {
+    const key = DAY_KEY.format(new Date(r.created_at));
+    let g = groups.at(-1);
+    if (g?.key !== key) {
+      const date = day(key.slice(0, 4) === today.slice(0, 4)).format(new Date(r.created_at));
+      g = { key, label: key === today ? `${t("اليوم")} · ${date}` : key === yesterday ? `${t("أمس")} · ${date}` : date, rows: [] };
+      groups.push(g);
+    }
+    g.rows.push(r);
+  }
+  return { groups, time };
 }
 
 export default async function AuditPage({
@@ -86,61 +91,46 @@ export default async function AuditPage({
   const names = new Map((people ?? []).map((p) => [p.user_id, p.full_name]));
   const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
   const qs = (p: number) => new URLSearchParams({ ...(sp.actor && { actor: sp.actor }), ...(sp.entity && { entity: sp.entity }), ...(sp.q && { q: sp.q }), page: String(p) }).toString();
-  const select = "min-h-11 rounded-xl border border-slate-300 bg-white px-3";
+
+  const { groups, time } = groupByDay(rows, locale, t);
+  const days: AuditDay[] = groups.map((g) => ({
+    key: g.key,
+    label: g.label,
+    rows: g.rows.map((r) => ({
+      id: r.id,
+      time: time.format(new Date(r.created_at)),
+      when: formatDateTime(r.created_at, locale),
+      actorType: r.actor_type,
+      actorLabel: ACTORS[r.actor_type] ? t(ACTORS[r.actor_type]) : r.actor_type,
+      action: r.action,
+      entityLabel: ENTITIES[r.entity] ? t(ENTITIES[r.entity]) : null,
+      entity: r.entity,
+      entityId: r.entity_id,
+      who: r.actor_id ? (names.get(r.actor_id) ?? r.actor_id) : "",
+      approver: r.approved_by ? (names.get(r.approved_by) ?? r.approved_by) : null,
+      before: r.before,
+      after: r.after,
+    })),
+  }));
 
   return (
     <div>
       <PageHeader title={t("سجل الإجراءات")} subtitle={t("كل تغيير على المنصة: من سوّاه، ومتى، ووش تغيّر.")} />
 
-      <form className="mb-4 grid gap-2 sm:grid-cols-4">
-        <select name="actor" defaultValue={sp.actor ?? ""} className={select} aria-label={t("المنفّذ")}>
-          <option value="">{t("كل المنفّذين")}</option>
-          {Object.entries(ACTORS).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
-        </select>
-        <select name="entity" defaultValue={sp.entity ?? ""} className={select} aria-label={t("القسم")}>
-          <option value="">{t("كل الأقسام")}</option>
-          {Object.entries(ENTITIES).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
-        </select>
-        <input name="q" defaultValue={sp.q ?? ""} placeholder={t("بحث في الإجراء (مثل approved)")} className={select} dir="auto" />
-        <button className={btn.secondary}>{t("تصفية")}</button>
-      </form>
+      <AuditFilters
+        q={sp.q ?? ""}
+        actor={sp.actor ?? ""}
+        entity={sp.entity ?? ""}
+        actors={Object.entries(ACTORS).map(([value, label]) => ({ value, label: t(label) }))}
+        entities={Object.entries(ENTITIES).map(([value, label]) => ({ value, label: t(label) }))}
+      />
 
-      {rows.length === 0 ? (
-        <EmptyState title={t("لا توجد إجراءات مطابقة")} />
-      ) : (
-        <ul className="space-y-2">
-          {rows.map((r) => {
-            const changed = changedKeys(r.before, r.after);
-            const who = r.actor_id ? names.get(r.actor_id) ?? r.actor_id : "";
-            return (
-              <li key={r.id} className="rounded-2xl border border-slate-200 bg-white">
-                <details>
-                  <summary className="flex min-h-14 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 p-3">
-                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold">{ACTORS[r.actor_type] ? t(ACTORS[r.actor_type]) : r.actor_type}</span>
-                    <span className="ltr font-mono text-sm">{r.action}</span>
-                    <span className="text-sm text-slate-500">{ENTITIES[r.entity] ? t(ENTITIES[r.entity]) : r.entity}</span>
-                    <span className="ms-auto text-xs text-slate-500">{formatDateTime(r.created_at, locale)}</span>
-                  </summary>
-                  <div className="space-y-2 border-t border-slate-100 p-3 text-sm">
-                    {who && <p><span className="text-slate-500">{t("المنفّذ:")}</span> <span dir="auto">{who}</span></p>}
-                    {r.approved_by && <p><span className="text-slate-500">{t("المعتمِد:")}</span> {names.get(r.approved_by) ?? r.approved_by}</p>}
-                    {r.entity_id && <p><span className="text-slate-500">{t("المعرّف:")}</span> <span className="ltr font-mono text-xs">{r.entity_id}</span></p>}
-                    <div className="flex flex-col gap-3 sm:flex-row">
-                      <JsonBlock title={t("قبل")} value={r.before} changed={changed} />
-                      <JsonBlock title={t("بعد")} value={r.after} changed={changed} />
-                    </div>
-                  </div>
-                </details>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      {rows.length === 0 ? <EmptyState title={t("لا توجد إجراءات مطابقة")} /> : <AuditLog days={days} />}
 
       {totalPages > 1 && (
         <nav className="mt-4 flex items-center justify-between" aria-label={t("الصفحات")}>
           {page > 1 ? <Link className={btn.secondary} href={`/app/audit?${qs(page - 1)}`}>{t("السابق")}</Link> : <span />}
-          <span className="text-slate-500">{page} / {totalPages}</span>
+          <span className="num text-sm text-fg-3">{page} / {totalPages}</span>
           {page < totalPages ? <Link className={btn.secondary} href={`/app/audit?${qs(page + 1)}`}>{t("التالي")}</Link> : <span />}
         </nav>
       )}

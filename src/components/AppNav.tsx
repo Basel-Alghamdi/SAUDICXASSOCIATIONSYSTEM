@@ -15,11 +15,10 @@ function isActive(pathname: string, item: NavItem) {
   return pathname === item.href || pathname.startsWith(item.href + "/");
 }
 
+/** Neutral count (design v2: never a red bubble). */
 function Badge({ n }: { n?: number }) {
   if (!n) return null;
-  return (
-    <span className="min-w-5 rounded-full bg-rose-600 px-1.5 text-center text-xs font-bold leading-5 text-on-accent">{n > 99 ? "99+" : n}</span>
-  );
+  return <span className="count">{n > 99 ? "99+" : n}</span>;
 }
 
 export function SideNav({ items }: { items: NavItem[] }) {
@@ -30,17 +29,14 @@ export function SideNav({ items }: { items: NavItem[] }) {
       {items.map((item, i) => (
         <div key={item.href}>
           {item.group && item.group !== items[i - 1]?.group && (
-            <p className="px-3 pb-1.5 pt-5 text-xs font-medium text-slate-400">{item.group}</p>
+            <p className="nav-group__label pt-5">{item.group}</p>
           )}
         <Link
           href={item.href}
           aria-current={isActive(pathname, item) ? "page" : undefined}
-          className={cx(
-            "flex min-h-10 items-center gap-3 rounded-xl px-3 text-[15px] transition",
-            isActive(pathname, item) ? "bg-brand-50 font-semibold text-brand-300" : "text-mist hover:bg-slate-100 hover:text-snow",
-          )}
+          className="nav-item"
         >
-          <NavIcon name={item.icon} />
+          <NavIcon name={item.icon} className="size-[18px] shrink-0" />
           <span className="flex-1">{item.label}</span>
           <Badge n={item.badge} />
         </Link>
@@ -56,7 +52,7 @@ export function BottomNav({ items }: { items: NavItem[] }) {
   return (
     <nav
       aria-label={t("القائمة الرئيسية")}
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-night-900/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <ul className="flex">
         {items.map((item) => (
@@ -66,7 +62,7 @@ export function BottomNav({ items }: { items: NavItem[] }) {
               aria-current={isActive(pathname, item) ? "page" : undefined}
               className={cx(
                 "relative flex min-h-16 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium leading-tight",
-                isActive(pathname, item) ? "font-semibold text-brand-300" : "text-mist",
+                isActive(pathname, item) ? "text-fg-brand" : "text-fg-2",
               )}
             >
               <NavIcon name={item.icon} className="size-6" />

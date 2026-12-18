@@ -1,0 +1,308 @@
+/*
+ * Madar Design System v2 (design/madar-design-handoff): the admin app (/app, inside `.ds2`).
+ * The landing page keeps its own look. Light is the default; dark follows the system or the theme switch
+ * (data-theme on <html>). Components use these tokens, never raw hex values.
+ *
+ * Two layers:
+ *  1. The v2 tokens (--bg-*, --text-*, --border-*, --action-*, status, charts…) + Tailwind names for them
+ *     (bg-page, bg-surface, text-fg, text-fg-2, border-line, bg-action … see @theme in globals.css).
+ *  2. The older palette names the pages already use (night-900, snow, mist, slate-*, indigo-500 …) re-pointed at
+ *     the v2 values, so every page speaks v2 even before it's restyled.
+ */
+
+/* The v2 tokens are also on :root so the shared components (btn, card, badge…) render on public pages (login, join,
+   pay, events, check-in) in the light theme; the older-palette remapping below stays inside the admin app. */
+:root, .ds2 {
+  /* Surfaces */
+  --bg-page: #f4f5f8;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f9f9fb;
+  --bg-muted: #e7e9ee;
+  --bg-hover: #f4f5f8;
+  --bg-selected: #eaebff;
+  --bg-brand-subtle: #f5f6ff;
+  --bg-inverse: #151820;
+  /* Borders */
+  --border-default: #e7e9ee;
+  --border-strong: #d9dce2;
+  --border-input: #c0c4cc;
+  /* Text */
+  --text-primary: #151820;
+  --text-secondary: #555b68;
+  --text-tertiary: #656b77;
+  --text-disabled: #969ba6;
+  --text-brand: #4f43a4;
+  --text-on-brand: #ffffff;
+  --text-inverse: #ffffff;
+  /* Actions: purple only for actions, links and selection */
+  --action-primary: #6155c3;
+  --action-primary-hover: #4f43a4;
+  --action-primary-pressed: #3b327c;
+  --action-danger: #af3d36;
+  --action-danger-hover: #883932;
+  --focus-ring: #6155c3;
+  /* Status: tinted background + dark text, always with a dot or icon */
+  --success-fg: #036639; --success-bg: #ecf8ef; --success-dot: #0e9254;
+  --warning-fg: #81520a; --warning-bg: #fdf3e8; --warning-dot: #aa6a00;
+  --danger-fg: #883932; --danger-bg: #fff0ee; --danger-dot: #bf544b;
+  --info-fg: #1a588f; --info-bg: #ecf6ff; --info-dot: #2b7ec9;
+  /* Charts */
+  --chart-line: #6155c3;
+  --chart-fill: #776fd8;
+  --chart-bar: #928fe9;
+  --chart-bar-highlight: #6155c3;
+  --chart-series-2: #12a094;
+  --chart-other: #c0c4cc;
+  --chart-grid: #e7e9ee;
+  --chart-axis: #d9dce2;
+  --chart-reference: #969ba6;
+  --chart-track: #f4f5f8;
+  /* Elevation: cards are flat; shadows only for floating things */
+  --shadow-1: 0 4px 12px rgba(21, 24, 32, 0.08);
+  --shadow-2: 0 16px 40px rgba(21, 24, 32, 0.16);
+
+}
+
+.ds2 {
+  /* Older palette names → v2 (light) */
+  color-scheme: light;
+  --m-logo: url("/brand/cx-logo.png?v=3");
+  --m-night-950: var(--bg-page);
+  --m-night-900: var(--bg-surface);
+  --m-night-800: var(--bg-subtle);
+  --m-night-700: var(--border-default);
+  --m-white: var(--bg-surface);
+  --m-snow: var(--text-primary);
+  --m-mist: var(--text-secondary);
+  --m-ink: #ffffff;
+  --m-slate-ink: var(--text-secondary);
+  --m-indigo-500: var(--action-primary);
+  --m-indigo-800: var(--action-primary-pressed);
+  --m-violet-300: var(--text-brand);
+  --m-cyan-300: var(--text-brand);
+  --m-cyan-500: var(--chart-series-2);
+  --m-mint-300: var(--success-fg);
+  --m-cream-200: var(--warning-fg);
+  --m-coral-400: var(--danger-fg);
+  --m-slate-50: var(--bg-subtle);
+  --m-slate-100: var(--bg-hover);
+  --m-slate-200: var(--border-default);
+  --m-slate-300: var(--border-strong);
+  --m-slate-400: var(--border-input);
+  --m-slate-500: var(--text-disabled);
+  --m-slate-600: var(--text-tertiary);
+  --m-slate-700: var(--text-secondary);
+  --m-slate-800: #2a2f3a;
+  --m-slate-900: var(--text-primary);
+  --m-brand-50: var(--bg-brand-subtle);
+  --m-brand-100: var(--bg-selected);
+  --m-brand-200: var(--bg-selected);
+  --m-brand-300: var(--text-brand);
+  --m-brand-500: var(--action-primary);
+  --m-brand-600: var(--action-primary);
+  --m-brand-700: var(--action-primary-hover);
+  --m-brand-800: var(--action-primary-pressed);
+  --m-brand-900: var(--text-brand);
+  --m-amber-50: var(--warning-bg); --m-amber-100: var(--warning-bg); --m-amber-200: var(--warning-bg); --m-amber-300: var(--warning-dot);
+  --m-amber-700: var(--warning-fg); --m-amber-800: var(--warning-fg); --m-amber-900: var(--warning-fg); --m-amber-950: var(--warning-fg);
+  --m-emerald-50: var(--success-bg); --m-emerald-100: var(--success-bg); --m-emerald-200: var(--success-bg);
+  --m-emerald-700: var(--success-fg); --m-emerald-800: var(--success-fg); --m-emerald-900: var(--success-fg); --m-emerald-950: var(--success-fg);
+  --m-rose-50: var(--danger-bg); --m-rose-100: var(--danger-bg); --m-rose-200: var(--danger-bg); --m-rose-400: var(--danger-dot);
+  --m-rose-500: var(--danger-dot); --m-rose-600: var(--action-danger); --m-rose-700: var(--danger-fg); --m-rose-800: var(--danger-fg); --m-rose-900: var(--danger-fg);
+  --m-sky-50: var(--info-bg); --m-sky-100: var(--info-bg); --m-sky-200: var(--info-bg); --m-sky-900: var(--info-fg);
+  --m-violet-50: var(--bg-brand-subtle); --m-violet-100: var(--bg-selected); --m-violet-800: var(--text-brand); --m-violet-900: var(--text-brand);
+
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-plex), "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 15px;
+  line-height: 24px;
+}
+
+/* Dark: the user's choice, or the system when they haven't chosen. */
+:root[data-theme="dark"] .ds2 {
+  --bg-page: #0f1117; --bg-surface: #171a22; --bg-subtle: #1f232d; --bg-muted: #2a2f3a; --bg-hover: #1f232d;
+  --bg-selected: #24213f; --bg-brand-subtle: #1c1a33; --bg-inverse: #eef0f4;
+  --border-default: #2a2f3a; --border-strong: #3f4551; --border-input: #3f4551;
+  --text-primary: #eef0f4; --text-secondary: #a9aeba; --text-tertiary: #8a909c; --text-disabled: #555b68;
+  --text-brand: #a59df5; --text-inverse: #151820;
+  --action-primary-hover: #6e63d3; --action-primary-pressed: #4f43a4;
+  --success-fg: #6bdeb0; --success-bg: #10291f; --success-dot: #6bdeb0;
+  --warning-fg: #f2b65a; --warning-bg: #2d2212; --warning-dot: #f2b65a;
+  --danger-fg: #ff9fa6; --danger-bg: #33191c; --danger-dot: #ff9fa6;
+  --info-fg: #7cc0f2; --info-bg: #12263a; --info-dot: #7cc0f2;
+  --chart-line: #8f86f0; --chart-fill: #8f86f0; --chart-bar: #6e63d3; --chart-bar-highlight: #a59df5;
+  --chart-grid: #2a2f3a; --chart-axis: #3f4551; --chart-track: #1f232d;
+  --shadow-1: 0 4px 12px rgba(0, 0, 0, 0.35);
+  --shadow-2: 0 16px 40px rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+  --m-logo: url("/brand/cx-logo-white.png?v=3");
+  --m-slate-800: #d5d8df;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ds2 {
+    --bg-page: #0f1117; --bg-surface: #171a22; --bg-subtle: #1f232d; --bg-muted: #2a2f3a; --bg-hover: #1f232d;
+    --bg-selected: #24213f; --bg-brand-subtle: #1c1a33; --bg-inverse: #eef0f4;
+    --border-default: #2a2f3a; --border-strong: #3f4551; --border-input: #3f4551;
+    --text-primary: #eef0f4; --text-secondary: #a9aeba; --text-tertiary: #8a909c; --text-disabled: #555b68;
+    --text-brand: #a59df5; --text-inverse: #151820;
+    --action-primary-hover: #6e63d3; --action-primary-pressed: #4f43a4;
+    --success-fg: #6bdeb0; --success-bg: #10291f; --success-dot: #6bdeb0;
+    --warning-fg: #f2b65a; --warning-bg: #2d2212; --warning-dot: #f2b65a;
+    --danger-fg: #ff9fa6; --danger-bg: #33191c; --danger-dot: #ff9fa6;
+    --info-fg: #7cc0f2; --info-bg: #12263a; --info-dot: #7cc0f2;
+    --chart-line: #8f86f0; --chart-fill: #8f86f0; --chart-bar: #6e63d3; --chart-bar-highlight: #a59df5;
+    --chart-grid: #2a2f3a; --chart-axis: #3f4551; --chart-track: #1f232d;
+    --shadow-1: 0 4px 12px rgba(0, 0, 0, 0.35);
+    --shadow-2: 0 16px 40px rgba(0, 0, 0, 0.5);
+    color-scheme: dark;
+    --m-logo: url("/brand/cx-logo-white.png?v=3");
+    --m-slate-800: #d5d8df;
+  }
+}
+
+:root:has(.ds2) { scrollbar-gutter: stable; }
+
+/* One family; 700 only for the page title. The older display classes fold into v2. */
+.ds2 .font-sans,
+.ds2 .font-latin { font-family: inherit; }
+.ds2 .font-latin,
+.ds2 .num { font-variant-numeric: tabular-nums; }
+.ds2 .font-black,
+.ds2 .font-extrabold,
+.ds2 .font-bold { font-weight: 600; }
+.ds2 .mono,
+.ds2 .font-mono { font-family: var(--font-plex-mono), "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace; unicode-bidi: isolate; }
+
+@layer components {
+  .ds2 :where(.btn, .input, .tab, a, button, summary, [tabindex]):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+
+  /* Buttons: 40px (32px in tables), 8px radius, same width while loading */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    height: 40px; padding: 0 16px; box-sizing: border-box;
+    border: 1px solid transparent; border-radius: 8px;
+    font-family: inherit; font-weight: 500; font-size: 14px; line-height: 20px; white-space: nowrap; cursor: pointer; text-decoration: none;
+    transition: background 120ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  .btn--sm { height: 32px; padding: 0 12px; font-size: 13px; }
+  .btn--primary { background: var(--action-primary); color: var(--text-on-brand); }
+  .btn--primary:hover { background: var(--action-primary-hover); }
+  .btn--primary:active { background: var(--action-primary-pressed); }
+  .btn--secondary { background: var(--bg-surface); color: var(--text-primary); border-color: var(--border-input); }
+  .btn--secondary:hover { background: var(--bg-hover); }
+  .btn--ghost { background: transparent; color: var(--text-brand); }
+  .btn--ghost:hover { background: var(--bg-brand-subtle); }
+  .btn--danger { background: var(--action-danger); color: #ffffff; }
+  .btn--danger:hover { background: var(--action-danger-hover); }
+  .btn:disabled, .btn[aria-disabled="true"] { background: var(--bg-muted); color: var(--text-disabled); border-color: transparent; cursor: not-allowed; }
+  .btn--secondary:disabled { background: var(--bg-surface); border-color: var(--border-default); }
+  .btn--ghost:disabled { background: transparent; }
+  .btn[aria-busy="true"] { position: relative; color: transparent !important; }
+  .btn[aria-busy="true"]::after {
+    content: ""; position: absolute; width: 16px; height: 16px; border-radius: 50%;
+    border: 2px solid var(--text-secondary); border-top-color: transparent; animation: ds2-spin 0.8s linear infinite;
+  }
+  .btn--primary[aria-busy="true"]::after { border-color: #ffffff; border-top-color: transparent; }
+
+  /* Fields: the help/error line is always rendered, so nothing jumps */
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field__label { font-weight: 500; font-size: 14px; line-height: 20px; color: var(--text-primary); }
+  .field__help { font-size: 13px; line-height: 20px; color: var(--text-tertiary); min-height: 20px; }
+  .field__help--error { color: var(--danger-fg); }
+  .input {
+    height: 40px; width: 100%; box-sizing: border-box; padding: 0 12px;
+    border: 1px solid var(--border-input); border-radius: 8px;
+    background: var(--bg-surface); color: var(--text-primary); font-family: inherit; font-weight: 400; font-size: 14px; line-height: 20px;
+  }
+  .input::placeholder { color: var(--text-tertiary); }
+  .input:focus { border-color: var(--action-primary); outline: none; }
+  .input[aria-invalid="true"] { border-color: var(--danger-dot); }
+  .input:disabled { background: var(--bg-hover); color: var(--text-disabled); border-color: var(--border-default); }
+  textarea.input { height: auto; min-height: 120px; padding: 10px 12px; line-height: 24px; resize: vertical; }
+  select.input {
+    appearance: none; padding-inline-end: 36px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23656b77' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: left 12px center;
+  }
+  [dir="ltr"] select.input, select.input[dir="ltr"] { background-position: right 12px center; }
+
+  /* Segmented tabs: selection changes background and colour, never weight */
+  .tabs { display: inline-flex; gap: 2px; padding: 4px; border-radius: 8px; background: var(--bg-muted); max-width: 100%; overflow-x: auto; }
+  .tab {
+    display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; white-space: nowrap;
+    border: 0; border-radius: 6px; background: transparent; cursor: pointer; text-decoration: none;
+    font-weight: 500; font-size: 14px; line-height: 20px; color: var(--text-secondary);
+  }
+  .tab[aria-selected="true"], .tab[aria-current="page"] { background: var(--bg-surface); color: var(--text-primary); box-shadow: 0 1px 2px rgba(21, 24, 32, 0.08); }
+  .tab__count { color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
+
+  /* Badges: soft tint + dot + word */
+  .badge { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border-radius: 6px; font-weight: 500; font-size: 12px; line-height: 1; white-space: nowrap; }
+  .badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .badge--success { background: var(--success-bg); color: var(--success-fg); }
+  .badge--success::before { background: var(--success-dot); }
+  .badge--warning { background: var(--warning-bg); color: var(--warning-fg); }
+  .badge--warning::before { background: var(--warning-dot); }
+  .badge--danger { background: var(--danger-bg); color: var(--danger-fg); }
+  .badge--danger::before { background: var(--danger-dot); }
+  .badge--info { background: var(--info-bg); color: var(--info-fg); }
+  .badge--info::before { background: var(--info-dot); }
+  .badge--neutral { background: var(--bg-hover); color: var(--text-secondary); }
+  .badge--brand { background: var(--bg-selected); color: var(--text-brand); }
+  .badge--tag::before { display: none; }
+  .count { min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; font-weight: 500; font-size: 12px; line-height: 1; font-variant-numeric: tabular-nums; background: var(--bg-muted); color: var(--text-secondary); }
+
+  /* Card: flat */
+  .card { background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: 12px; }
+  .card__body { padding: 20px; }
+  .card__title { font-weight: 600; font-size: 16px; line-height: 24px; }
+
+  /* Stat card */
+  .stat { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding: 20px; }
+  .stat__label { font-size: 14px; line-height: 22px; color: var(--text-secondary); }
+  .stat__value { font-weight: 600; font-size: 28px; line-height: 36px; font-variant-numeric: tabular-nums; }
+  .stat__context { font-size: 13px; line-height: 20px; color: var(--text-tertiary); }
+
+  /* Table (named ds-table: Tailwind already has `table`) */
+  .ds-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+  .ds-table th, .ds-table td { height: 60px; padding: 0 16px; border-bottom: 1px solid var(--border-default); text-align: start; font-size: 14px; line-height: 22px; vertical-align: middle; }
+  .ds-table thead th { height: 40px; background: var(--bg-subtle); font-weight: 500; font-size: 13px; line-height: 20px; color: var(--text-secondary); white-space: nowrap; }
+  .ds-table tbody tr:last-child > * { border-bottom: 0; }
+  .ds-table tbody tr:hover > * { background: var(--bg-subtle); }
+  .ds-table tbody tr[aria-selected="true"] > * { background: var(--bg-brand-subtle); }
+  .ds-table-wrap { overflow-x: auto; border-radius: 12px; }
+
+  /* Sidebar navigation */
+  .nav-item { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 10px; border-radius: 8px; color: var(--text-secondary); font-weight: 500; font-size: 14px; line-height: 20px; text-decoration: none; }
+  .nav-item:hover { background: var(--bg-hover); }
+  .nav-item[aria-current="page"] { background: var(--bg-selected); color: var(--text-brand); }
+  .nav-group__label { padding: 0 10px 6px; font-weight: 500; font-size: 12px; line-height: 16px; color: var(--text-tertiary); }
+
+  /* Page header: title + one primary action at the end */
+  .page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .page-header__title { margin: 0; font-weight: 700; font-size: 28px; line-height: 40px; color: var(--text-primary); }
+  .page-header__desc { margin: 4px 0 0; font-size: 15px; line-height: 24px; color: var(--text-secondary); }
+
+  /* Side panel: details open here, never by expanding content in place */
+  .side-panel { position: fixed; inset-block: 0; inset-inline-end: 0; z-index: 45; width: 400px; max-width: 100vw; background: var(--bg-surface); border-inline-start: 1px solid var(--border-default); box-shadow: var(--shadow-2); padding: 24px; overflow-y: auto; }
+
+  /* Sticky form footer */
+  .form-footer { position: sticky; bottom: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 14px 20px; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: 12px; }
+
+  .toast { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 16px; border-radius: 10px; background: var(--bg-inverse); color: var(--text-inverse); box-shadow: var(--shadow-1); font-size: 14px; }
+
+  .skeleton { background: linear-gradient(90deg, var(--bg-hover), var(--bg-muted), var(--bg-hover)); background-size: 200% 100%; animation: ds2-shimmer 1.2s ease-in-out infinite; border-radius: 4px; }
+  .notice { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border: 1px dashed var(--border-input); border-radius: 8px; font-size: 13px; line-height: 20px; color: var(--text-secondary); }
+}
+
+@keyframes ds2-spin { to { transform: rotate(360deg); } }
+@keyframes ds2-shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .ds2 .skeleton, .ds2 .btn[aria-busy="true"]::after { animation: none; }
+}
+
+/* The «مدار» button sits in the corner on wide screens: keep the sticky form bar's end clear of it. */
+@media (min-width: 64rem) {
+  .ds2 .form-footer { padding-inline-end: 96px; }
+}

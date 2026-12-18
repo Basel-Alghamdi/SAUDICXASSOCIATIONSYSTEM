@@ -1,11 +1,16 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { X } from "lucide-react";
 import { approveAction, rejectAction } from "../actions";
-import { btn } from "@/components/ui";
+import { btn, cx } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
 
+/**
+ * «رفض» and «اعتماد» in the page header (112px each). The rejection reason is written in a side panel,
+ * so nothing on the page moves or grows.
+ */
 export function DecisionPanel({ ticketId }: { ticketId: string }) {
   const router = useRouter();
   const { t } = useI18n();
@@ -13,55 +18,91 @@ export function DecisionPanel({ ticketId }: { ticketId: string }) {
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const [which, setWhich] = useState<"approve" | "reject" | null>(null);
 
-  const run = (fn: () => Promise<{ ok: boolean; error?: string }>) =>
+  const run = (kind: "approve" | "reject", fn: () => Promise<{ ok: boolean; error?: string }>) => {
+    setWhich(kind); // before the transition, so the right button shows busy
     start(async () => {
       setError(null);
       const res = await fn();
       if (!res.ok) setError(res.error ?? "حدث خطأ");
+      else setRejecting(false);
       router.refresh();
     });
+  };
+
+  useEffect(() => {
+    if (!rejecting) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !pending && setRejecting(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [rejecting, pending]);
 
   return (
-    <div className="sticky bottom-20 z-10 rounded-2xl border border-slate-200 bg-white p-4 shadow-lg lg:static lg:shadow-sm">
-      {!rejecting ? (
-        <div className="grid grid-cols-2 gap-3">
-          <button disabled={pending} onClick={() => run(() => approveAction(ticketId))} className={`${btn.primary} min-h-14 text-lg`}>
-            {pending ? "…" : t("اعتماد")}
-          </button>
-          <button disabled={pending} onClick={() => setRejecting(true)} className={`${btn.secondary} min-h-14 text-lg`}>
-            {t("رفض")}
-          </button>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          <label className="block">
-            <span className="mb-1.5 block font-semibold">{t("سبب الرفض (يظهر لصاحب الطلب)")}</span>
-            <textarea
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              rows={3}
-              autoFocus
-              maxLength={1000}
-              className="w-full rounded-xl border border-slate-300 p-3 text-base focus:border-brand-600 focus:outline-none"
-              placeholder={t("مثال: هذا التغيير مؤجّل للربع القادم")}
-            />
-          </label>
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              disabled={pending || reason.trim().length < 3}
-              onClick={() => run(() => rejectAction(ticketId, reason))}
-              className={btn.danger}
-            >
-              {pending ? "…" : t("تأكيد الرفض")}
-            </button>
-            <button disabled={pending} onClick={() => setRejecting(false)} className={btn.secondary}>
-              {t("إلغاء")}
-            </button>
-          </div>
-        </div>
+    <>
+      <div className="flex gap-2">
+        <button type="button" disabled={pending} onClick={() => setRejecting(true)} className={cx(btn.secondary, "w-28")}>
+          {t("رفض")}
+        </button>
+        <button
+          type="button"
+          disabled={pending && which !== "approve"}
+          aria-busy={pending && which === "approve"}
+          onClick={() => !pending && run("approve", () => approveAction(ticketId))}
+          className={cx(btn.primary, "w-28")}
+        >
+          {t("اعتماد")}
+        </button>
+      </div>
+
+      {error && !rejecting && (
+        <p role="alert" className="toast fixed inset-x-4 bottom-24 z-50 mx-auto w-fit max-w-[calc(100vw-2rem)] lg:bottom-6">
+          {t(error)}
+        </p>
       )}
-      {error && <p role="alert" className="mt-3 rounded-xl bg-rose-50 p-3 text-rose-800">{t(error)}</p>}
-    </div>
+
+      {rejecting && (
+        <>
+          <div aria-hidden className="fixed inset-0 z-40 bg-black/40" onClick={() => !pending && setRejecting(false)} />
+          <div role="dialog" aria-modal="true" aria-labelledby="reject-title" className="side-panel flex flex-col gap-5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="reject-title" className="card__title">{t("رفض")}</h2>
+              <button type="button" onClick={() => setRejecting(false)} disabled={pending} aria-label={t("إلغاء")} className={cx(btn.ghost, btn.sm, "w-8 px-0")}>
+                <X aria-hidden className="size-4" />
+              </button>
+            </div>
+            <label className="field">
+              <span className="field__label">{t("سبب الرفض (يظهر لصاحب الطلب)")}</span>
+              <textarea
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                rows={4}
+                autoFocus
+                maxLength={1000}
+                className="input"
+                placeholder={t("مثال: هذا التغيير مؤجّل للربع القادم")}
+              />
+              <span role={error ? "alert" : undefined} className={cx("field__help", !!error && "field__help--error")}>
+                {error ? t(error) : "\u00a0"}
+              </span>
+            </label>
+            <div className="flex flex-col gap-2">
+              <button
+                type="button"
+                disabled={(pending && which !== "reject") || reason.trim().length < 3}
+                aria-busy={pending && which === "reject"}
+                onClick={() => !pending && run("reject", () => rejectAction(ticketId, reason))}
+                className={cx(btn.danger, "w-full")}
+              >
+                {t("تأكيد الرفض")}
+              </button>
+              <button type="button" disabled={pending} onClick={() => setRejecting(false)} className={cx(btn.secondary, "w-full")}>
+                {t("إلغاء")}
+              </button>
+            </div>
+          </div>
+        </>
+      )}
+    </>
   );
 }

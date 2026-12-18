@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { requireStaff } from "@/lib/auth";
-import { BackLink, Card, PageHeader } from "@/components/ui";
+import { PageHeader } from "@/components/ui";
 import { EventForm } from "../EventForm";
+import { Trail } from "../Trail";
 import { getI18n } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,11 +15,12 @@ export default async function NewEventPage() {
   const { t } = await getI18n();
   return (
     <>
-      <BackLink href="/app/events">{t("البرامج والفعاليات")}</BackLink>
-      <PageHeader title={t("فعالية جديدة")} subtitle={t("برنامج، فعالية، ورشة عمل أو جلسة حوارية.")} />
-      <Card>
-        <EventForm defaults={{ registration_open: true, auto_accept: true, mode: "in_person", kind: "event" }} />
-      </Card>
+      <PageHeader
+        crumbs={<Trail label={t("مسار التنقل")} items={[{ href: "/app/events", label: t("البرامج والفعاليات") }]} current={t("فعالية جديدة")} />}
+        title={t("فعالية جديدة")}
+        subtitle={t("برنامج، فعالية، ورشة عمل أو جلسة حوارية.")}
+      />
+      <EventForm defaults={{ registration_open: true, auto_accept: true, mode: "in_person", kind: "event" }} />
     </>
   );
 }

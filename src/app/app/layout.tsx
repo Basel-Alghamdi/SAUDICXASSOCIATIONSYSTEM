@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { IBM_Plex_Mono, IBM_Plex_Sans_Arabic } from "next/font/google";
 import Link from "next/link";
 import { canSeeMembers, requireStaff, ROLE_LABELS } from "@/lib/auth";
 import { anyMock } from "@/lib/integrations/mode";
@@ -17,6 +18,10 @@ import { activeAnnouncements } from "@/features/campaigns/service";
 import { getI18n } from "@/lib/i18n/server";
 import { LocaleProvider } from "@/lib/i18n/client";
 import { dirOf } from "@/lib/i18n";
+
+// Design v2: one family (IBM Plex Sans Arabic); IDs and codes in IBM Plex Mono.
+const plex = IBM_Plex_Sans_Arabic({ subsets: ["arabic", "latin"], weight: ["400", "500", "600", "700"], variable: "--font-plex", display: "swap" });
+const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-plex-mono", display: "swap" });
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -45,9 +50,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     ...(reviewsAccess ? [{ href: "/app/applications", label: "طلبات العضوية", icon: "applications" as const, badge: pendingApplications, group: "الأعضاء" }] : []),
     { href: "/app/events", label: "الفعاليات", icon: "events" as const, group: "الفعاليات والتواصل" },
     ...(admin ? [{ href: "/app/campaigns", label: "الحملات والإشعارات", icon: "campaigns" as const, group: "الفعاليات والتواصل" }] : []),
-    { href: "/app/tickets/new", label: "طلب تطوير جديد", icon: "new" as const, exact: true, group: "تطوير المنصة" },
-    ...(admin ? [{ href: "/app/tickets", label: "طلبات التطوير", icon: "tickets" as const, badge: pending, group: "تطوير المنصة" }] : []),
-    { href: "/app/tickets/mine", label: "طلباتي", icon: "mine" as const, group: "تطوير المنصة" },
+    // New requests start from the «طلب جديد» button on these pages.
+    ...(admin
+      ? [{ href: "/app/tickets", label: "طلبات التطوير", icon: "tickets" as const, badge: pending, group: "تطوير المنصة" }]
+      : [{ href: "/app/tickets/mine", label: "طلباتي", icon: "mine" as const, group: "تطوير المنصة" }]),
     ...(admin
       ? [
           { href: "/app/settings/plans", label: "العضويات والخطط", icon: "plans" as const, group: "الإعدادات" },
@@ -65,19 +71,19 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <LocaleProvider locale={locale}>
     <MadarProvider enabled={Boolean(env.elevenLabsApiKey() && env.elevenLabsAgentId())} userId={staff.userId} userName={staff.fullName} userRole={ROLE_LABELS[staff.role]}>
-    <div lang={locale} dir={dirOf(locale)} className="ds-glow min-h-dvh lg:flex">
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col overflow-y-auto border-e border-slate-200 bg-night-900 p-4 lg:flex">
-        <Link href="/app" className="mb-6 flex items-center gap-2 px-3 pt-1">
+    <div lang={locale} dir={dirOf(locale)} className={`ds2 ${plex.variable} ${plexMono.variable} min-h-dvh lg:flex`}>
+      <aside className="sticky top-0 hidden h-dvh w-[260px] shrink-0 flex-col overflow-y-auto border-e border-line bg-surface px-3 pb-4 pt-5 lg:flex">
+        <Link href="/app" className="mb-5 flex items-center gap-2 px-2.5">
           <Logo sub={t("جمعية تجربة العميل")} />
         </Link>
         <SideNav items={nav(items)} />
-        <div className="mt-auto border-t border-slate-200 pt-3">
+        <div className="mt-auto border-t border-line pt-3">
           <ProfileMenu variant="sidebar" name={staff.fullName} role={t(ROLE_LABELS[staff.role])} extra={admin && anyMock() ? <MockBadge locale={locale} /> : null} />
         </div>
       </aside>
 
       <div className="app-col flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-night-900/95 px-4 py-2 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-surface px-4 py-2 lg:hidden">
           <Link href="/app" className="flex items-center gap-2">
             <Logo />
           </Link>
@@ -86,7 +92,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <ProfileMenu variant="header" name={staff.fullName} role={t(ROLE_LABELS[staff.role])} />
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1920px] flex-1 px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">
+        <main className="mx-auto w-full max-w-[1184px] flex-1 px-4 pb-40 pt-5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">
           {announcements.length > 0 && (
             <div className="mb-4">
               <AnnouncementBanner items={announcements.map((a) => ({ id: a.id, text: a.text, tone: a.tone, link_url: a.link_url }))} />

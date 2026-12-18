@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
 import { adminDb } from "@/lib/supabase/admin";
-import { BackLink, Card, formatDateTime } from "@/components/ui";
+import { ChevronLeft, CircleCheck, Info } from "lucide-react";
+import { Badge, PageHeader, formatDateTime, type Tone } from "@/components/ui";
 import { APPLICATION_STATUS } from "@/features/membership/journey";
 import { getApplication, getPlan, pendingPayment } from "@/features/membership/service";
 import { DemoBadge } from "@/features/members/ui";
@@ -21,6 +22,8 @@ const LABELS: Record<string, string> = {
   org_name: "اسم المنشأة", cr_number: "السجل التجاري", employees: "عدد الموظفين", contact_name: "مسؤول التواصل", contact_title: "المنصب",
   membership_number: "رقم العضوية",
 };
+// Design v2 status tones (soft tint + dot + word).
+const TONE: Record<(typeof APPLICATION_STATUS)[string]["tone"], Tone> = { amber: "warning", blue: "info", green: "success", slate: "neutral", violet: "brand" };
 const LTR = new Set(["email", "phone", "linkedin", "cr_number", "membership_number"]);
 
 export default async function ApplicationPage({ params }: { params: Promise<{ id: string }> }) {
@@ -39,69 +42,106 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
   const fields = Object.entries(app.data).filter(([k, v]) => k in LABELS && v);
   const planName = locale === "en" && plan && "name_en" in plan && plan.name_en ? String(plan.name_en) : plan?.name_ar;
 
+  const status = APPLICATION_STATUS[app.status];
+
   return (
     <div className="detail-grid">
-      <BackLink href="/app/applications">{t("طلبات العضوية")}</BackLink>
-      <Card>
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-sm text-slate-500">{app.kind === "renewal" ? t("تجديد") : t("عضوية جديدة")} · {planName} · {formatDateTime(app.created_at, locale)}</p>
-            <h1 className="mt-1 text-xl font-bold">{app.applicant_name}</h1>
-          </div>
-          <span className="shrink-0 rounded-full bg-slate-100 px-3 py-1 text-sm font-semibold">{APPLICATION_STATUS[app.status] ? t(APPLICATION_STATUS[app.status].label) : app.status}</span>
-        </div>
-        {app.is_demo && <p className="mt-2"><DemoBadge /></p>}
-        {plan?.requires_board_approval && <p className="mt-2 text-sm text-violet-800">{app.board_approved_at ? t("هذه العضوية تتطلب موافقة مجلس الإدارة — تمت الموافقة.") : t("هذه العضوية تتطلب موافقة مجلس الإدارة.")}</p>}
-      </Card>
-
-      {fields.length > 0 && (
-        <Card>
-          <h2 className="mb-2 text-lg font-bold">{t("بيانات الطلب")}</h2>
-          <dl>
-            {fields.map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-4 border-b border-slate-100 py-2 last:border-0">
-                <dt className="text-slate-500">{t(LABELS[k])}</dt>
-                <dd className={LTR.has(k) ? "ltr break-all text-start font-medium" : "text-start font-medium"}>{String(v)}</dd>
-              </div>
-            ))}
-          </dl>
-        </Card>
-      )}
-
-      {payment && (
-        <Card>
-          <h2 className="mb-1 text-lg font-bold">{t("الدفع")}</h2>
-          <p>
-            {t("{amount} ريال", { amount: Number(payment.amount_sar).toLocaleString(intl) })} —{" "}
-            {payment.status === "paid"
-              ? t("مدفوع ({method})", { method: payment.provider === "mock" ? t("دفع تجريبي") : payment.provider === "tap" ? "Tap" : payment.provider === "manual" ? t("تأكيد يدوي") : (payment.provider ?? "") })
-              : t("بانتظار الدفع")}
-          </p>
-        </Card>
-      )}
-
-      {app.status === "completed" && app.membership_id && (
-        <Link href={`/app/members/${app.membership_id}`} className="block rounded-2xl border border-emerald-200 bg-emerald-50 p-4 font-semibold text-emerald-900">{t("العضوية مفعّلة — فتح سجل العضو ←")}</Link>
-      )}
-      {app.status === "rejected" && <Card><p className="font-semibold">{t("معتذر عنه")}</p><p className="mt-1 text-slate-700">{app.rejected_reason}</p></Card>}
-
-      <ReviewPanel
-        id={app.id}
-        status={app.status}
-        byAgreement={plan?.price_sar === null && app.agreed_amount_sar === null}
-        canBoard={staff.role === "board" || staff.role === "admin"}
-        isAdmin={staff.role === "admin"}
-        canConfirmPayment={staff.role === "admin" || staff.role === "finance"}
+      <PageHeader
+        crumbs={
+          <nav aria-label={t("مسار التنقل")} className="flex min-w-0 items-center gap-1.5 text-sm text-fg-3">
+            <Link href="/app/applications" className="font-medium text-fg-brand hover:underline">{t("طلبات العضوية")}</Link>
+            <ChevronLeft aria-hidden className="size-4 shrink-0 [&:dir(ltr)]:-scale-x-100" strokeWidth={1.75} />
+            <span aria-current="page" className="truncate">{app.applicant_name}</span>
+          </nav>
+        }
+        title={app.applicant_name}
+        subtitle={<>{app.kind === "renewal" ? t("تجديد") : t("عضوية جديدة")} · {planName} · <span className="num">{formatDateTime(app.created_at, locale)}</span></>}
+        action={
+          <>
+            {app.is_demo && <DemoBadge />}
+            <Badge tone={status ? TONE[status.tone] : "neutral"}>{status ? t(status.label) : app.status}</Badge>
+          </>
+        }
       />
 
-      <details className="rounded-2xl border border-slate-200 bg-white p-4">
-        <summary className="cursor-pointer font-semibold text-slate-600">{t("السجل")}</summary>
-        <ul className="mt-2 space-y-1 text-sm">
-          {(history ?? []).map((h) => (
-            <li key={h.id} className="flex justify-between gap-3"><span className="ltr font-mono">{h.action}</span><span className="text-slate-500">{formatDateTime(h.created_at, locale)}</span></li>
-          ))}
-        </ul>
-      </details>
+      <div className="flex flex-wrap items-start gap-4">
+        <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-4">
+          {plan?.requires_board_approval && (
+            <p className="flex items-center gap-2 rounded-lg bg-info-bg px-4 py-3 text-sm text-info-fg">
+              <Info aria-hidden className="size-4 shrink-0" strokeWidth={1.75} />
+              {app.board_approved_at ? t("هذه العضوية تتطلب موافقة مجلس الإدارة — تمت الموافقة.") : t("هذه العضوية تتطلب موافقة مجلس الإدارة.")}
+            </p>
+          )}
+
+          {app.status === "completed" && app.membership_id && (
+            <Link href={`/app/members/${app.membership_id}`} className="flex items-center gap-2 rounded-lg bg-success-bg px-4 py-3 text-sm font-medium text-success-fg hover:underline">
+              <CircleCheck aria-hidden className="size-4 shrink-0" strokeWidth={1.75} />
+              {t("العضوية مفعّلة — فتح سجل العضو ←")}
+            </Link>
+          )}
+          {app.status === "rejected" && (
+            <section className="card card__body flex flex-col gap-1">
+              <h2 className="card__title">{t("معتذر عنه")}</h2>
+              <p className="text-fg-2">{app.rejected_reason}</p>
+            </section>
+          )}
+
+          {fields.length > 0 && (
+            <section className="card card__body flex flex-col gap-1">
+              <h2 className="card__title">{t("بيانات الطلب")}</h2>
+              <dl className="grid grid-cols-[minmax(110px,auto)_minmax(0,1fr)]">
+                {fields.map(([k, v]) => (
+                  <div key={k} className="col-span-2 grid grid-cols-subgrid gap-x-4 border-b border-line py-2.5 text-sm last:border-0">
+                    <dt className="text-fg-3">{t(LABELS[k])}</dt>
+                    <dd className="min-w-0 text-start">{LTR.has(k) ? <span className="ltr break-all">{String(v)}</span> : String(v)}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
+
+          {history && history.length > 0 && (
+            <section className="card overflow-hidden">
+              <h2 className="card__title px-5 pb-3 pt-5">{t("السجل")}</h2>
+              <div className="ds-table-wrap rounded-none border-t border-line">
+                <table className="ds-table">
+                  <tbody>
+                    {history.map((h) => (
+                      <tr key={h.id}>
+                        <td className="mono text-[13px]">{h.action}</td>
+                        <td className="num text-end text-[13px] text-fg-2">{formatDateTime(h.created_at, locale)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+        </div>
+
+        <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-4">
+          <ReviewPanel
+            id={app.id}
+            status={app.status}
+            byAgreement={plan?.price_sar === null && app.agreed_amount_sar === null}
+            canBoard={staff.role === "board" || staff.role === "admin"}
+            isAdmin={staff.role === "admin"}
+            canConfirmPayment={staff.role === "admin" || staff.role === "finance"}
+          />
+
+          {payment && (
+            <section className="card card__body flex flex-col gap-1">
+              <h2 className="card__title">{t("الدفع")}</h2>
+              <p className="text-sm text-fg-2">
+                <span className="num">{t("{amount} ريال", { amount: Number(payment.amount_sar).toLocaleString(intl) })}</span> —{" "}
+                {payment.status === "paid"
+                  ? t("مدفوع ({method})", { method: payment.provider === "mock" ? t("دفع تجريبي") : payment.provider === "tap" ? "Tap" : payment.provider === "manual" ? t("تأكيد يدوي") : (payment.provider ?? "") })
+                  : t("بانتظار الدفع")}
+              </p>
+            </section>
+          )}
+        </div>
+      </div>
     </div>
   );
 }
