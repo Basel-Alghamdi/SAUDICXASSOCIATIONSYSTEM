@@ -4,12 +4,12 @@ import { anyMock } from "@/lib/integrations/mode";
 import { countByStatus } from "@/features/tickets/repo";
 import { adminDb } from "@/lib/supabase/admin";
 import { BottomNav, SideNav, type NavItem } from "@/components/AppNav";
-import { Logo, MockBadge, btn } from "@/components/ui";
-import { signOut } from "@/app/login/actions";
+import { Logo, MockBadge } from "@/components/ui";
 import { VoiceAssistant } from "@/features/voice/VoiceAssistant";
+import { MadarProvider } from "@/features/voice/MadarProvider";
 import { env } from "@/lib/env";
 import { AnnouncementBanner } from "@/components/AnnouncementBanner";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import { ProfileMenu } from "@/components/ProfileCard";
 import { activeAnnouncements } from "@/features/campaigns/service";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -22,21 +22,22 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     : 0;
 
   const announcements = await activeAnnouncements();
+  const members = canSeeMembers(staff);
   const items: NavItem[] = [
-    { href: "/app", label: "الرئيسية", icon: "home" as const, exact: true },
-    ...(canSeeMembers(staff) ? [{ href: "/app/dashboard", label: "لوحة البيانات", icon: "dashboard" as const }] : []),
-    ...(canSeeMembers(staff) ? [{ href: "/app/members", label: "الأعضاء", icon: "members" as const }] : []),
-    ...(canSeeMembers(staff) ? [{ href: "/app/monitoring", label: "مراقبة الأعضاء", icon: "monitoring" as const }] : []),
-    { href: "/app/events", label: "الفعاليات", icon: "events" as const },
-    ...(reviewsAccess ? [{ href: "/app/applications", label: "طلبات العضوية", icon: "applications" as const, badge: pendingApplications }] : []),
-    ...(admin ? [{ href: "/app/tickets", label: "طلبات التطوير", icon: "tickets" as const, badge: pending }] : []),
-    { href: "/app/tickets/mine", label: "طلباتي", icon: "mine" as const },
+    { href: "/app", label: "مدار", icon: "madar" as const, exact: true },
+    ...(members ? [{ href: "/app/dashboard", label: "لوحة البيانات", icon: "dashboard" as const }] : []),
+    ...(members ? [{ href: "/app/members", label: "الأعضاء", icon: "members" as const, group: "الأعضاء" }] : []),
+    ...(members ? [{ href: "/app/monitoring", label: "مراقبة الأعضاء", icon: "monitoring" as const, group: "الأعضاء" }] : []),
+    ...(reviewsAccess ? [{ href: "/app/applications", label: "طلبات العضوية", icon: "applications" as const, badge: pendingApplications, group: "الأعضاء" }] : []),
+    { href: "/app/events", label: "الفعاليات", icon: "events" as const, group: "الفعاليات والتواصل" },
+    ...(admin ? [{ href: "/app/campaigns", label: "الحملات والإشعارات", icon: "campaigns" as const, group: "الفعاليات والتواصل" }] : []),
+    ...(admin ? [{ href: "/app/tickets", label: "طلبات التطوير", icon: "tickets" as const, badge: pending, group: "تطوير المنصة" }] : []),
+    { href: "/app/tickets/mine", label: "طلباتي", icon: "mine" as const, group: "تطوير المنصة" },
     ...(admin
       ? [
-          { href: "/app/campaigns", label: "الحملات والإشعارات", icon: "campaigns" as const },
-          { href: "/app/settings/plans", label: "العضويات والخطط", icon: "plans" as const },
-          { href: "/app/settings/certificate", label: "قالب الشهادة", icon: "certificate" as const },
-          { href: "/app/audit", label: "سجل الإجراءات", icon: "audit" as const },
+          { href: "/app/settings/plans", label: "العضويات والخطط", icon: "plans" as const, group: "الإعدادات" },
+          { href: "/app/settings/certificate", label: "قالب الشهادة", icon: "certificate" as const, group: "الإعدادات" },
+          { href: "/app/audit", label: "سجل الإجراءات", icon: "audit" as const, group: "الإعدادات" },
         ]
       : []),
   ];
@@ -47,24 +48,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     items.length <= 5 ? items : [...ranked.slice(0, 4), { href: "/app/more", label: "المزيد", icon: "more" as const }];
 
   return (
+    <MadarProvider enabled={Boolean(env.elevenLabsApiKey() && env.elevenLabsAgentId())} userName={staff.fullName} userRole={ROLE_LABELS[staff.role]}>
     <div className="ds-glow min-h-dvh lg:flex">
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col overflow-y-auto border-e border-slate-200 bg-night-900 p-4 lg:flex">
         <Link href="/app" className="mb-6 flex items-center gap-2 px-3 pt-1">
           <Logo sub="جمعية تجربة العميل" />
         </Link>
         <SideNav items={items} />
-        <div className="mt-auto border-t border-slate-200 pt-4">
-          <div className="flex items-center justify-between gap-2 px-3">
-            <div className="min-w-0">
-              <p className="truncate font-medium">{staff.fullName}</p>
-              <p className="text-sm text-slate-500">{ROLE_LABELS[staff.role]}</p>
-            </div>
-            <ThemeToggle />
-          </div>
-          {admin && anyMock() && <div className="mt-2 px-2"><MockBadge /></div>}
-          <form action={signOut}>
-            <button className={`${btn.ghost} mt-2 w-full`}>تسجيل الخروج</button>
-          </form>
+        <div className="mt-auto border-t border-slate-200 pt-3">
+          <ProfileMenu variant="sidebar" name={staff.fullName} role={ROLE_LABELS[staff.role]} extra={admin && anyMock() ? <MockBadge /> : null} />
         </div>
       </aside>
 
@@ -75,10 +67,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </Link>
           <div className="flex items-center gap-2">
             {admin && anyMock() && <MockBadge />}
-            <ThemeToggle />
-            <form action={signOut}>
-              <button className={btn.ghost} aria-label="تسجيل الخروج">خروج</button>
-            </form>
+            <ProfileMenu variant="header" name={staff.fullName} role={ROLE_LABELS[staff.role]} />
           </div>
         </header>
         <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 pb-28 pt-5 lg:px-10 lg:pb-12 lg:pt-8">
@@ -90,8 +79,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           {children}
         </main>
       </div>
-      <VoiceAssistant enabled={Boolean(env.elevenLabsApiKey() && env.elevenLabsAgentId())} userName={staff.fullName} userRole={ROLE_LABELS[staff.role]} />
+      <VoiceAssistant />
       <BottomNav items={bottom} />
     </div>
+    </MadarProvider>
   );
 }

@@ -11,7 +11,7 @@ export default async function MorePage() {
   const staff = await requireStaff("/app/more");
   const admin = staff.role === "admin";
   const links = [
-    { href: "/app", label: "الرئيسية", icon: "home" },
+    { href: "/app", label: "مدار", icon: "madar" },
     ...(canSeeMembers(staff) ? [{ href: "/app/dashboard", label: "لوحة البيانات", icon: "dashboard" }] : []),
     ...(canSeeMembers(staff) ? [{ href: "/app/members", label: "الأعضاء", icon: "members" }] : []),
     ...(canSeeMembers(staff) ? [{ href: "/app/monitoring", label: "مراقبة الأعضاء", icon: "monitoring" }] : []),

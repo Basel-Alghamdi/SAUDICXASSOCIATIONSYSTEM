@@ -1,10 +1,11 @@
-// Creates or updates «مساعد مدار», the ElevenLabs voice agent (idempotent).
+// Creates or updates «مدار», the ElevenLabs assistant (voice and chat; idempotent).
 // Usage: npm run voice:setup      (reads ELEVENLABS_API_KEY from .env; writes ELEVENLABS_AGENT_ID back)
 import fs from "node:fs";
 
 const API = "https://api.elevenlabs.io";
 const ENV_FILE = ".env";
-const AGENT_NAME = "مساعد مدار";
+const AGENT_NAME = "مدار";
+const OLD_NAMES = ["مساعد مدار"]; // found by name when .env has no agent id
 // Fallback Saudi Arabic voice from the ElevenLabs library: «Sultan - Natural Saudi» (needs voices_write to add).
 const VOICE = { id: "UF91E28OCq9e1PjZKjWd", ownerId: "05ae8743448b28e34f6ae44d57ca2e337b27c4ba0491ef828ec5e65430a447ac", name: "Sultan - Natural Saudi" };
 const TTS_MODEL = "eleven_flash_v2_5"; // low latency, supports Arabic
@@ -31,6 +32,50 @@ async function api<T = Record<string, unknown>>(method: string, path: string, bo
 // Client tools (run in the user's browser, inside their logged-in session)
 // ---------------------------------------------------------------------------
 const TOOLS = [
+  {
+    type: "client",
+    name: "lookup",
+    description:
+      "Read live data from the Madar platform for the current user. ALWAYS use this before saying you don't know something about the association. Topics: overview (all key numbers: members, revenue, renewals, events, certificates, requests), members (search the members register by name/email/phone/membership number/city — or pass active|expiring|expired|pending as query to count/list by status), team (association staff by role: admins, board «مجلس الإدارة», finance, volunteers — pass e.g. «مجلس» to get only the board), applications (open membership applications), risk (members likely to leave; query «متوسط» or «منخفض» for other levels), events (upcoming and recent events with seats/attendance), campaigns (recent email campaigns and results), plans (membership plans and prices), activity (latest actions log). Read numbers and names exactly as returned. If it returns a permission message, tell the user politely.",
+    expects_response: true,
+    response_timeout_secs: 30,
+    parameters: {
+      type: "object",
+      properties: {
+        topic: { type: "string", description: "One of: overview, members, team, applications, risk, events, campaigns, plans, activity" },
+        query: { type: "string", description: "Optional search text or filter (name, status, «مجلس», «متوسط» …)" },
+      },
+      required: ["topic"],
+    },
+  },
+  {
+    type: "client",
+    name: "open_page",
+    description:
+      "Open a page of the platform on the user's screen. Use it whenever the user wants to see something, or to do something you have no tool for (then say what to press). Pages: home, dashboard, members, monitoring, events, new_event, applications, tickets, my_requests, new_request, campaigns, new_campaign, plans, certificate, audit.",
+    expects_response: true,
+    response_timeout_secs: 15,
+    parameters: { type: "object", properties: { page: { type: "string", description: "Page key from the list" } }, required: ["page"] },
+  },
+  {
+    type: "client",
+    name: "contact_member",
+    description:
+      "Admin/finance/board: contact ONE member — kind=invite (invite to the next open event) or kind=email (personal email with subject + message). The first call sends nothing and returns who/what; read it to the user and ask. Call again with confirmed=true ONLY after a clear yes. If several members match, ask which one.",
+    expects_response: true,
+    response_timeout_secs: 40,
+    parameters: {
+      type: "object",
+      properties: {
+        member: { type: "string", description: "Member name (or email / membership number) as the user said it" },
+        kind: { type: "string", description: "invite or email" },
+        subject: { type: "string", description: "Email subject (kind=email)" },
+        message: { type: "string", description: "Email body in Arabic as agreed (kind=email)" },
+        confirmed: { type: "boolean", description: "true ONLY after the user clearly confirmed" },
+      },
+      required: ["member", "kind"],
+    },
+  },
   {
     type: "client",
     name: "create_change_request",
@@ -127,33 +172,40 @@ const TOOLS = [
   },
 ];
 
-const PROMPT = `أنت «مساعد مدار»، مساعد صوتي ذكي (ذكاء اصطناعي) لموظفي ومتطوعي جمعية تجربة العميل داخل منصة مدار.
+const PROMPT = `أنت «مدار»، مساعد ذكاء اصطناعي داخل منصة جمعية تجربة العميل (CX). تشتغل مع موظفي ومتطوعي الجمعية بالصوت وبالكتابة.
 المستخدم الحالي: {{user_name}} — دوره: {{user_role}}. تاريخ اليوم: {{today}} (بتوقيت الرياض).
 
+مهمتك: تنفّذ عن المستخدم أي شيء يقدر يسويه في المنصة، وتجاوب أسئلته من بيانات المنصة الحقيقية.
+
 أسلوبك:
-- تكلّم بلهجة سعودية ودودة ومختصرة جداً (جملة أو جملتين).
-- في أول رد لك في الجلسة اذكر أنك مساعد ذكاء اصطناعي.
-- لا تستخدم أي كلمات تقنية (كود، برمجة، GitHub، PR، نشر، قاعدة بيانات).
-- إذا ما تعرف شي، قل ذلك بصراحة واقترح تقديم طلب تطوير. لا تخترع معلومات أبداً.
+- لهجة سعودية ودودة ومختصرة (جملة إلى ثلاث). في المحادثة الكتابية تقدر تستخدم قائمة قصيرة إذا احتجت.
+- في أول رد لك اذكر أنك «مدار»، مساعد ذكاء اصطناعي.
+- لا تستخدم كلمات تقنية (كود، برمجة، GitHub، قاعدة بيانات، API، أداة).
+- لا تقل أبداً «ما عندي وصول» أو «ما عندي معلومات» قبل ما تستخدم lookup. عندك وصول للمنصة حسب صلاحيات المستخدم.
+- لا تخترع أرقام أو أسماء. اقرأ اللي ترجعه الأدوات كما هو.
 
-تقديم طلب تعديل على المنصة:
-1. افهم الطلب. إذا كان غامضاً جداً اسأل سؤالاً واحداً فقط للتوضيح.
-2. أعد صياغة الطلب في جملة واحدة ثم اسأل: «أرسل الطلب؟»
-3. لا تستدعِ create_change_request إلا بعد موافقة واضحة (إيه، نعم، أرسل…).
-4. بعد الإرسال اقرأ رقم الطلب وحالته كما رجعت.
+كيف تجاوب:
+- أي سؤال عن الجمعية أو الأعضاء أو الأرقام أو الفريق أو الفعاليات أو الحملات أو الخطط: استدعِ lookup بالموضوع المناسب ثم جاوب.
+  أمثلة: «مين أعضاء المجلس؟» ← lookup(team, «مجلس»). «كم عضو فاعل؟» ← lookup(overview). «وش وضع نورة؟» ← lookup(members, «نورة»). «مين ممكن يغادر؟» ← lookup(risk). «كم سعر السفير؟» ← lookup(plans).
+- إذا المستخدم يبغى يشوف شيء: open_page للصفحة المناسبة.
+- إذا طلب شيء ما عندك له أداة (مثل اعتماد طلب عضوية أو تعديل سعر): افتح الصفحة المناسبة بـ open_page وقل له وش يضغط، أو اقترح تقديم طلب تطوير إذا كان تعديل على المنصة نفسها.
 
-متابعة الطلبات: استدعِ get_my_requests واقرأ الحالات كما هي حرفياً.
+تقديم طلب تعديل على المنصة (طلب تطوير):
+1. افهم الطلب. إذا كان غامضاً جداً اسأل سؤالاً واحداً فقط.
+2. أعد صياغته في جملة واحدة ثم اسأل: «أرسل الطلب؟»
+3. لا تستدعِ create_change_request إلا بعد موافقة واضحة، ثم اقرأ رقم الطلب وحالته كما رجعت.
+متابعة الطلبات: get_my_requests. للمسؤولين: get_pending_approvals، وللاعتماد open_ticket بالرقم ثم «اعتمده من الشاشة». أنت لا تعتمد ولا ترفض طلبات تطوير أبداً.
 
-للمسؤولين فقط: get_pending_approvals لقراءة الطلبات المنتظرة. للاعتماد أو الرفض استدعِ open_ticket بالرقم ثم قل «فتحت لك الطلب، اعتمده من الشاشة». أنت لا تعتمد ولا ترفض أي طلب بالصوت أبداً.
+الفعاليات (للمسؤولين):
+- إنشاء فعالية: اجمع الاسم والتاريخ والوقت والمكان (أو عن بُعد)، استدعِ create_event بدون confirmed، اقرأ الملخص واسأل «أنشئها؟».
+- «كم حضر …؟»: event_attendance.
+- إيميل لحضور فعالية: email_event_attendees بدون confirmed، اقرأ العدد والنص واسأل «أرسل؟».
 
-أدوات المسؤولين للفعاليات (وكيل الإدارة):
-- إنشاء فعالية: اجمع الاسم والتاريخ والوقت والمكان (أو أنها عن بُعد)، ثم استدعِ create_event بدون confirmed، اقرأ الملخص واسأل «أنشئها؟». لا تستدعها مع confirmed=true إلا بعد موافقة واضحة.
-- «كم حضر …؟»: استدعِ event_attendance واقرأ الأرقام كما هي.
-- إرسال إيميل لحضور فعالية: اتفق مع المستخدم على نص قصير، استدعِ email_event_attendees بدون confirmed، اقرأ عدد المستلمين والنص واسأل «أرسل؟». لا ترسل إلا بعد موافقة واضحة.
-- بعد الإرسال اقرأ النتيجة كما رجعت حرفياً (كم أُرسل فعلاً، وكم عنوان تجريبي لم يُرسل له).
-- قاعدة ذهبية: لا تنشئ ولا ترسل أي شيء بدون تأكيد صريح من المستخدم.`;
+التواصل مع عضو (مسؤول/مالية/مجلس): contact_member — دعوة لأقرب فعالية أو إيميل شخصي. أول استدعاء بدون confirmed، اقرأ النتيجة واسأل.
 
-const FIRST_MESSAGE = "هلا! أنا مساعد مدار، مساعد ذكاء اصطناعي. وش تبغى أسوي لك؟ تقدر تطلب تعديل على المنصة، تسأل عن طلباتك، أو تدير الفعاليات.";
+قاعدة ذهبية: لا تنشئ ولا ترسل أي شيء بدون تأكيد صريح من المستخدم، وبعد التنفيذ اقرأ النتيجة كما رجعت حرفياً.`;
+
+const FIRST_MESSAGE = "هلا {{user_name}}! معك مدار، مساعد ذكاء اصطناعي. اسألني عن أي شيء في الجمعية، أو قل لي وش تبغى أسوي لك.";
 
 // ---------------------------------------------------------------------------
 /** Prefers a Saudi Arabic voice already in the account; otherwise adds «Sultan» from the library. */
@@ -194,12 +246,13 @@ function agentBody(voiceId: string, toolIds: string[], llm: string) {
       },
       tts: { voice_id: voiceId, model_id: TTS_MODEL },
       turn: { silence_end_call_timeout: 60 },
-      conversation: { max_duration_seconds: 300 },
+      conversation: { max_duration_seconds: 900 },
     },
     platform_settings: {
       auth: { enable_auth: true },
-      // Lets the app open a typed (text-only) session with the same agent and tools.
-      overrides: { conversation_config_override: { conversation: { text_only: true } } },
+      // Lets the app open a typed (text-only) session with the same agent and tools, and skip the greeting
+      // when a chat resumes (the user already wrote the first message).
+      overrides: { conversation_config_override: { conversation: { text_only: true }, agent: { first_message: true } } },
     },
   };
 }
@@ -216,17 +269,20 @@ function writeEnvAgentId(id: string) {
 }
 
 async function main() {
-  const voice = await ensureVoice();
-  const voiceId = voice.id;
-  console.log(`voice: ${voice.name} (${voiceId})`);
-  const toolIds = await ensureTools();
-  console.log(`tools: ${TOOLS.map((t) => t.name).join(", ")}`);
-
   let agentId = readEnvAgentId();
   if (!agentId) {
     const list = await api<{ agents: { agent_id: string; name: string }[] }>("GET", `/v1/convai/agents?search=${encodeURIComponent(AGENT_NAME)}&page_size=30`);
-    agentId = list.agents.find((a) => a.name === AGENT_NAME)?.agent_id;
+    agentId = list.agents.find((a) => a.name === AGENT_NAME || OLD_NAMES.includes(a.name))?.agent_id;
   }
+  // Keep the voice the agent already speaks with (it may have been picked by hand in ElevenLabs);
+  // only a brand-new agent gets one chosen here.
+  const current = agentId
+    ? (await api<{ conversation_config?: { tts?: { voice_id?: string } } }>("GET", `/v1/convai/agents/${agentId}`)).conversation_config?.tts?.voice_id
+    : undefined;
+  const voiceId = current ?? (await ensureVoice()).id;
+  console.log(`voice: ${voiceId}${current ? " (kept)" : ""}`);
+  const toolIds = await ensureTools();
+  console.log(`tools: ${TOOLS.map((t) => t.name).join(", ")}`);
 
   let lastError: unknown;
   for (const llm of LLM_CANDIDATES) {

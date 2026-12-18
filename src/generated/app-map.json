@@ -7,7 +7,7 @@
     },
     {
       "route": "/app",
-      "title": "الرئيسية",
+      "title": "مدار",
       "adminOnly": false
     },
     {
@@ -169,6 +169,8 @@
   "apiRoutes": [
     "/api/agent/events",
     "/api/agent/events/[id]/email",
+    "/api/agent/lookup",
+    "/api/agent/outreach",
     "/api/cron/tick",
     "/api/events/qr/[token]",
     "/api/health",
@@ -179,6 +181,7 @@
     "/api/tickets/pending",
     "/api/version",
     "/api/voice/signed-url",
+    "/api/voice/tts",
     "/api/webhooks/github"
   ],
   "tables": {

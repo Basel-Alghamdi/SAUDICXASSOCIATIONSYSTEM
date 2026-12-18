@@ -95,6 +95,7 @@
    `.theme-dark` pins a subtree (the public landing page) to dark. */
 :root, .theme-dark {
   color-scheme: dark;
+  --m-logo: url("/brand/cx-logo-white.png?v=2");
   --m-night-950: #0c0e14;
   --m-night-900: #13161f;
   --m-night-800: #191d28;
@@ -167,6 +168,7 @@
 @media (prefers-color-scheme: light) {
 :root:not([data-theme="dark"]) {
   color-scheme: light;
+  --m-logo: url("/brand/cx-logo.png?v=2");
   --m-night-950: #f5f6f8;
   --m-night-900: #ffffff;
   --m-night-800: #f0f1f4;
@@ -239,6 +241,7 @@
 }
 :root[data-theme="light"] {
   color-scheme: light;
+  --m-logo: url("/brand/cx-logo.png?v=2");
   --m-night-950: #f5f6f8;
   --m-night-900: #ffffff;
   --m-night-800: #f0f1f4;
@@ -310,6 +313,7 @@
 }
 .theme-dark {
   color-scheme: dark;
+  --m-logo: url("/brand/cx-logo-white.png?v=2");
   --m-night-950: #0c0e14;
   --m-night-900: #13161f;
   --m-night-800: #191d28;
@@ -387,6 +391,13 @@ html {
 body {
   background: var(--color-night-950);
   color: var(--color-snow);
+}
+
+/* The association logo (CX), black on light backgrounds and white on dark ones. */
+.cx-logo {
+  display: inline-block;
+  aspect-ratio: 158 / 94;
+  background: var(--m-logo) center / contain no-repeat;
 }
 
 /* Keep technical identifiers (SHAs, URLs, emails) readable inside RTL text */
@@ -547,4 +558,21 @@ textarea::placeholder {
 
 @media print {
   html { color-scheme: light; }
+}
+
+/* Theme switch: the new theme grows as a circle out of the button that was pressed (setTheme in
+   ThemeToggle animates the clip-path), so skip the browser's default cross-fade. */
+html.madar-theme-switching::view-transition-old(root),
+html.madar-theme-switching::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* While the theme switches, hold colour transitions so the revealed page is already in its final
+   colours, and pause looping animations so it doesn't need repainting every frame. */
+html.madar-theme-switching *,
+html.madar-theme-switching *::before,
+html.madar-theme-switching *::after {
+  transition: none !important;
+  animation-play-state: paused !important;
 }

@@ -5,7 +5,8 @@ import { usePathname } from "next/navigation";
 import { cx } from "./ui";
 import { NavIcon, type NavIconName } from "./icons";
 
-export type NavItem = { href: string; label: string; icon: NavIconName; badge?: number; exact?: boolean };
+/** `group` starts a titled section in the side menu (items of a section must be next to each other). */
+export type NavItem = { href: string; label: string; icon: NavIconName; badge?: number; exact?: boolean; group?: string };
 
 function isActive(pathname: string, item: NavItem) {
   if (item.exact) return pathname === item.href;
@@ -23,10 +24,13 @@ function Badge({ n }: { n?: number }) {
 export function SideNav({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="القائمة الرئيسية" className="space-y-1">
-      {items.map((item) => (
+    <nav aria-label="القائمة الرئيسية" className="space-y-0.5">
+      {items.map((item, i) => (
+        <div key={item.href}>
+          {item.group && item.group !== items[i - 1]?.group && (
+            <p className="px-3 pb-1.5 pt-5 text-xs font-medium text-slate-400">{item.group}</p>
+          )}
         <Link
-          key={item.href}
           href={item.href}
           aria-current={isActive(pathname, item) ? "page" : undefined}
           className={cx(
@@ -38,6 +42,7 @@ export function SideNav({ items }: { items: NavItem[] }) {
           <span className="flex-1">{item.label}</span>
           <Badge n={item.badge} />
         </Link>
+        </div>
       ))}
     </nav>
   );

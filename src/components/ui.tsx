@@ -16,20 +16,12 @@ export const btn = {
   ghost: "inline-flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-snow",
 };
 
-/** The Madar wordmark from the design system: «مدار» + MADAR in a pill, with the three orbit dots. */
+/** The association's logo (CX), with an optional line of text beside it. «مدار» is the name of its AI assistant. */
 export function Logo({ sub, className }: { sub?: string; className?: string }) {
   return (
-    <span className={cx("inline-flex items-center gap-2.5", className)}>
-      <span className="text-2xl font-black leading-none text-snow">مدار</span>
-      <span className="flex flex-col leading-none">
-        <span className="font-latin text-[10px] font-black tracking-[.2em] text-violet-300">MADAR</span>
-        {sub && <span className="mt-1 text-xs text-mist">{sub}</span>}
-      </span>
-      <span aria-hidden className="flex gap-1">
-        <span className="size-1.5 rounded-full bg-cyan-300" />
-        <span className="size-1.5 rounded-full bg-violet-300" />
-        <span className="size-1.5 rounded-full bg-mint-300" />
-      </span>
+    <span className={cx("inline-flex items-center gap-3", className)}>
+      <span role="img" aria-label="جمعية تجربة العميل" className="cx-logo h-8 shrink-0" />
+      {sub && <span className="border-s border-slate-300 ps-3 text-start text-xs leading-tight text-mist">{sub}</span>}
     </span>
   );
 }

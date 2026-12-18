@@ -1,4 +1,4 @@
-// Client tools for «مساعد مدار». They run in the browser inside the user's session and only call our
+// Client tools for «مدار» (the assistant). They run in the browser inside the user's session and only call our
 // own API routes (same auth, role checks, limits and audit). Results are short strings for the agent.
 
 export type VoiceToolDeps = {
@@ -6,6 +6,8 @@ export type VoiceToolDeps = {
   navigate: (path: string) => void;
   onCreated?: (number: string) => void;
 };
+
+import { PAGES, isPageKey, isTopic } from "./lookup";
 
 type Json = Record<string, unknown>;
 
@@ -36,7 +38,51 @@ export function createVoiceTools(deps: VoiceToolDeps) {
     return { list: r.body as unknown as EventMatch[] };
   }
 
+  // Member the user was told about before a confirmed outreach (name → membership id).
+  const outreach = new Map<string, string>();
+
   return {
+    lookup: async (p: { topic?: string; query?: string }) => {
+      const topic = String(p?.topic ?? "");
+      if (!isTopic(topic)) return "موضوع غير معروف. المواضيع: overview, members, team, applications, risk, events, campaigns, plans, activity.";
+      const r = await call(deps, `/api/agent/lookup?topic=${topic}&q=${encodeURIComponent(String(p?.query ?? ""))}`);
+      if (!r.ok) return errorText(r.body, "تعذّر جلب المعلومات الآن.");
+      return String((r.body as Json).text ?? "");
+    },
+
+    open_page: async (p: { page?: string }) => {
+      if (!isPageKey(p?.page)) return `صفحة غير معروفة. المتاح: ${Object.keys(PAGES).join(", ")}.`;
+      const [path, name] = PAGES[p.page];
+      deps.navigate(path);
+      return `فتحت صفحة «${name}».`;
+    },
+
+    contact_member: async (p: { member?: string; kind?: string; subject?: string; message?: string; confirmed?: boolean }) => {
+      const member = String(p?.member ?? "").trim();
+      if (!member) return "اسأل المستخدم عن اسم العضو.";
+      const kind = p?.kind === "email" ? "email" : "invite";
+      const known = outreach.get(`${kind}:${member}`);
+      const confirmed = p?.confirmed === true && !!known;
+      const r = await call(deps, "/api/agent/outreach", {
+        method: "POST",
+        body: JSON.stringify({ member, membership_id: known, kind, subject: p?.subject, message: p?.message, confirmed }),
+      });
+      if (!r.ok) return errorText(r.body, "تعذّر التواصل الآن.");
+      const b = r.body as Json;
+      if (Array.isArray(b.choices)) {
+        return `فيه أكثر من عضو بهذا الاسم: ${(b.choices as Json[]).map((c) => `${c.name} (${c.plan})`).join("، ")}. اسأل المستخدم أي واحد، ثم استدعِ الأداة بالاسم الكامل.`;
+      }
+      if (b.preview) {
+        outreach.set(`${kind}:${member}`, String(b.membership_id));
+        const demo = b.demo ? " (عنوان تجريبي، ما بيوصله إيميل فعلي)" : "";
+        return kind === "invite"
+          ? `لم يُرسل شيء بعد. بأرسل لـ ${b.name}${demo} دعوة لـ «${b.event}». اسأل المستخدم «أرسل الدعوة؟» ولا تستدعِ الأداة مع confirmed=true إلا بعد موافقة واضحة.`
+          : `لم يُرسل شيء بعد. بأرسل لـ ${b.name}${demo} إيميل بعنوان «${p?.subject}». اقرأ النص على المستخدم واسأله «أرسل؟» ولا تستدعِ الأداة مع confirmed=true إلا بعد موافقة واضحة.`;
+      }
+      outreach.delete(`${kind}:${member}`);
+      return `تم. ${b.result}`;
+    },
+
     create_event: async (p: Record<string, unknown>) => {
       const title = String(p?.title ?? "").trim();
       const date = String(p?.date ?? "").trim();

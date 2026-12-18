@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "سجل الإجراءات" };
 
 const PAGE_SIZE = 30;
 
-const ACTORS: Record<string, string> = { user: "مستخدم", ai: "الذكاء الاصطناعي", github: "المطوّر الآلي", system: "النظام" };
+const ACTORS: Record<string, string> = { user: "مستخدم", ai: "مدار (ذكاء اصطناعي)", github: "مدار (المطوّر)", system: "النظام" };
 const ENTITIES: Record<string, string> = {
   tickets: "طلبات التطوير",
   membership_plans: "العضويات والخطط",
