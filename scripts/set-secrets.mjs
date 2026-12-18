@@ -12,6 +12,7 @@ const PROMPTS = [
   { key: "BREVO_FROM_EMAIL", label: "Brevo 'from' email (must be a verified sender in Brevo → Senders)", hidden: false },
   { key: "GITHUB_BOT_TOKEN", label: "GitHub token for the bot (contents, issues, pull requests, webhooks: read/write)", hidden: true },
   { key: "ELEVENLABS_API_KEY", label: "ElevenLabs API key (optional)", hidden: true },
+  { key: "TAP_SECRET_KEY", label: "Tap TEST secret key, starts with sk_test_ (optional; without it payments use «دفع تجريبي»)", hidden: true },
 ];
 
 if (!process.stdin.isTTY) {

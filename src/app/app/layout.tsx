@@ -2,6 +2,7 @@ import Link from "next/link";
 import { canSeeMembers, requireStaff, ROLE_LABELS } from "@/lib/auth";
 import { anyMock } from "@/lib/integrations/mode";
 import { countByStatus } from "@/features/tickets/repo";
+import { adminDb } from "@/lib/supabase/admin";
 import { BottomNav, SideNav, type NavItem } from "@/components/AppNav";
 import { MockBadge, btn } from "@/components/ui";
 import { signOut } from "@/app/login/actions";
@@ -10,10 +11,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const staff = await requireStaff("/app");
   const admin = staff.role === "admin";
   const pending = admin ? await countByStatus(["awaiting_approval"]) : 0;
+  const reviewsAccess = ["admin", "board", "finance"].includes(staff.role);
+  const pendingApplications = reviewsAccess
+    ? ((await adminDb().from("applications").select("id", { count: "exact", head: true }).in("status", staff.role === "board" ? ["awaiting_board"] : ["submitted", "under_review", "awaiting_board"])).count ?? 0)
+    : 0;
 
   const items: NavItem[] = [
     { href: "/app", label: "الرئيسية", icon: "🏠", exact: true },
     ...(canSeeMembers(staff) ? [{ href: "/app/members", label: "الأعضاء", icon: "👥" }] : []),
+    ...(reviewsAccess ? [{ href: "/app/applications", label: "طلبات العضوية", icon: "🪪", badge: pendingApplications }] : []),
     ...(admin ? [{ href: "/app/tickets", label: "طلبات التطوير", icon: "✅", badge: pending }] : []),
     { href: "/app/tickets/mine", label: "طلباتي", icon: "📝" },
     ...(admin

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireMembersAccess } from "@/lib/auth";
+import { RemindersButton } from "./RemindersButton";
 import { adminDb } from "@/lib/supabase/admin";
 import { EmptyState, PageHeader, btn, cx, formatDate } from "@/components/ui";
 import { riyadhToday } from "@/features/memberships/activeCount";
@@ -36,13 +37,17 @@ export default async function MembersPage({
 }: {
   searchParams: Promise<{ q?: string; plan?: string; status?: string; page?: string }>;
 }) {
-  await requireMembersAccess("/app/members");
+  const staff = await requireMembersAccess("/app/members");
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page) || 1);
   const status = isRegisterStatus(sp.status) ? sp.status : undefined;
   const db = adminDb();
 
-  const { data: plans } = await db.from("membership_plans").select("code, name_ar").order("sort");
+  const [{ data: plans }, { data: lastRunRow }] = await Promise.all([
+    db.from("membership_plans").select("code, name_ar").order("sort"),
+    db.from("settings").select("value").eq("key", "reminders_last_run").maybeSingle(),
+  ]);
+  const lastRun = (lastRunRow?.value as { date?: string } | null)?.date ?? null;
   const planCodes = new Set((plans ?? []).map((p) => p.code));
   const plan = sp.plan && planCodes.has(sp.plan) ? sp.plan : undefined;
   const or = searchFilter(sp.q ?? "");
@@ -102,6 +107,12 @@ export default async function MembersPage({
         <p className="mb-4 rounded-xl bg-violet-50 p-3 text-sm text-violet-900">
           هذه <strong>بيانات تجريبية</strong> لأغراض العرض فقط، وليست أعضاء حقيقيين.
         </p>
+      )}
+
+      {staff.role === "admin" && (
+        <div className="mb-4">
+          <RemindersButton lastRun={lastRun} />
+        </div>
       )}
 
       <form className="mb-3 grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[1fr_auto_auto]" role="search">

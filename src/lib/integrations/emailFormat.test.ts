@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BREVO_URL, buildBrevoRequest, escapeHtml, fillTemplate, htmlToText, wrapEmailHtml } from "./emailFormat";
+import { BREVO_URL, buildBrevoRequest, escapeHtml, fillTemplate, htmlToText, isDemoAddress, wrapEmailHtml } from "./emailFormat";
 
 describe("Brevo request", () => {
   const req = buildBrevoRequest({
@@ -56,5 +56,13 @@ describe("email templates", () => {
 
   it("produces a plain-text version", () => {
     expect(htmlToText("<p>سطر ١</p><p>A &amp; B<br>سطر ٢</p>")).toBe("سطر ١\nA & B\nسطر ٢");
+  });
+});
+
+describe("demo address guard", () => {
+  it("never sends to fake demo addresses", () => {
+    expect(isDemoAddress("member12@example.com")).toBe(true);
+    expect(isDemoAddress("admin@madar.demo")).toBe(true);
+    expect(isDemoAddress("someone@gmail.com")).toBe(false);
   });
 });

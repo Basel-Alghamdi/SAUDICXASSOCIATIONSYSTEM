@@ -11,6 +11,16 @@
       "adminOnly": false
     },
     {
+      "route": "/app/applications",
+      "title": "طلبات العضوية",
+      "adminOnly": false
+    },
+    {
+      "route": "/app/applications/[id]",
+      "title": "طلب عضوية",
+      "adminOnly": false
+    },
+    {
       "route": "/app/audit",
       "title": "سجل الإجراءات",
       "adminOnly": true
@@ -53,6 +63,26 @@
     {
       "route": "/app/tickets/new",
       "title": "طلب جديد",
+      "adminOnly": false
+    },
+    {
+      "route": "/join",
+      "title": "العضوية",
+      "adminOnly": false
+    },
+    {
+      "route": "/join/apply/[code]",
+      "title": "طلب عضوية",
+      "adminOnly": false
+    },
+    {
+      "route": "/join/pay/[token]",
+      "title": "الدفع",
+      "adminOnly": false
+    },
+    {
+      "route": "/join/status/[token]",
+      "title": "حالة طلب العضوية",
       "adminOnly": false
     },
     {
@@ -132,7 +162,17 @@
       "reviewed_at",
       "created_at",
       "updated_at",
-      "is_demo"
+      "is_demo",
+      "public_token",
+      "kind",
+      "applicant_name",
+      "applicant_email",
+      "applicant_phone",
+      "membership_id",
+      "agreed_amount_sar",
+      "board_approved_by",
+      "board_approved_at",
+      "rejected_reason"
     ],
     "memberships": [
       "id",
@@ -161,7 +201,9 @@
       "paid_at",
       "created_at",
       "updated_at",
-      "is_demo"
+      "is_demo",
+      "currency",
+      "checkout_url"
     ],
     "message_templates": [
       "key",
