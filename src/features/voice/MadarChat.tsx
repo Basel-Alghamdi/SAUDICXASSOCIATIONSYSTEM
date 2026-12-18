@@ -21,7 +21,7 @@ export function MadarChat({ userName, suggestions }: { userName: string; suggest
   if (!m) return null;
   return (
     // `madar-home` makes the app shell fit the screen (globals.css): only the conversation scrolls.
-    <div className="madar-home mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col">
+    <div data-madar-panel data-madar-ignore className="madar-home mx-auto flex min-h-0 w-full max-w-3xl flex-1 flex-col">
       <div className="-mx-2 min-h-0 flex-1 overflow-y-auto px-2">
         {m.lines.length === 0 ? (
           <div className="flex flex-col items-center pt-[12vh] text-center">

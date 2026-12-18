@@ -28,6 +28,11 @@ export const chat: Record<string, string> = {
   "مدار يتكلم…": "Madar is speaking…",
   "أسمعك…": "Listening…",
   "مدار يفكّر…": "Madar is thinking…",
+  "مدار يشتغل على الصفحة…": "Madar is working on the page…",
+
+  // «مدار» on screen (driver/Overlay)
+  "مدار يشتغل على الصفحة": "Madar is working on this page",
+  "إيقاف|stop": "Stop",
 
   // Problems (MadarProvider)
   "تعذّر الاتصال بمدار. حاول مرة ثانية.": "Couldn't connect to Madar. Please try again.",

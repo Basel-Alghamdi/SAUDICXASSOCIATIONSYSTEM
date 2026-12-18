@@ -8,6 +8,7 @@ import { BottomNav, SideNav, type NavItem } from "@/components/AppNav";
 import { Logo, MockBadge } from "@/components/ui";
 import { VoiceAssistant } from "@/features/voice/VoiceAssistant";
 import { MadarProvider } from "@/features/voice/MadarProvider";
+import { DriverOverlay } from "@/features/voice/driver/Overlay";
 import { PageTracker } from "@/components/PageTracker";
 import { env } from "@/lib/env";
 import { AnnouncementBanner } from "@/components/AnnouncementBanner";
@@ -96,6 +97,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </div>
       <PageTracker />
       <VoiceAssistant />
+      <DriverOverlay />
       <BottomNav items={nav(bottom)} />
     </div>
     </MadarProvider>
