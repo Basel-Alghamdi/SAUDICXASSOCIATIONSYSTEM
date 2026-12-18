@@ -21,12 +21,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const items: NavItem[] = [
     { href: "/app", label: "الرئيسية", icon: "🏠", exact: true },
     ...(canSeeMembers(staff) ? [{ href: "/app/members", label: "الأعضاء", icon: "👥" }] : []),
+    { href: "/app/events", label: "الفعاليات", icon: "📅" },
     ...(reviewsAccess ? [{ href: "/app/applications", label: "طلبات العضوية", icon: "🪪", badge: pendingApplications }] : []),
     ...(admin ? [{ href: "/app/tickets", label: "طلبات التطوير", icon: "✅", badge: pending }] : []),
     { href: "/app/tickets/mine", label: "طلباتي", icon: "📝" },
     ...(admin
       ? [
           { href: "/app/settings/plans", label: "العضويات والخطط", icon: "💳" },
+          { href: "/app/settings/certificate", label: "قالب الشهادة", icon: "🎓" },
           { href: "/app/audit", label: "سجل الإجراءات", icon: "📜" },
         ]
       : []),

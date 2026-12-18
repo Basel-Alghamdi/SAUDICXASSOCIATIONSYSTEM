@@ -1,9 +1,9 @@
 import "server-only";
 import { env } from "@/lib/env";
 import { adminDb } from "@/lib/supabase/admin";
-import { buildBrevoRequest, fillTemplate, htmlToText, isDemoAddress, wrapEmailHtml, type EmailRecipient } from "./emailFormat";
+import { buildBrevoRequest, fillTemplate, htmlToText, isDemoAddress, wrapEmailHtml, type EmailAttachment, type EmailRecipient } from "./emailFormat";
 
-export type { EmailRecipient } from "./emailFormat";
+export type { EmailAttachment, EmailRecipient } from "./emailFormat";
 export { escapeHtml, fillTemplate, htmlToText, wrapEmailHtml } from "./emailFormat";
 
 export type SendEmailInput = {
@@ -12,6 +12,7 @@ export type SendEmailInput = {
   html: string; // already wrapped by renderEmail()
   text: string;
   templateKey?: string;
+  attachments?: EmailAttachment[];
 };
 
 export type SendEmailResult = { status: "sent" | "failed" | "mocked"; providerId?: string; error?: string };
@@ -34,6 +35,7 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
         subject: input.subject,
         html: input.html,
         text: input.text,
+        attachments: input.attachments,
       });
       const res = await fetch(url, { ...init, signal: AbortSignal.timeout(15_000) });
       const body = await res.text();
