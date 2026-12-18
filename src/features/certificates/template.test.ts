@@ -1,11 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_TEMPLATE, TemplateSchema, certificateLines, cpdHoursInYear, hoursLabel, normalizeTemplate } from "./template";
+import { DEFAULT_TEMPLATE, TemplateSchema, certificateLines, cpdHoursInYear, hoursLabel, isSavedTemplate, normalizeTemplate } from "./template";
 
 describe("certificate template", () => {
   it("falls back to defaults for missing or blank keys", () => {
     expect(normalizeTemplate(null)).toEqual(DEFAULT_TEMPLATE);
     expect(normalizeTemplate({ title: "  ", signatory_name: "د. سارة" }).signatory_name).toBe("د. سارة");
     expect(normalizeTemplate({ title: "  " }).title).toBe(DEFAULT_TEMPLATE.title);
+  });
+  it("tells whether the edits match the saved template («محفوظ» badge)", () => {
+    expect(isSavedTemplate(DEFAULT_TEMPLATE, DEFAULT_TEMPLATE)).toBe(true);
+    expect(isSavedTemplate({ ...DEFAULT_TEMPLATE, title: ` ${DEFAULT_TEMPLATE.title} ` }, DEFAULT_TEMPLATE)).toBe(true);
+    expect(isSavedTemplate({ ...DEFAULT_TEMPLATE, title: "شهادة مشاركة" }, DEFAULT_TEMPLATE)).toBe(false);
+    expect(isSavedTemplate({ ...DEFAULT_TEMPLATE, design: "night" }, DEFAULT_TEMPLATE)).toBe(false);
   });
   it("validates admin edits", () => {
     expect(TemplateSchema.safeParse({ ...DEFAULT_TEMPLATE, title: "x" }).success).toBe(false);

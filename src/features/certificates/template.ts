@@ -59,6 +59,12 @@ export function normalizeTemplate(raw: unknown): CertificateTemplate {
   };
 }
 
+/** True when the editor's values match the saved template (fields compared trimmed, as saving trims them).
+ * Drives the «محفوظ» / «غير محفوظ» badge on the template page. */
+export function isSavedTemplate(current: CertificateTemplate, saved: CertificateTemplate): boolean {
+  return (Object.keys(saved) as (keyof CertificateTemplate)[]).every((k) => current[k].trim() === saved[k].trim());
+}
+
 export type CertificateData = {
   serial: string;
   verify_code: string;
