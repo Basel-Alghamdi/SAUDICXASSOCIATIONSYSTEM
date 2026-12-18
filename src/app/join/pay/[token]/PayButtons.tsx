@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
-import { mockPayAction, payAction } from "../../actions";
+import { payAction } from "../../actions";
 import { btn } from "@/components/ui";
 
 export function PayButtons({ token, mode }: { token: string; mode: "tap" | "mock" }) {
@@ -21,11 +22,12 @@ export function PayButtons({ token, mode }: { token: string; mode: "tap" | "mock
       ) : (
         <>
           <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
-            <strong>دفع تجريبي:</strong> بوابة الدفع غير مفعّلة في هذه النسخة. هذا الزر يحاكي دفعاً ناجحاً ويمرّ بنفس خطوات التفعيل الحقيقية.
+            <strong>دفع تجريبي:</strong> بوابة الدفع غير مفعّلة في هذه النسخة. ستنتقل لصفحة دفع تجريبية تحاكي بوابة الدفع الحقيقية وتمرّ بنفس خطوات التفعيل، دون خصم أي مبلغ.
           </p>
-          <button disabled={pending} onClick={() => run(mockPayAction)} className={`${btn.primary} w-full text-lg`}>
-            {pending ? "جاري التفعيل…" : "دفع تجريبي"}
-          </button>
+          {/* Same journey as real payments: leave for the checkout page, come back to the status page. */}
+          <Link href={`/checkout/${token}`} className={`${btn.primary} w-full text-lg`}>
+            متابعة للدفع
+          </Link>
         </>
       )}
       {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-rose-800">{error}</p>}
