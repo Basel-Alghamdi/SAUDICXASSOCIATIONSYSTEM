@@ -11,7 +11,11 @@
     "test": "vitest run",
     "db:migrate": "bash scripts/migrate.sh",
     "db:seed": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/seed-demo-users.mjs",
-    "secrets": "node scripts/set-secrets.mjs"
+    "secrets": "node scripts/set-secrets.mjs",
+    "gen:app-map": "node scripts/gen-app-map.mjs",
+    "prebuild": "node scripts/gen-app-map.mjs",
+    "pretest": "node scripts/gen-app-map.mjs",
+    "pretypecheck": "node scripts/gen-app-map.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",

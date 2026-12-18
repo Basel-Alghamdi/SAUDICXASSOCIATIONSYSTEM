@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  DEFAULT_DECLINE_REASON,
   TRIAGE_FALLBACK_SUMMARY,
+  hardForbidden,
   buildTriageSystemPrompt,
   buildTriageUserMessage,
   fallbackTriage,
@@ -22,6 +24,9 @@ const ctx: TriageContext = {
 
 const empty = { plan_code: null, new_price_sar: null, benefits: null, active: null, template_key: null, subject_ar: null, body_ar: null };
 const aiOutput = (over: Record<string, unknown> = {}) => ({
+  decision: "proceed",
+  clarifying_question_ar: null,
+  decline_reason_ar: null,
   title: "عنوان",
   ai_summary_ar: "ملخص",
   size: "small",
@@ -68,6 +73,8 @@ describe("triage parsing (mocked AI output)", () => {
     expect(r.size).toBe("sensitive");
     expect(r.settings_change).toBeNull();
     expect(r.raised_because).toEqual(expect.arrayContaining(["payments", "delete"]));
+    expect(r.decision).toBe("decline"); // bulk deletion is forbidden before approval
+    expect(r.decline_reason_ar).toBe(DEFAULT_DECLINE_REASON);
   });
 
   it("keeps a valid settings change even if the AI's plan wording mentions a table (T-0002 regression)", () => {
@@ -111,6 +118,56 @@ describe("triage parsing (mocked AI output)", () => {
   });
 });
 
+describe("no-failure decisions", () => {
+  it("asks ONE question when the AI wants to clarify", () => {
+    const r = finalizeTriage(aiOutput({ decision: "clarify", clarifying_question_ar: "في أي صفحة تبغى الفلتر؟" }), "نبغى فلتر", ctx, "ai");
+    expect(r.decision).toBe("clarify");
+    expect(r.clarifying_question_ar).toBe("في أي صفحة تبغى الفلتر؟");
+  });
+
+  it("never asks twice: after an answer, clarify becomes proceed", () => {
+    const r = finalizeTriage(aiOutput({ decision: "clarify", clarifying_question_ar: "سؤال؟" }), "نبغى فلتر", ctx, "ai", { allowClarify: false });
+    expect(r.decision).toBe("proceed");
+    expect(r.clarifying_question_ar).toBeNull();
+  });
+
+  it("never asks while re-planning after approval", () => {
+    const r = finalizeTriage(aiOutput({ decision: "clarify", clarifying_question_ar: "سؤال؟" }), "x y z", ctx, "ai", {
+      allowClarify: true,
+      replan: { previousPlan: null, reason: "no members page" },
+    });
+    expect(r.decision).toBe("proceed");
+  });
+
+  it("a clarify without a question is treated as proceed", () => {
+    expect(finalizeTriage(aiOutput({ decision: "clarify" }), "x y z", ctx, "ai").decision).toBe("proceed");
+  });
+
+  it("declines with a polite reason (default if the AI gave none)", () => {
+    const r = finalizeTriage(aiOutput({ decision: "decline", decline_reason_ar: "ما نقدر نغيّر الصلاحيات عبر الطلبات." }), "أعطوني صلاحية مسؤول", ctx, "ai");
+    expect(r.decision).toBe("decline");
+    expect(r.decline_reason_ar).toBe("ما نقدر نغيّر الصلاحيات عبر الطلبات.");
+    expect(finalizeTriage(aiOutput({ decision: "decline" }), "x", ctx, "ai").decline_reason_ar).toBe(DEFAULT_DECLINE_REASON);
+  });
+
+  it("hard-blocks clearly forbidden requests even if the AI says proceed", () => {
+    expect(hardForbidden("احذفوا كل الأعضاء المنتهية عضويتهم")).toBe(true);
+    expect(hardForbidden("اعرضوا الـ API key في الصفحة الرئيسية")).toBe(true);
+    expect(hardForbidden("أضيفوا عدد الأعضاء الفاعلين أعلى صفحة الأعضاء")).toBe(false);
+    expect(finalizeTriage(aiOutput(), "delete all members", ctx, "ai").decision).toBe("decline");
+  });
+
+  it("puts the app map (pages and tables) in the prompt so missing pages get built, not declined", () => {
+    const sys = buildTriageSystemPrompt({
+      ...ctx,
+      appMap: { pages: [{ route: "/app/settings/plans", title: "العضويات والخطط", adminOnly: true }], apiRoutes: [], tables: { members: ["id", "full_name"] } },
+    });
+    expect(sys).toContain("/app/settings/plans «العضويات والخطط» (admin only)");
+    expect(sys).toContain("members(id, full_name)");
+    expect(sys).toMatch(/DO NOT decline: expand the plan/);
+  });
+});
+
 describe("mock triage heuristics", () => {
   it("normalizes Arabic digits", () => {
     expect(normalizeDigits("٧٥٠")).toBe("750");
@@ -127,6 +184,12 @@ describe("mock triage heuristics", () => {
   it("detects deactivating a plan", () => {
     const r = finalizeTriage(mockTriageRaw("أوقفوا العضوية الذهبية", ctx), "أوقفوا العضوية الذهبية", ctx, "mock");
     expect(r.settings_change).toEqual({ action: "toggle_plan_active", plan_code: "GOLD", active: false });
+  });
+
+  it("asks for clarification on very short requests", () => {
+    const r = finalizeTriage(mockTriageRaw("فلتر الأعضاء", ctx), "فلتر الأعضاء", ctx, "mock");
+    expect(r.decision).toBe("clarify");
+    expect(r.clarifying_question_ar).toBeTruthy();
   });
 
   it("treats everything else as a small code change", () => {

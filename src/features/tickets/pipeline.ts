@@ -3,8 +3,11 @@ import { adminDb } from "@/lib/supabase/admin";
 import { env } from "@/lib/env";
 import { createSnapshot } from "@/lib/snapshot";
 import {
+  closeIssue,
+  closePullRequest,
   commentOnIssue,
   containsCommit,
+  lastClaudeComment,
   createIssue,
   extractUserSummary,
   findOpenPullRequest,
@@ -18,9 +21,11 @@ import {
 import { buildIssue } from "./issueBody";
 import { ACTIVE_CODE_STATUSES, canTransition, formatTicketNumber, type TicketStatus } from "./state";
 import { addEvent, countByStatus, getTicket, listTicketsByStatus, patchTicket, transition, type Ticket } from "./repo";
-import { sendDoneEmail, sendTechAlert } from "./emails";
+import { sendDoneEmail, sendNeedsApprovalEmail, sendTechAlert } from "./emails";
+import { runTriage } from "./service";
 
-export const MAX_FIX_ATTEMPTS = 2;
+export const MAX_FIX_ATTEMPTS = 5;
+export const MAX_REPLANS = 2;
 const DEPLOY_TIMEOUT_MS = 15 * 60 * 1000;
 const BUILD_TIMEOUT_MS = 60 * 60 * 1000;
 const MOCK_STEP_MS = 6_000;
@@ -55,27 +60,30 @@ async function signedScreenshotUrls(paths: string[]): Promise<string[]> {
   return (data ?? []).map((d) => d.signedUrl).filter(Boolean) as string[];
 }
 
+async function openIssue(ticket: Ticket): Promise<{ number: number; url: string }> {
+  const issue = buildIssue({
+    ticketId: ticket.id,
+    number: ticket.number,
+    title: ticket.title,
+    description: ticket.clarification_answer
+      ? `${ticket.description}\n\nسؤال التوضيح: ${ticket.clarification_question_ar ?? ""}\nالجواب: ${ticket.clarification_answer}`
+      : ticket.description,
+    size: ticket.size === "sensitive" ? "sensitive" : "small",
+    plan: ticket.ai_plan,
+    aiSummaryAr: ticket.ai_summary_ar,
+    screenshotUrls: await signedScreenshotUrls(ticket.attachments ?? []),
+  });
+  return createIssue(issue);
+}
+
 export async function startBuild(ticket: Ticket): Promise<void> {
   if (ticket.status !== "approved" && ticket.status !== "queued") return;
-  const size = ticket.size === "sensitive" ? "sensitive" : "small";
-
   if (!isGithubLive()) {
     await transition(ticket, "building", { actorType: "system", messageAr: "بدأ التنفيذ (وضع تجريبي)", data: { mocked: true } });
     return;
   }
-
   try {
-    const issue = buildIssue({
-      ticketId: ticket.id,
-      number: ticket.number,
-      title: ticket.title,
-      description: ticket.description,
-      size,
-      plan: ticket.ai_plan,
-      aiSummaryAr: ticket.ai_summary_ar,
-      screenshotUrls: await signedScreenshotUrls(ticket.attachments ?? []),
-    });
-    const created = await createIssue(issue);
+    const created = await openIssue(ticket);
     await transition(ticket, "building", {
       actorType: "github",
       messageAr: "تم إرسال الطلب للمطوّر الآلي",
@@ -85,6 +93,89 @@ export async function startBuild(ticket: Ticket): Promise<void> {
   } catch (e) {
     await failTicket(ticket, "Could not create the GitHub issue", errMsg(e));
   }
+}
+
+/** Closes the ticket's open PR and issue on GitHub (best effort). */
+export async function closeGithubArtifacts(ticket: Ticket, note: string): Promise<void> {
+  if (!isGithubLive()) return;
+  try {
+    if (ticket.pr_number) await closePullRequest(ticket.pr_number, note);
+    if (ticket.github_issue_number) await closeIssue(ticket.github_issue_number, note);
+  } catch (e) {
+    console.error("[pipeline] could not close GitHub artifacts:", errMsg(e));
+  }
+}
+
+/**
+ * After approval the AI developer must deliver. When it declines or gets stuck, re-triage with its
+ * reason (expanding the plan, e.g. to build a missing prerequisite) and run again. A new approval is
+ * needed only if the change became sensitive. The requester keeps seeing «جاري التنفيذ».
+ */
+export async function replanTicket(ticket: Ticket, reason: string): Promise<void> {
+  if (!["building", "pr_open", "failed"].includes(ticket.status)) return;
+  if (ticket.replan_count >= MAX_REPLANS) {
+    return failTicket(ticket, `Re-planning limit reached (${MAX_REPLANS})`, reason);
+  }
+  const rp = await transition(ticket, "replanning", {
+    actorType: "system",
+    messageAr: "المطوّر الآلي احتاج خطة أوسع — نعيد التخطيط تلقائياً",
+    patch: { replan_count: ticket.replan_count + 1, last_error: reason.slice(0, 2000) },
+    data: { reason: reason.slice(0, 2000) },
+  });
+  if (!rp) return;
+  await closeGithubArtifacts(ticket, `Superseded by a new plan (Madar re-planning).\n\nReason: ${reason.slice(0, 500)}`);
+
+  const t = await runTriage(rp, { allowClarify: false, replan: { previousPlan: rp.ai_plan, reason } });
+  if (t.decision === "decline" || t.source === "fallback") {
+    return failTicket(rp, `Re-planning could not produce a plan (${t.decision}/${t.source})`, `${t.decline_reason_ar ?? ""}\n${reason}`);
+  }
+  const size = t.size === "settings" ? "small" : t.size;
+  const reset = {
+    ai_plan: { ...t.plan, raised_because: t.raised_because, source: t.source },
+    ai_summary_ar: t.ai_summary_ar,
+    size,
+    settings_change: null,
+    fix_attempts: 0,
+    github_issue_number: null,
+    github_issue_url: null,
+    pr_number: null,
+    pr_url: null,
+    pr_node_id: null,
+    pr_head_sha: null,
+    checks_status: null,
+    checks_sha: null,
+  };
+
+  if (size === "sensitive" && rp.size !== "sensitive") {
+    const back = await transition(rp, "awaiting_approval", {
+      actorType: "ai",
+      messageAr: "الخطة الجديدة أصبحت تغييراً حساساً — تحتاج اعتماداً جديداً",
+      patch: { ...reset, approved_by: null, approved_at: null },
+    });
+    if (back) await sendNeedsApprovalEmail(back);
+    return;
+  }
+
+  const building = await transition(rp, "building", {
+    actorType: "ai",
+    messageAr: "خطة جديدة — أُعيد الإرسال للمطوّر الآلي",
+    patch: reset,
+  });
+  if (!building || !isGithubLive()) return;
+  try {
+    const created = await openIssue(building);
+    await patchTicket(building.id, { github_issue_number: created.number, github_issue_url: created.url });
+    await addEvent(building.id, "issue_opened", "github", null, { issue: created.number });
+  } catch (e) {
+    await failTicket(building, "Could not create the GitHub issue after re-planning", errMsg(e));
+  }
+}
+
+/** The AI developer's run for an issue ended without a PR: re-plan with its explanation. */
+export async function onAiDeveloperFinishedWithoutPr(ticket: Ticket, runUrl: string, conclusion: string): Promise<void> {
+  if (ticket.status !== "building" || !ticket.github_issue_number) return;
+  const explanation = (await lastClaudeComment(ticket.github_issue_number).catch(() => null)) ?? "";
+  await replanTicket(ticket, `AI developer run ${conclusion} without opening a PR (${runUrl}). Its explanation:\n${explanation.slice(0, 1500)}`);
 }
 
 /** Starts queued tickets while there are free build slots. */
@@ -130,7 +221,7 @@ export async function onCiResult(ticket: Ticket, sha: string, status: "pending" 
         summary,
       });
     } else {
-      await failTicket({ ...ticket, checks_status: status }, "CI keeps failing after automatic fix attempts", summary);
+      await replanTicket({ ...ticket, checks_status: status }, `CI kept failing after ${MAX_FIX_ATTEMPTS} automatic fix attempts: ${summary}`);
     }
     return;
   }
@@ -353,7 +444,7 @@ async function stepTicket(t: Ticket, triage: (id: string) => Promise<void>, proc
           const pr = await getPullRequest(prNumber);
           await onPullRequest(t, pr);
         } else if (age(t.updated_at) > BUILD_TIMEOUT_MS) {
-          await failTicket(t, "No PR was opened within 60 minutes");
+          await replanTicket(t, "Stalled: no PR was opened within 60 minutes.");
         }
       }
       break;
@@ -364,7 +455,7 @@ async function stepTicket(t: Ticket, triage: (id: string) => Promise<void>, proc
         // Refresh the PR in case a webhook was missed (new commits, closed without merge).
         const pr = await getPullRequest(t.pr_number);
         if (pr.state === "closed" && !pr.merged) {
-          await failTicket(t, "PR was closed without merging", pr.url);
+          await replanTicket(t, `The PR was closed without merging: ${pr.url}`);
           break;
         }
         if (pr.headSha !== t.pr_head_sha) {

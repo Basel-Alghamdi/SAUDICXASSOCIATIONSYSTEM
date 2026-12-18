@@ -8,9 +8,9 @@ import { TicketCard, type TicketCardData } from "@/features/tickets/TicketCard";
 
 export const metadata: Metadata = { title: "طلبات التطوير" };
 
-const TABS: { key: UserLabelKey | "problem"; label: string; labels: UserLabelKey[] }[] = [
-  { key: "pending", label: "بانتظار الاعتماد", labels: ["pending"] },
-  { key: "in_progress", label: "جاري التنفيذ", labels: ["in_progress", "problem"] },
+const TABS: { key: UserLabelKey; label: string; labels: UserLabelKey[] }[] = [
+  { key: "pending", label: "بانتظار الاعتماد", labels: ["pending", "clarify"] },
+  { key: "in_progress", label: "جاري التنفيذ", labels: ["in_progress"] },
   { key: "done", label: "منجزة", labels: ["done"] },
   { key: "rejected", label: "مرفوضة", labels: ["rejected"] },
 ];
@@ -33,7 +33,7 @@ export default async function AdminTicketsPage({ searchParams }: { searchParams:
 
   const { data } = await db
     .from("tickets")
-    .select("id, number, title, status, created_at, rejected_reason, requester_id")
+    .select("id, number, title, status, created_at, rejected_reason, closed_reason, requester_id")
     .in("status", tab.labels.flatMap(statusesForLabel))
     .order("created_at", { ascending: tab.key === "pending" })
     .limit(100);

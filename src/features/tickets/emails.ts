@@ -7,9 +7,10 @@ import { SIZE_LABELS } from "./labels";
 import { formatTicketNumber } from "./state";
 import type { Ticket } from "./repo";
 
-// Exactly two emails ever go to association users:
-//   #1 ticket_needs_approval → every active admin
-//   #2 ticket_done           → the requester (+ the approving admin)
+// Emails to association users:
+//   #1 ticket_needs_approval      → every active admin
+//   #2 ticket_done                → the requester (+ the approving admin)
+//   (only if needed) ticket_needs_clarification → the requester, ONE question before approval
 // Technical failures go ONLY to TECH_ALERT_EMAIL.
 
 async function staffById(userId: string | null) {
@@ -42,6 +43,22 @@ export async function sendNeedsApprovalEmail(ticket: Ticket) {
       sendEmail({ to: { email: a.email, name: a.full_name }, ...email, templateKey: "ticket_needs_approval" }),
     ),
   );
+}
+
+/** Asks the requester our one question (in-app too). Not an approval email: it goes to the requester only. */
+export async function sendClarificationEmail(ticket: Ticket) {
+  const requester = await staffById(ticket.requester_id);
+  if (!requester || !ticket.clarification_question_ar) return;
+  const email = await renderEmail(
+    "ticket_needs_clarification",
+    {
+      ticket_number: formatTicketNumber(ticket.number),
+      requester_name: requester.full_name,
+      question: ticket.clarification_question_ar,
+    },
+    { label: "أجب على السؤال", url: `${env.appBaseUrl()}/app/tickets/${ticket.id}` },
+  );
+  await sendEmail({ to: { email: requester.email, name: requester.full_name }, ...email, templateKey: "ticket_needs_clarification" });
 }
 
 export async function sendDoneEmail(ticket: Ticket) {

@@ -27,6 +27,8 @@ describe("deterministic size floor", () => {
     "أضيفوا عدد الأعضاء الفاعلين أعلى صفحة الأعضاء",
     "نبغى نضيف فلتر حسب نوع العضوية في صفحة الأعضاء",
     "Add a ticket counter card on the home page",
+    "أضيفوا عمود رقم الجوال في جدول الأعضاء المعروض",
+    "Show a list of members from the members table",
   ])("leaves ordinary requests alone: %s", (text) => {
     expect(sensitiveAreas(text)).toEqual([]);
     expect(applySizeFloor("small", text)).toEqual({ size: "small", raisedBecause: [] });

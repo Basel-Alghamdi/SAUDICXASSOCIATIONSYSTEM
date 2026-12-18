@@ -36,6 +36,13 @@ export type Ticket = {
   revert_pr_number: number | null;
   revert_merge_sha: string | null;
   last_error: string | null;
+  clarification_question_ar: string | null;
+  clarification_answer: string | null;
+  declined_by_ai: boolean;
+  replan_count: number;
+  closed_reason: string | null;
+  closed_by: string | null;
+  channel: "web" | "voice";
   created_at: string;
   updated_at: string;
 };

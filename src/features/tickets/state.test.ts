@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TICKET_STATUSES, assertTransition, canTransition, formatTicketNumber, statusAfterApproval } from "./state";
+import { CLOSABLE_STATUSES, TICKET_STATUSES, assertTransition, canTransition, formatTicketNumber, statusAfterApproval } from "./state";
 
 describe("ticket state machine", () => {
   it("follows the happy code path", () => {
@@ -26,6 +26,29 @@ describe("ticket state machine", () => {
     expect(canTransition("rejected", "approved")).toBe(false);
     expect(canTransition("rolled_back", "done")).toBe(false);
     expect(() => assertTransition("done", "building")).toThrow(/Invalid ticket transition/);
+  });
+
+  it("asks one question or declines only before approval", () => {
+    expect(canTransition("submitted", "needs_clarification")).toBe(true);
+    expect(canTransition("needs_clarification", "submitted")).toBe(true);
+    expect(canTransition("submitted", "rejected")).toBe(true);
+    expect(canTransition("building", "needs_clarification")).toBe(false);
+    expect(canTransition("building", "rejected")).toBe(false);
+  });
+
+  it("re-plans after approval instead of failing", () => {
+    expect(canTransition("building", "replanning")).toBe(true);
+    expect(canTransition("pr_open", "replanning")).toBe(true);
+    expect(canTransition("failed", "replanning")).toBe(true);
+    expect(canTransition("replanning", "building")).toBe(true);
+    expect(canTransition("replanning", "awaiting_approval")).toBe(true); // became sensitive
+  });
+
+  it("lets admins close stuck or unwanted tickets, never in-flight merges", () => {
+    expect(CLOSABLE_STATUSES).toEqual(expect.arrayContaining(["failed", "needs_clarification", "awaiting_approval", "queued", "rolled_back"]));
+    expect(CLOSABLE_STATUSES).not.toContain("merging");
+    expect(CLOSABLE_STATUSES).not.toContain("deploying");
+    expect(CLOSABLE_STATUSES).not.toContain("done");
   });
 
   it("every status has a transition table entry", () => {

@@ -7,7 +7,9 @@ import { formatTicketNumber } from "@/features/tickets/state";
 import { getTicket, transition } from "@/features/tickets/repo";
 import {
   TicketError,
+  answerClarification,
   approveTicket,
+  closeTicket,
   proceedAfterApproval,
   rejectTicket,
   submitTicket,
@@ -80,7 +82,7 @@ export async function retryAction(ticketId: string): Promise<ActionResult> {
   const staff = await getCurrentStaff();
   if (staff?.role !== "admin" && staff?.role !== "tech_reviewer") return { ok: false, error: "غير مسموح." };
   const ticket = await getTicket(ticketId);
-  if (!ticket || ticket.status !== "failed" || ticket.size === "settings") {
+  if (!ticket || !["failed", "rolled_back"].includes(ticket.status) || ticket.size === "settings") {
     return { ok: false, error: "لا يمكن إعادة المحاولة لهذا الطلب." };
   }
   await transition(ticket, "queued", {
@@ -94,4 +96,31 @@ export async function retryAction(ticketId: string): Promise<ActionResult> {
   });
   revalidatePath(`/app/tickets/${ticketId}`);
   return { ok: true };
+}
+
+export async function answerClarificationAction(ticketId: string, answer: string): Promise<ActionResult> {
+  const staff = await getCurrentStaff();
+  if (!staff) return { ok: false, error: "انتهت الجلسة، سجّل الدخول مرة أخرى." };
+  try {
+    await answerClarification(staff, ticketId, answer);
+    after(() => triageTicket(ticketId)); // re-triage with the answer; it will not ask again
+    revalidatePath(`/app/tickets/${ticketId}`);
+    revalidatePath("/app/tickets/mine");
+    return { ok: true, message: "شكراً! وصلنا جوابك." };
+  } catch (e) {
+    return { ok: false, error: friendly(e) };
+  }
+}
+
+export async function closeTicketAction(ticketId: string, reason: string): Promise<ActionResult> {
+  const staff = await getCurrentStaff();
+  if (!staff) return { ok: false, error: "انتهت الجلسة، سجّل الدخول مرة أخرى." };
+  try {
+    await closeTicket(staff, ticketId, reason);
+    revalidatePath(`/app/tickets/${ticketId}`);
+    revalidatePath("/app/tickets");
+    return { ok: true, message: "تم إغلاق الطلب." };
+  } catch (e) {
+    return { ok: false, error: friendly(e) };
+  }
 }
