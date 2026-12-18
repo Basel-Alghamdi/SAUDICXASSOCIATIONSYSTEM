@@ -6,7 +6,7 @@
 // WARNING: local and production share the same Supabase project, so --yes changes production data.
 //
 // What it does:
-//   1. Plans back to their original values (سفير = 700, …).
+//   1. Plans back to the association's official values (سفير = 700, …).
 //   2. Demo members, organizations, memberships, payments and applications reseeded (is_demo only).
 //   3. Keeps T-0004 (no-code) and T-0005 (code, merged PR #7) as proof of completed tickets.
 //      Deletes every other ticket (test runs) with its timeline and attachments.
@@ -19,13 +19,16 @@ import { seedDemoEvents } from "./lib/demo-events.mjs";
 import { seedDemoRenewals } from "./lib/demo-renewals.mjs";
 
 const KEEP_TICKETS = [4, 5];
+// Prices and benefits from the association's official profile («نبذة عن جمعية تجربة العميل 2026»). Note: the
+// website's membership page shows سفير at 750 and another page at 1,000; the profile's 700 is kept until the
+// association confirms one price.
 const PLANS = [
-  { code: "AFFILIATE", name_ar: "منتسب", price_sar: 250, active: true, benefits: ["حضور فعاليات الجمعية بأسعار مخفّضة", "النشرة الدورية", "شهادة عضوية"] },
-  { code: "AMBASSADOR", name_ar: "سفير", price_sar: 700, active: true, benefits: ["جميع مزايا المنتسب", "المشاركة في لجان الجمعية", "أولوية في البرامج التدريبية"] },
-  { code: "SUPPORTER", name_ar: "داعم", price_sar: 100000, active: true, benefits: ["جميع مزايا السفير", "عضوية شرفية", "ظهور في تقارير الجمعية"] },
-  { code: "STARTUP", name_ar: "ناشئة", price_sar: 5000, active: true, benefits: ["عضوية لثلاثة موظفين", "ظهور الشعار في موقع الجمعية"] },
-  { code: "GOLD", name_ar: "ذهبية", price_sar: 20000, active: true, benefits: ["عضوية لعشرة موظفين", "رعاية فعالية سنوية", "ظهور الشعار في الفعاليات"] },
-  { code: "DIAMOND", name_ar: "ماسية", price_sar: null, active: true, benefits: ["باقة مخصّصة حسب الاتفاق", "شراكة استراتيجية"] },
+  { code: "AFFILIATE", name_ar: "منتسب", price_sar: 250, active: true, benefits: ["الحصول على بطاقة عضوية المنتسب", "المشاركة في أنشطة الجمعية وفعالياتها", "امتيازات الأعضاء من الخصومات وغيرها مع شركاء الجمعية"] },
+  { code: "AMBASSADOR", name_ar: "سفير", price_sar: 700, active: true, benefits: ["الحصول على بطاقة عضوية السفير", "المشاركة في أنشطة الجمعية وفعالياتها", "امتيازات الأعضاء من الخصومات وغيرها مع شركاء الجمعية", "الترحيب عبر منصات التواصل الاجتماعي والبريد الإلكتروني والموقع الخاص بالأعضاء"] },
+  { code: "SUPPORTER", name_ar: "داعم", price_sar: 100000, active: true, benefits: ["الحصول على بطاقة عضوية الداعم", "المشاركة في أنشطة الجمعية وفعالياتها", "امتيازات الأعضاء من الخصومات وغيرها مع شركاء الجمعية", "الترحيب عبر منصات التواصل الاجتماعي والبريد الإلكتروني والموقع الخاص بالأعضاء", "حق الحضور والتصويت في الجمعية العمومية"] },
+  { code: "STARTUP", name_ar: "ناشئة", price_sar: 5000, active: true, benefits: ["بطاقة العضوية", "الترحيب عبر منصات التواصل الاجتماعي والبريد الإلكتروني والموقع الخاص بالأعضاء", "التعريف بمنتجات المنشأة من خلال الجمعية", "إدراج المنشأة ضمن دليل منشآت الجمعية", "تقديم درع خاص للمنشأة"] },
+  { code: "GOLD", name_ar: "ذهبية", price_sar: 20000, active: true, benefits: ["بطاقة العضوية", "الترحيب عبر منصات التواصل الاجتماعي والبريد الإلكتروني والموقع الخاص بالأعضاء", "التعريف بمنتجات المنشأة من خلال الجمعية", "إدراج المنشأة ضمن دليل منشآت الجمعية", "تقديم درع العضوية الذهبية للمنشأة", "أولوية الرعاية الذهبية لفعاليات الجمعية"] },
+  { code: "DIAMOND", name_ar: "ماسية", price_sar: null, active: true, benefits: ["بطاقة العضوية", "الترحيب عبر منصات التواصل الاجتماعي والبريد الإلكتروني والموقع الخاص بالأعضاء", "التعريف بمنتجات المنشأة من خلال الجمعية", "إدراج المنشأة ضمن دليل منشآت الجمعية", "تقديم درع العضوية الماسية للمنشأة", "أولوية الرعاية الذهبية لفعاليات الجمعية", "توقيع اتفاقية شراكة استراتيجية وتقديم الخدمات بالشراكة مع الجمعية", "تخصيص 5 عضويات لسفير تجربة العميل", "3 مقاعد في لجنة التحكيم لجائزة تجربة العميل السعودية", "خدمات رفع نضج تجربة العميل: قياس النضج، دراسة الوضع الراهن، مقارنة معيارية، خطة تطوير، دليل استرشادي، تهيئة لمعايير الجائزة، وورش تدريبية"] },
 ];
 
 const apply = process.argv.includes("--yes");

@@ -2,14 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPlan } from "@/features/membership/service";
-import { CX_EXPERIENCE, ORG_SIZES, SECTORS } from "@/features/membership/journey";
+import { CX_EXPERIENCE, GENDERS, LINKEDIN_REQUIRED, ORG_SIZES, SECTORS } from "@/features/membership/journey";
 import { ApplyForm } from "./ApplyForm";
 
 export const metadata: Metadata = { title: "طلب عضوية" };
 export const dynamic = "force-dynamic";
 
 const INDIVIDUAL = [
-  { name: "full_name", label: "الاسم الكامل" },
+  { name: "full_name", label: "الاسم الكامل", placeholder: "الاسم الأول واسم العائلة" },
+  { name: "name_en", label: "الاسم بالإنجليزية", dir: "ltr" as const, optional: true },
+  { name: "national_id", label: "رقم الهوية أو الإقامة", dir: "ltr" as const, inputMode: "numeric" as const, placeholder: "1XXXXXXXXX" },
+  { name: "birth_date", label: "تاريخ الميلاد", type: "date", dir: "ltr" as const },
+  { name: "gender", label: "الجنس", options: GENDERS, optional: true },
   { name: "email", label: "البريد الإلكتروني", type: "email", dir: "ltr" as const, inputMode: "email" as const },
   { name: "phone", label: "رقم الجوال", type: "tel", dir: "ltr" as const, inputMode: "tel" as const, placeholder: "05XXXXXXXX" },
   { name: "city", label: "المدينة" },
@@ -23,7 +27,7 @@ const INDIVIDUAL = [
 
 const ORGANIZATION = [
   { name: "org_name", label: "اسم المنشأة" },
-  { name: "cr_number", label: "رقم السجل التجاري", dir: "ltr" as const, inputMode: "numeric" as const, placeholder: "10 أرقام" },
+  { name: "cr_number", label: "الرقم الموحد للمنشأة", dir: "ltr" as const, inputMode: "numeric" as const, placeholder: "7XXXXXXXXX" },
   { name: "sector", label: "القطاع", options: SECTORS },
   { name: "city", label: "المدينة" },
   { name: "employees", label: "عدد الموظفين", options: ORG_SIZES },
@@ -47,7 +51,17 @@ export default async function ApplyPage({ params }: { params: Promise<{ code: st
         {plan.requires_board_approval ? " · تتطلب موافقة مجلس الإدارة" : ""}
       </p>
       <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <ApplyForm planCode={plan.code} fields={plan.kind === "organization" ? ORGANIZATION : INDIVIDUAL} />
+        <ApplyForm
+          planCode={plan.code}
+          newsletter={plan.kind !== "organization"}
+          fields={
+            plan.kind === "organization"
+              ? ORGANIZATION
+              : LINKEDIN_REQUIRED.has(plan.code)
+                ? INDIVIDUAL.map((f) => (f.name === "linkedin" ? { ...f, optional: false, placeholder: "linkedin.com/in/…" } : f))
+                : INDIVIDUAL
+          }
+        />
       </div>
     </div>
   );

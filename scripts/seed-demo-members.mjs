@@ -1,4 +1,5 @@
-// Seeds ~197 FAKE demo memberships (118 منتسب, 69 سفير, 6 ناشئة, 3 ذهبية, 1 ماسية), then 15 demo events
+// Seeds FAKE demo memberships matching the association's real counts: 187 individuals in force (118 منتسب, 69 سفير),
+// plus 6 ناشئة, 3 ذهبية, 1 ماسية and 24 lapsed former members, then 15 demo events
 // (12 past with attendance and certificates, 3 upcoming with open registration).
 // Usage: npm run db:seed-demo     (replaces any previous demo rows; real data is never touched)
 import { seedDemoMembers } from "./lib/demo-members.mjs";
