@@ -51,3 +51,13 @@ flowchart TD
 4. After deploy, `/api/health` is checked 3 times; if it fails, the PR is reverted automatically.
 5. Admins have a manual rollback under «خيارات متقدمة».
 6. The deterministic size floor (`sizeFloor.ts`) can only raise the AI's risk rating. The requester's text is always treated as data.
+
+## No-failure rule (tickets)
+- **Before approval**, triage gets a build-time map of the app's pages and tables (`src/generated/app-map.json`) and returns one of three decisions. *proceed*: missing prerequisites are added to the plan. *clarify*: ONE question, in-app and by email; asked at most once. *decline*: forbidden requests only, with a polite Arabic reason.
+- **After approval**, CI gets 5 auto-fix attempts. A decline, a stall (60 min), a closed PR or exhausted CI each trigger automatic re-planning, up to 2 times. Re-approval is needed only if the change became sensitive. Users never see a failure label.
+
+## Membership journey
+`/join` (public) → `applications` (submitted) → admin review → `awaiting_board` if the plan requires it → `awaiting_payment` with a pending payment row → Tap (test) or «دفع تجريبي» → `activate()`, which is idempotent. A new membership creates the member or organization plus a membership with a `CX-` number from a sequence; a renewal extends the period. A welcome email follows, and the member shows in `membership_register` (view, `security_invoker`). Reminders run daily from the worker.
+
+## Voice assistant
+The browser gets a per-session signed URL from `/api/voice/signed-url`; the key stays on the server. It then talks to the private ElevenLabs agent. The agent's 4 client tools run in the browser and call our own routes (`/api/tickets`, `/api/tickets/mine`, `/api/tickets/pending`, `/api/tickets/by-number/:n`), so auth, roles, limits and audit are unchanged. Approvals are never done by voice.

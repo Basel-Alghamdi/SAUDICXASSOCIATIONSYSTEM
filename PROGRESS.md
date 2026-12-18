@@ -1,7 +1,41 @@
 # Madar build progress
-Last update: 2026-12-18 02:30 (Riyadh)
 
-## Current phase: LIVE in production — all phases verified end-to-end
+## «ملخص الصباح» — morning summary (2026-12-18, 04:00 Riyadh)
+
+**Production:** https://madar-production-a3df1849.up.railway.app (health ✓; every item below was merged only after green CI, then the no-code ticket regression passed on production)
+
+**Logins** (passwords are in `PROGRESS.local.md` on this laptop, never committed, because the repo is public):
+- admin: `admin@madar.demo`
+- staff: `staff@madar.demo`
+- `qa1…qa6@madar.demo`: rehearsal-only staff accounts. Use these for practice so `staff@` keeps its 5-per-day quota for the live demo.
+
+**Works on production (tested tonight):**
+1. «طلبات التطوير», with the **no-failure** rule: one clarifying question before approval, polite decline before approval for forbidden requests only, automatic re-planning after approval. Users never see a failure label.
+2. No-code ticket «غيّروا سعر عضوية السفير إلى ٧٥٠ ريال» end to end: about 20 s, with real emails.
+3. Code ticket end to end, run last night (T-0005): 3 min 44 s from approval to done.
+4. «الأعضاء»: 197 demo members, labelled «بيانات تجريبية», with search, filters, a member page and «شغّل التذكيرات الآن».
+5. Membership journey on `/join`: apply → admin approval → «دفع تجريبي» → activation (CX-number) → welcome email → in the register. It ran on production in 36 s with real emails. Renewal and board approval also tested.
+6. «مساعد مدار» voice assistant: connects on production with a Saudi voice and creates tickets with `channel=voice`.
+7. «إغلاق الطلب»: T-0002 and T-0003 are closed.
+
+**Test on your phone, step by step:**
+1. Open the production URL in Safari → Share → «Add to Home Screen» → open «مدار».
+2. Log in as **staff** → tap the 🎤 button (bottom corner) → allow the mic → say «أبغى أضيف عمود رقم الجوال في قائمة الأعضاء» → when it asks «أرسل الطلب؟» say «إيه» → you should see the toast «تم إرسال طلبك T-00xx». Then ask «وش صار على طلباتي؟».
+3. Log out → log in as **admin** → «طلبات التطوير» → open that ticket → read «وش بيتغيّر» → «اعتماد». The approval email arrives in your Gmail (`+madar-admin`).
+4. As admin: 🎤 → «وش الطلبات اللي تنتظر اعتمادي؟» → «افتح الطلب الأول» → the page opens. (It never approves by voice.)
+5. «الأعضاء» → filter «تنتهي قريباً» → open a member → back → «شغّل التذكيرات الآن».
+6. In a private tab, open `/join` → «سفير» → fill the form with your own email → «إرسال الطلب». Then as admin: «طلبات العضوية» → open it → «موافقة». Back in the applicant tab: «إكمال الدفع» → «دفع تجريبي» → you get a CX number and a welcome email.
+7. Before the demo, reset the demo data from this laptop: `npm run demo:reset` (dry run), then `npm run demo:reset -- --yes`. ⚠️ This changes production data, by design. It keeps T-0004 and T-0005.
+
+**Keys / browser clicks I need from you:**
+- Optional, Tap test payments: get a `sk_test_…` key in the Tap dashboard → `npm run secrets` (paste it at the TAP prompt) → tell me, and I'll set it on Railway. Without it, the clearly labelled «دفع تجريبي» is used.
+- Nothing else is required. (The ElevenLabs key can't add library voices, `voices_write`; the Saudi voice «Fahad» already in your account is used instead.)
+
+---
+
+Last update: 2026-12-18 04:00 (Riyadh)
+
+## Current phase: LIVE — overnight queue (Part A + items 5–8) done; fixes only after 12:00
 
 ## Done
 - [x] Next.js 16.5 + TS strict + Tailwind v4 + ESLint scaffold, `src/` layout; scripts `dev build start lint typecheck test db:migrate db:seed`
@@ -36,6 +70,19 @@ Last update: 2026-12-18 02:30 (Riyadh)
 - [x] Fix: the user summary no longer includes Claude Code's attribution line (T-0005 email #2 had it; the stored summary was corrected, with an audit row)
 
 ## Decisions I made
+- **Overnight (2026-12-18):**
+  - No-failure rule: triage decides proceed / clarify (once) / decline (forbidden only). A build-time app map (pages + tables) lets triage build missing prerequisites instead of declining. After approval: 5 CI fixes, then up to 2 automatic re-plans; re-approval only if the change became sensitive.
+  - The "database" size-floor now matches schema changes only (new table/column, migration), not any mention of a table.
+  - CLAUDE.md now says to build missing prerequisites instead of declining (you approved this). Its PR (#9) merged as CLEAN; `--admin` was **not** needed.
+  - Closed tickets don't count toward the 5-per-day limit.
+  - Demo members are deterministic, `is_demo`, @example.com; emails to @example.com / @madar.demo are always mocked.
+  - Members data is visible to admin, finance and board only (personal data).
+  - Real membership numbers start at CX-2001 (demo uses CX-1001…1197), issued from a DB sequence.
+  - Payments: Tap is used only with an `sk_test_` key; otherwise «دفع تجريبي» runs the same activation code. Admin/finance can also confirm a bank transfer manually.
+  - Reminders: daily after 09:00 Riyadh, ≤30 days before expiry, at most every 14 days.
+  - Voice: the ElevenLabs Tools API (`tool_ids`) instead of deprecated inline tools; Saudi voice «Fahad - Saudi Professional & Warm» (already in the account; the key can't add library voices); `eleven_flash_v2_5`; `claude-haiku-4-5`; auth required (signed URL per session).
+  - QA accounts qa1–qa6 exist so production regressions don't consume the demo staff user's daily quota.
+  - `demo:reset` is a dry run by default and needs `--yes`: local and production share one database.
 - Supabase project `madar` (ref `uloyknrhliyolynbyxso`) in **eu-central-1 Frankfurt**. Supabase has no Middle East region, and Frankfurt sits about 10 ms from Railway's Amsterdam region, where the app runs. Mumbai is nearer to Riyadh but would add about 120 ms to every query.
 - Railway project `madar` (personal workspace), service `madar`, region **europe-west4 (Amsterdam)**, health check `/api/health` via `railway.json`. Railway says `railway.json` works until **2027-01-01**; before then run `railway config migrate --variables=unmanaged --apply` (it adds a `railway/iac` TS file that must be excluded from `tsconfig`/ESLint).
 - The DB connection goes through the Supabase pooler (`aws-0-eu-central-1`, session mode), because the direct DB host is IPv6-only.
@@ -95,6 +142,17 @@ Last update: 2026-12-18 02:30 (Riyadh)
 Demo logins: `admin@madar.demo` and `staff@madar.demo`. Their strong generated passwords are in `PROGRESS.local.md` (gitignored, because the repo is public).
 
 ## Phase reports
+### Overnight queue (2026-12-18 03:06 → 04:00 Riyadh)
+| Item | PR | Production regression |
+|---|---|---|
+| A. No-failure tickets + «إغلاق الطلب» (T-0002, T-0003 closed) | #9 | ✓ T-0006 28 s |
+| 5. Members register + demo data | #10 | ✓ T-0007 20 s |
+| 6. Membership journey | #11 | ✓ T-0008 25 s; journey on prod ✓ 36 s (CX-2002) |
+| 7. Voice assistant | #12 | ✓ T-0010 21 s; voice connects on prod ✓ |
+| 8. Demo reset script + docs | #13 | see below |
+
+Note: the first regression after #9 failed because the demo staff user had hit its 5-per-day limit (working as designed), not because of #9. I verified this, created the QA accounts, and the re-run passed.
+
 ### Phase 1 — Foundation ✅ (code + local verification)
 Scaffold, both migrations (applied to local Postgres; RLS + audit immutability checked), auth, RTL shell, plans editor, audit log, email adapter, CI and guardrail files. `lint`, `typecheck` and `build` pass. Production server smoke test: `/api/version` 200, `/api/health` 503 (no DB, as expected), manifest + icons 200, `/app/*` → login redirect.
 

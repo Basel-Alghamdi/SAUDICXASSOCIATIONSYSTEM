@@ -54,13 +54,30 @@ Not needed on Railway: `SUPABASE_DB_URL` (migrations run from a laptop) and `RAI
 - **Data:** before every merge a JSON snapshot of the key tables is stored in the Supabase Storage bucket `backups` as `<timestamp>-T-xxxx.json`.
 - **Last resort:** Railway → Deployments → redeploy a previous deployment.
 
+### Demo reset (before a demo)
+```
+npm run demo:reset            # dry run: shows what would change
+npm run demo:reset -- --yes   # applies. Local and production share one database!
+```
+Plans go back to their original values (سفير = 700), demo members and applications are reseeded, T-0004 and T-0005 are kept as proof, other tickets and `+madar-` test applicants are deleted. Staff accounts, audit_log and email_log are never touched.
+
+### Membership payments (Tap)
+Without `TAP_SECRET_KEY`, payments show a clearly labelled «دفع تجريبي» that runs the same activation path. To use Tap in **test** mode, add a `sk_test_…` key (`npm run secrets`) and set the same variable on Railway. Live keys are ignored by design.
+
+### Renewal reminders
+These run daily after 09:00 Riyadh time, from the production worker, for active memberships ending within 30 days, at most once every 14 days per member. Admins can run them now from «الأعضاء» → «شغّل التذكيرات الآن». Emails to `@example.com` (demo members) are logged as mocked and never sent.
+
+### Voice assistant
+`npm run voice:setup` creates or updates the private ElevenLabs agent «مساعد مدار» and writes `ELEVENLABS_AGENT_ID` to `.env`. Set the same variable on Railway. Re-running updates the agent; it never duplicates it.
+
 ### Retrying a failed ticket
 Ticket page → «خيارات متقدمة» → «إعادة المحاولة». This sends the ticket back to the build queue with a new GitHub issue.
 
 ### Limits
 - 5 tickets per user per day.
 - At most `MAX_ACTIVE_CODE_TICKETS` (default 3) code tickets build at once; the rest wait in a queue that drains automatically.
-- 2 automatic CI fix attempts per PR, then a tech alert.
+- 5 automatic CI fix attempts per PR. After that, or if the AI developer declines or stalls, the ticket is automatically re-planned (max 2). Only then is the tech team alerted. The requester always sees «جاري التنفيذ».
+- Closed tickets don't count toward the daily limit.
 
 ### Costs (monthly, rough)
 | Item | Driver |
