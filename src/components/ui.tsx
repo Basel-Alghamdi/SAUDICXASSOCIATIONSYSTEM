@@ -16,12 +16,12 @@ export const btn = {
   sm: "btn--sm",
 };
 
-/** The association's logo (CX), with an optional line of text beside it. «مدار» is the name of its AI assistant. */
-export function Logo({ sub, className }: { sub?: string; className?: string }) {
+/** The association's official logo (its Arabic and English name with the symbol), indigo on light and white on dark.
+ * It already spells the name, so nothing is typed beside it. «مدار» is the name of its AI assistant. */
+export function Logo({ className }: { className?: string }) {
   return (
-    <span className={cx("inline-flex items-center gap-3", className)}>
+    <span className={cx("inline-flex items-center", className)}>
       <span role="img" aria-label="جمعية تجربة العميل" className="cx-logo h-8 shrink-0" />
-      {sub && <span className="border-s border-line-strong ps-3 text-start text-[13px] leading-tight text-fg-2">{sub}</span>}
     </span>
   );
 }

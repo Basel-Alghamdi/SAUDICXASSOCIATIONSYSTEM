@@ -74,7 +74,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div lang={locale} dir={dirOf(locale)} className={`ds2 ${plex.variable} ${plexMono.variable} min-h-dvh lg:flex`}>
       <aside className="sticky top-0 hidden h-dvh w-[260px] shrink-0 flex-col overflow-y-auto border-e border-line bg-surface px-3 pb-4 pt-5 lg:flex">
         <Link href="/app" className="mb-5 flex items-center gap-2 px-2.5">
-          <Logo sub={t("جمعية تجربة العميل")} />
+          <Logo />
         </Link>
         <SideNav items={nav(items)} />
         <div className="mt-auto border-t border-line pt-3">

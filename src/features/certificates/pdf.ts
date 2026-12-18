@@ -29,8 +29,8 @@ function loadFonts() {
   return fonts;
 }
 
-// The association's logo, high-res for print: black + purple dot, and a white twin for dark designs (transparent).
-const LOGO_FILES = { dark: "public/brand/cx-logo-hd.png", white: "public/brand/cx-logo-hd-white.png" };
+// The association's official logo, high-res for print (transparent): indigo for light designs, white for dark ones.
+const LOGO_FILES = { dark: "public/brand/cxa-logo-indigo.png", white: "public/brand/cxa-logo-white.png" };
 const logoPngs: { dark?: Buffer; white?: Buffer } = {};
 const loadLogo = (k: "dark" | "white") => (logoPngs[k] ??= readFileSync(path.join(process.cwd(), LOGO_FILES[k])));
 

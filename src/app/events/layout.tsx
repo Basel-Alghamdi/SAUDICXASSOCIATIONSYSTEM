@@ -6,7 +6,7 @@ export default function PublicEventsLayout({ children }: { children: React.React
     <div className="ds-glow min-h-dvh">
       <header className="border-b border-night-700 bg-night-950/85 backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
-          <Link href="/" aria-label="مدار"><Logo sub="جمعية تجربة العميل" /></Link>
+          <Link href="/" aria-label="مدار"><Logo /></Link>
           <nav className="flex items-center gap-4 text-sm text-mist">
             <Link href="/events" className="hover:text-snow">الفعاليات</Link>
             <Link href="/join" className="hover:text-snow">العضوية</Link>

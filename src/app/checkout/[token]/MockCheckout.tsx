@@ -57,7 +57,7 @@ export function MockCheckout({ token, amount, item, phoneTail }: { token: string
         <header className="bg-black p-4">
           <div className="flex items-center gap-3">
             <span className="grid size-11 shrink-0 place-items-center rounded-full bg-night-800 ring-1 ring-night-700">
-              <span role="img" aria-label="جمعية تجربة العميل" className="h-4 w-7 bg-[url(/brand/cx-logo-hd-white.png)] bg-contain bg-center bg-no-repeat" />
+              <span role="img" aria-label="جمعية تجربة العميل" className="h-6 w-5 bg-[url(/brand/cxa-symbol-white.svg)] bg-contain bg-center bg-no-repeat" />
             </span>
             <div className="min-w-0 flex-1 leading-tight">
               <p className="text-[11px] text-mist">الدفع لـ</p>

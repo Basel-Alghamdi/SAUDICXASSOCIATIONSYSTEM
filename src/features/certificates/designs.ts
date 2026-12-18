@@ -6,8 +6,9 @@ import { certificateLines, isDesign, type CertificateData, type CertificateDesig
 export { DESIGNS, DESIGN_NAMES, isDesign, type CertificateDesign } from "./template";
 
 export const PAGE = { W: 842, H: 595 } as const;
-/** Width / height of the CX logo files (cx-logo-hd.png and its white twin). */
-export const LOGO_ASPECT = 632 / 376;
+/** Width / height of the association's official logo files (cxa-logo-indigo.png and cxa-logo-white.png, 3000 × 646).
+ * The logo already spells the association's name, so no design types the name beside it. */
+export const LOGO_ASPECT = 3000 / 646;
 
 export type Font = "regular" | "bold" | "latin";
 export type Align = "left" | "center" | "right";
@@ -78,8 +79,7 @@ function classic(c: Ctx): Layout {
       { k: "rect", x: 0, y: 0, w: W, h: 6, fill: C.cyan },
       { k: "rect", x: 24, y: 24, w: W - 48, h: H - 62, stroke: C.violet, sw: 1.2 },
       { k: "logo", x: W - 44 - logoW(46), y: H - 105, h: 46 },
-      { k: "text", text: t.logo_text, x: W - 136, y: H - 80, size: 30, font: "bold", color: C.ink, align: "right", maxWidth: 220 },
-      { k: "text", text: t.association, x: W - 136, y: H - 102, size: 12, font: "regular", color: C.slate, align: "right", maxWidth: 260 },
+      { k: "text", text: t.logo_text, x: W - 60 - logoW(46), y: H - 92, size: 30, font: "bold", color: C.ink, align: "right", maxWidth: 220 },
       { k: "text", text: "MADAR", x: 60, y: H - 78, size: 10, font: "latin", color: C.indigo },
       { k: "text", text: l.title, x: W / 2, y: H - 175, size: 46, font: "bold", color: C.indigoDeep, align: "center", maxWidth: W - 160 },
       { k: "text", text: l.intro, x: W / 2, y: H - 222, size: 17, font: "regular", color: C.slate, align: "center", maxWidth: W - 160 },
@@ -118,8 +118,7 @@ function night(c: Ctx): Layout {
       ...dots,
       { k: "rect", x: 24, y: 24, w: W - 48, h: H - 48, stroke: C.violet, sw: 1, o: 0.35 },
       { k: "logo", x: W - 60 - logoW(40), y: H - 96, h: 40, white: true },
-      { k: "text", text: t.logo_text, x: W - 76 - logoW(40), y: H - 70, size: 24, font: "bold", color: C.snow, align: "right", maxWidth: 200 },
-      { k: "text", text: t.association, x: W - 76 - logoW(40), y: H - 89, size: 11, font: "regular", color: C.mist, align: "right", maxWidth: 240 },
+      { k: "text", text: t.logo_text, x: W - 76 - logoW(40), y: H - 84, size: 24, font: "bold", color: C.snow, align: "right", maxWidth: 200 },
       { k: "text", text: "MADAR", x: 60, y: H - 76, size: 10, font: "latin", color: C.violet },
       { k: "circle", x: 117, y: H - 72, r: 2.5, fill: C.cyan },
       { k: "circle", x: 126, y: H - 72, r: 2.5, fill: C.violet },
@@ -155,8 +154,7 @@ function orbit(c: Ctx): Layout {
       { k: "circle", ...tr, r: 120, stroke: C.violet, sw: 1, o: 0.35 },
       { k: "circle", ...tr, r: 170, stroke: C.cyan, sw: 1, o: 0.25 },
       { k: "logo", x: W - 56 - logoW(44), y: H - 100, h: 44 },
-      { k: "text", text: t.logo_text, x: W - 70 - logoW(44), y: H - 72, size: 26, font: "bold", color: C.ink, align: "right", maxWidth: 220 },
-      { k: "text", text: t.association, x: W - 70 - logoW(44), y: H - 92, size: 11, font: "regular", color: C.slate, align: "right", maxWidth: 260 },
+      { k: "text", text: t.logo_text, x: W - 70 - logoW(44), y: H - 86, size: 26, font: "bold", color: C.ink, align: "right", maxWidth: 220 },
       { k: "circle", x: 64, y: H - 66, r: 4, fill: C.cyan },
       { k: "circle", x: 76, y: H - 66, r: 4, fill: C.violet },
       { k: "circle", x: 88, y: H - 66, r: 4, fill: C.mint },
@@ -190,10 +188,9 @@ function formal(c: Ctx): Layout {
       corner(18, H - 28),
       corner(W - 28, H - 28),
       { k: "logo", x: cx - logoW(40) / 2, y: H - 100, h: 40 },
-      { k: "text", text: t.association, x: cx, y: H - 120, size: 13, font: "regular", color: C.slate, align: "center", maxWidth: 360 },
-      { k: "rect", x: cx - 46, y: H - 134, w: 36, h: 1, fill: C.gold },
-      { k: "circle", x: cx, y: H - 133.5, r: 3, fill: C.gold },
-      { k: "rect", x: cx + 10, y: H - 134, w: 36, h: 1, fill: C.gold },
+      { k: "rect", x: cx - 46, y: H - 120, w: 36, h: 1, fill: C.gold },
+      { k: "circle", x: cx, y: H - 119.5, r: 3, fill: C.gold },
+      { k: "rect", x: cx + 10, y: H - 120, w: 36, h: 1, fill: C.gold },
       { k: "text", text: t.logo_text, x: W - 52, y: H - 62, size: 12, font: "bold", color: C.goldDeep, align: "right", maxWidth: 160 },
       { k: "text", text: "MADAR", x: 52, y: H - 62, size: 9, font: "latin", color: C.goldDeep },
       { k: "text", text: l.title, x: cx, y: H - 190, size: 44, font: "bold", color: "#1d1747", align: "center", maxWidth: W - 180 },
@@ -226,9 +223,8 @@ function modern(c: Ctx): Layout {
       { k: "circle", x: W - 30, y: H - 20, r: 120, fill: C.white, o: 0.07 },
       { k: "circle", x: W - 190, y: 40, r: 90, stroke: C.white, sw: 1, o: 0.18 },
       { k: "circle", x: W - 190, y: 40, r: 130, stroke: C.white, sw: 1, o: 0.1 },
-      { k: "logo", x: bx - logoW(42), y: H - 96, h: 42, white: true },
+      { k: "logo", x: bx - logoW(36), y: H - 90, h: 36, white: true },
       { k: "text", text: t.logo_text, x: bx, y: H - 140, size: 28, font: "bold", color: C.white, align: "right", maxWidth: 190 },
-      { k: "text", text: t.association, x: bx, y: H - 162, size: 11, font: "regular", color: "#dcd6ff", align: "right", maxWidth: 190 },
       { k: "text", text: l.title, x: bx, y: H - 262, size: 34, font: "bold", color: C.white, align: "right", maxWidth: 190 },
       { k: "rect", x: bx - 60, y: H - 280, w: 60, h: 3, fill: C.mint },
       { k: "text", text: "MADAR", x: bx, y: 40, size: 10, font: "latin", color: "#c9c1ff", align: "right" },

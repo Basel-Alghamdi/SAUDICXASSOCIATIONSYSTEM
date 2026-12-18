@@ -13,9 +13,9 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: "#04050d",
     theme_color: "#04050d",
     icons: [
-      { src: "/brand/icon-192.png", sizes: "192x192", type: "image/png" },
-      { src: "/brand/icon-512.png", sizes: "512x512", type: "image/png" },
-      { src: "/brand/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/brand/cxa-icon-192.png", sizes: "192x192", type: "image/png" },
+      { src: "/brand/cxa-icon-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/brand/cxa-icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }

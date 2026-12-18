@@ -2,8 +2,8 @@ import type { CSSProperties } from "react";
 import { LOGO_ASPECT, PAGE, certificateLayout, type El } from "./designs";
 import type { CertificateData, CertificateTemplate } from "./template";
 
-// The same CX logo files the PDF prints (black + purple dot, and its white twin for dark designs).
-const LOGO = { dark: "/brand/cx-logo-hd.png", white: "/brand/cx-logo-hd-white.png" };
+// The same official logo files the PDF prints (indigo, and white for dark designs).
+const LOGO = { dark: "/brand/cxa-logo-indigo.png", white: "/brand/cxa-logo-white.png" };
 const { W } = PAGE;
 /** PDF points → container-width units, so the preview scales with its box. */
 const u = (pt: number) => `${(pt / W) * 100}cqw`;
