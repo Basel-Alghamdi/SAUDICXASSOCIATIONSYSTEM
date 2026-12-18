@@ -1,11 +1,12 @@
 import {
-  Award, CalendarDays, ChartColumn, CreditCard, Globe, History, House, IdCard, Inbox, ListTodo, Megaphone, Menu, Plus, Radar, Ticket, Users,
+  Award, CalendarDays, ChartColumn, CreditCard, Globe, History, House, IdCard, Inbox, ListTodo, Megaphone, Menu, Plus, Radar, Sparkles, Ticket, Users,
   type LucideIcon,
 } from "lucide-react";
 
 /** Line icons for navigation (lucide, ISC). Keys are what nav items carry instead of emojis. */
 export const NAV_ICONS = {
   home: House,
+  madar: Sparkles,
   dashboard: ChartColumn,
   members: Users,
   monitoring: Radar,

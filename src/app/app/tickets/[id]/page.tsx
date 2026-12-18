@@ -198,7 +198,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
       {(ticket.status === "rejected" || ticket.status === "closed") && (
         <Card>
           <p className="font-semibold">
-            {ticket.status === "closed" ? "أُغلق الطلب" : ticket.declined_by_ai ? "اعتذر المساعد الآلي قبل الاعتماد" : "لم يُعتمد"}
+            {ticket.status === "closed" ? "أُغلق الطلب" : ticket.declined_by_ai ? "اعتذر مدار قبل الاعتماد" : "لم يُعتمد"}
           </p>
           <p className="mt-1 text-slate-700">{ticket.closed_reason ?? ticket.rejected_reason}</p>
         </Card>

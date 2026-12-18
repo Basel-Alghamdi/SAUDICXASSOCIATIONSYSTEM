@@ -22,11 +22,11 @@ const coco = localFont({
 });
 
 export const metadata: Metadata = {
-  title: { default: "مدار", template: "%s · مدار" },
-  description: "منصة مدار — جمعية تجربة العميل",
-  applicationName: "مدار",
-  appleWebApp: { capable: true, title: "مدار", statusBarStyle: "black-translucent" },
-  icons: { icon: "/icons/192", apple: "/icons/180" },
+  title: { default: "جمعية تجربة العميل", template: "%s · جمعية تجربة العميل" },
+  description: "منصة جمعية تجربة العميل، ومساعدها الذكي مدار",
+  applicationName: "جمعية تجربة العميل",
+  appleWebApp: { capable: true, title: "تجربة العميل", statusBarStyle: "black-translucent" },
+  icons: { icon: [{ url: "/brand/icon-32.png", sizes: "32x32" }, { url: "/brand/icon-192.png", sizes: "192x192" }], apple: "/brand/icon-180.png" },
 };
 
 export const viewport: Viewport = {

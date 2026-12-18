@@ -2,9 +2,9 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "مدار — جمعية تجربة العميل",
-    short_name: "مدار",
-    description: "منصة مدار لإدارة الجمعية وطلبات التطوير",
+    name: "جمعية تجربة العميل",
+    short_name: "تجربة العميل",
+    description: "منصة جمعية تجربة العميل، ومساعدها الذكي مدار",
     start_url: "/app",
     scope: "/",
     display: "standalone",
@@ -13,9 +13,9 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: "#04050d",
     theme_color: "#04050d",
     icons: [
-      { src: "/icons/192", sizes: "192x192", type: "image/png" },
-      { src: "/icons/512", sizes: "512x512", type: "image/png" },
-      { src: "/icons/512", sizes: "512x512", type: "image/png", purpose: "maskable" },
+      { src: "/brand/icon-192.png", sizes: "192x192", type: "image/png" },
+      { src: "/brand/icon-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/brand/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
   };
 }
