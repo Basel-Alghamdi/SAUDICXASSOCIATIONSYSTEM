@@ -62,20 +62,20 @@ export default async function HomePage() {
 
       <Link
         href="/app/tickets/new"
-        className="flex items-center justify-between gap-4 rounded-2xl bg-gradient-to-l from-brand-600 to-brand-800 p-5 text-white shadow-md transition active:scale-[.99]"
+        className="flex items-center justify-between gap-4 rounded-2xl bg-gradient-to-l from-brand-600 to-brand-800 p-5 text-snow shadow-md transition active:scale-[.99]"
       >
         <div>
           <p className="text-xl font-bold">طلب جديد</p>
-          <p className="mt-1 text-brand-100">اكتب أي تعديل تبغاه على المنصة بكلامك، ويتنفّذ بعد الاعتماد.</p>
+          <p className="mt-1 text-snow/80">اكتب أي تعديل تبغاه على المنصة بكلامك، ويتنفّذ بعد الاعتماد.</p>
         </div>
-        <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white/20 text-2xl">+</span>
+        <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full bg-snow/20 text-2xl">+</span>
       </Link>
 
       {admin && (
         <Card>
           <dl className="flex items-center justify-between gap-4">
             <dt className="text-lg font-bold">الأعضاء الفاعلون</dt>
-            <dd className="text-3xl font-bold text-brand-700">{activeMemberships ?? "—"}</dd>
+            <dd className="text-3xl font-bold text-cyan-300">{activeMemberships ?? "—"}</dd>
           </dl>
           <p className="mt-1 text-sm text-slate-500">
             {activeMemberships === null ? "تعذّر تحميل العدد حالياً." : "عدد العضويات النشطة حالياً."}

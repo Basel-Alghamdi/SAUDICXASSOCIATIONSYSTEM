@@ -35,7 +35,7 @@ export function AdvancedActions({ ticketId, canRollback, canRetry }: { ticketId:
       {msg && <p className="w-full text-slate-700">{msg}</p>}
 
       {confirming && (
-        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-4 sm:items-center">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-4 sm:items-center">
           <div className="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
             <h3 className="text-lg font-bold">متأكد من التراجع؟</h3>
             <p className="mt-2 text-slate-600">سترجع المنصة لما كانت عليه قبل هذا الطلب. قد يستغرق ذلك بضع دقائق.</p>

@@ -16,3 +16,11 @@
 
 ## Rules
 Follow `CLAUDE.md`: Arabic RTL copy, logical CSS properties (`ms-`/`me-`/`ps-`/`pe-`/`start`/`end`), large touch targets, no secrets in code, additive-only migrations, and tests for every change.
+
+## Design system («Night», from the Madar landing page design)
+- Tokens live in `src/app/globals.css` (`@theme`): `night-950/900/700`, `snow`, `mist`, `indigo-500`, `violet-300`, `cyan-300`, `mint-300`, `cream-200`, `coral-400`, `ink`. Use them as Tailwind colours (`bg-night-900`, `text-cyan-300` …).
+- The generic scales (`white`, `slate`, `brand`, `amber`, `emerald`, `rose`, `sky`, `violet`) are remapped onto the DS, so `bg-white` is a night card and `text-slate-600` is mist. New code should prefer the DS names.
+- Type: ABC Favorit Arabic (Arabic) / Coco Gothic Pro (`font-latin`, numbers and Latin), weights 400 and 900, loaded from `src/app/fonts/`.
+- Shared components in `src/components/ui.tsx`: `Card`, `PageHeader`, `btn.*` (pill buttons), `LabelBadge`, `EmptyState`, `Logo`, `Eyebrow`, `Stat` (KPI tile), `formatDate`.
+- Colour meaning: cyan = signal/active, mint = healthy/success, cream = ownership/highlight, coral = risk (always with a word, never colour alone).
+- The public landing page is `src/app/page.tsx`; its images are in `public/landing/`.

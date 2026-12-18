@@ -27,7 +27,7 @@ export function VoiceAssistant(props: Props) {
   if (!props.enabled) {
     // Mock mode: no key/agent → open the typed form instead (no dead end).
     return (
-      <Link href="/app/tickets/new" className={`${fab} flex-col bg-slate-700 text-white`} aria-label="مساعد مدار (وضع تجريبي) — طلب جديد">
+      <Link href="/app/tickets/new" className={`${fab} flex-col bg-night-700 text-snow ring-1 ring-violet-300`} aria-label="مساعد مدار (وضع تجريبي) — طلب جديد">
         <MicIcon />
         <span className="absolute -top-2 rounded-full bg-amber-300 px-1.5 text-[10px] font-bold text-amber-950">وضع تجريبي</span>
       </Link>
@@ -126,22 +126,22 @@ function VoiceInner({ userName, userRole }: Props) {
   return (
     <>
       {!open && (
-        <button onClick={start} className={`${fab} bg-brand-700 text-white active:scale-95`} aria-label="مساعد مدار الصوتي">
+        <button onClick={start} className={`${fab} bg-brand-700 text-snow active:scale-95`} aria-label="مساعد مدار الصوتي">
           <MicIcon />
         </button>
       )}
 
       {toast && (
-        <div role="status" className="fixed inset-x-4 top-4 z-50 mx-auto max-w-sm rounded-2xl bg-emerald-700 p-4 text-center font-semibold text-white shadow-lg">
+        <div role="status" className="fixed inset-x-4 top-4 z-50 mx-auto max-w-sm rounded-2xl bg-mint-300 p-4 text-center font-semibold text-ink shadow-lg">
           {toast}
         </div>
       )}
 
       {open && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 lg:items-center" role="dialog" aria-modal="true" aria-label="مساعد مدار">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 lg:items-center" role="dialog" aria-modal="true" aria-label="مساعد مدار">
           <div className="w-full max-w-md rounded-t-3xl bg-white p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl lg:rounded-3xl">
             <div className="flex items-center gap-3">
-              <span className={`flex size-12 items-center justify-center rounded-full ${connected ? "bg-brand-100 text-brand-800" : "bg-slate-100 text-slate-500"} ${connected && !conversation.isSpeaking ? "animate-pulse" : ""}`}>
+              <span className={`flex size-12 items-center justify-center rounded-full ${connected ? "bg-brand-100 text-cyan-300" : "bg-slate-100 text-slate-500"} ${connected && !conversation.isSpeaking ? "animate-pulse" : ""}`}>
                 <MicIcon />
               </span>
               <div>
@@ -154,13 +154,13 @@ function VoiceInner({ userName, userRole }: Props) {
               <div className="mt-4 rounded-xl bg-amber-50 p-4 text-amber-950">
                 <p className="font-semibold">نحتاج إذن المايكروفون عشان نسمعك.</p>
                 <p className="mt-1 text-sm">فعّل المايكروفون من إعدادات المتصفح، أو اكتب طلبك مباشرة.</p>
-                <Link href="/app/tickets/new" onClick={() => setOpen(false)} className="mt-3 inline-block font-semibold text-brand-700 underline">اكتب طلب جديد</Link>
+                <Link href="/app/tickets/new" onClick={() => setOpen(false)} className="mt-3 inline-block font-semibold text-cyan-300 underline">اكتب طلب جديد</Link>
               </div>
             )}
             {problem === "connect" && (
               <div className="mt-4 rounded-xl bg-amber-50 p-4 text-amber-950">
                 <p className="font-semibold">المساعد الصوتي غير متاح الآن.</p>
-                <Link href="/app/tickets/new" onClick={() => setOpen(false)} className="mt-2 inline-block font-semibold text-brand-700 underline">اكتب طلبك بدلاً من ذلك</Link>
+                <Link href="/app/tickets/new" onClick={() => setOpen(false)} className="mt-2 inline-block font-semibold text-cyan-300 underline">اكتب طلبك بدلاً من ذلك</Link>
               </div>
             )}
 
@@ -177,7 +177,7 @@ function VoiceInner({ userName, userRole }: Props) {
                 stop();
                 setOpen(false);
               }}
-              className="mt-5 min-h-14 w-full rounded-2xl bg-rose-600 text-lg font-bold text-white active:scale-[.98]"
+              className="mt-5 min-h-14 w-full rounded-2xl bg-rose-600 text-lg font-bold text-snow active:scale-[.98]"
             >
               إنهاء
             </button>

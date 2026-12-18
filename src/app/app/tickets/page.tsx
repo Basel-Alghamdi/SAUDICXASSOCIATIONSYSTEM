@@ -56,11 +56,11 @@ export default async function AdminTicketsPage({ searchParams }: { searchParams:
             href={`/app/tickets?tab=${t.key}`}
             className={cx(
               "flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 font-medium",
-              t.key === tab.key ? "bg-brand-700 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200",
+              t.key === tab.key ? "bg-brand-700 text-snow" : "bg-white text-slate-700 ring-1 ring-slate-200",
             )}
           >
             {t.label}
-            <span className={cx("rounded-full px-2 text-sm", t.key === tab.key ? "bg-white/20" : "bg-slate-100")}>{counts[i]}</span>
+            <span className={cx("rounded-full px-2 text-sm", t.key === tab.key ? "bg-snow/20" : "bg-slate-100")}>{counts[i]}</span>
           </Link>
         ))}
       </div>

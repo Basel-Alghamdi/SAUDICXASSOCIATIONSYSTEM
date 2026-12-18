@@ -1,23 +1,109 @@
 @import "tailwindcss";
 
+/*
+ * Madar design system ("Night"), from the Madar landing page design (ds/madar/tokens.json).
+ * The DS tokens are exposed as Tailwind colours (bg-night-900, text-snow, text-mist, bg-indigo-500, text-cyan-300,
+ * text-mint-300, bg-cream-200, text-coral-400, text-ink …).
+ * The generic Tailwind scales used across the app (white, slate, brand, amber, emerald, rose, sky, violet) are remapped
+ * onto the DS so every page, old and new, renders in the same system:
+ *   white  → night-900 (cards)        slate-50…300 → night surfaces/borders     slate-500…900 → mist…snow (text)
+ *   brand  → indigo (buttons, active)  amber → cream   emerald → mint   rose → coral   sky → cyan   violet → violet
+ * New code should prefer the DS names directly.
+ */
 @theme {
-  --font-sans: var(--font-plex-arabic), "IBM Plex Sans Arabic", Tahoma, system-ui, sans-serif;
-  --color-brand-50: #f0fdfa;
-  --color-brand-100: #ccfbf1;
-  --color-brand-500: #14b8a6;
-  --color-brand-600: #0d9488;
-  --color-brand-700: #0f766e;
-  --color-brand-800: #115e59;
-  --color-brand-900: #134e4a;
+  --font-sans: var(--font-favorit), "ABC Favorit Arabic", Tahoma, system-ui, sans-serif;
+  --font-latin: var(--font-coco), "Coco Gothic Pro", Arial, sans-serif;
+
+  /* DS tokens */
+  --color-night-950: #04050d;
+  --color-night-900: #0a0c1f;
+  --color-night-800: #10142e;
+  --color-night-700: #1a1f45;
+  --color-snow: #f5fbff;
+  --color-mist: #b7c3e3;
+  --color-indigo-500: #5a3cf0;
+  --color-indigo-800: #2a1785;
+  --color-violet-300: #b9a0ff;
+  --color-cyan-300: #7deaff;
+  --color-cyan-500: #19b7d9;
+  --color-mint-300: #8ef0cf;
+  --color-cream-200: #ffeab0;
+  --color-coral-400: #ff8a7a;
+  --color-ink: #0b1030;
+  --color-slate-ink: #3b4468;
+
+  --radius-ds-md: 16px;
+  --radius-ds-lg: 32px;
+
+  /* Remapped generic scales */
+  --color-white: #0a0c1f;
+  --color-slate-50: #0e1130;
+  --color-slate-100: #151a3d;
+  --color-slate-200: #1a1f45;
+  --color-slate-300: #2c3468;
+  --color-slate-400: #7b86b3;
+  --color-slate-500: #9ba7cf;
+  --color-slate-600: #b7c3e3;
+  --color-slate-700: #d3dcf3;
+  --color-slate-800: #e8eefb;
+  --color-slate-900: #f5fbff;
+
+  --color-brand-50: #120f35;
+  --color-brand-100: #1d1660;
+  --color-brand-200: #33259a;
+  --color-brand-300: #7deaff;
+  --color-brand-500: #7d63ff;
+  --color-brand-600: #6a4ef5;
+  --color-brand-700: #5a3cf0;
+  --color-brand-800: #4a2fd6;
+  --color-brand-900: #2a1785;
+
+  --color-amber-50: #1f1b0e;
+  --color-amber-100: #2c2613;
+  --color-amber-200: #4a3f1c;
+  --color-amber-300: #ffeab0;
+  --color-amber-700: #ffeab0;
+  --color-amber-800: #ffeab0;
+  --color-amber-900: #ffeab0;
+  --color-amber-950: #0b1030;
+
+  --color-emerald-50: #0b211d;
+  --color-emerald-100: #0f2e27;
+  --color-emerald-200: #1d4c40;
+  --color-emerald-700: #8ef0cf;
+  --color-emerald-800: #8ef0cf;
+  --color-emerald-900: #8ef0cf;
+  --color-emerald-950: #8ef0cf;
+
+  --color-rose-50: #261216;
+  --color-rose-100: #36171c;
+  --color-rose-200: #5c2a2f;
+  --color-rose-400: #ff8a7a;
+  --color-rose-500: #a8392f;
+  --color-rose-600: #c2453a;
+  --color-rose-700: #ff8a7a;
+  --color-rose-800: #ff8a7a;
+  --color-rose-900: #ff8a7a;
+
+  --color-sky-50: #0b2230;
+  --color-sky-100: #0f2c3d;
+  --color-sky-200: #184a63;
+  --color-sky-900: #7deaff;
+
+  --color-violet-50: #171236;
+  --color-violet-100: #221a4d;
+  --color-violet-800: #b9a0ff;
+  --color-violet-900: #b9a0ff;
 }
 
 html {
   -webkit-text-size-adjust: 100%;
+  color-scheme: dark;
 }
 
 body {
-  background: #f8fafc;
-  color: #0f172a;
+  background: var(--color-night-950);
+  color: var(--color-snow);
 }
 
 /* Keep technical identifiers (SHAs, URLs, emails) readable inside RTL text */
@@ -27,6 +113,34 @@ body {
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-brand-500);
+  outline: 3px solid var(--color-cyan-300);
   outline-offset: 2px;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #7b86b3;
+}
+
+/* Soft aurora glow behind logged-in pages, as on the landing page */
+.ds-glow {
+  background:
+    radial-gradient(60rem 28rem at 50% -12rem, rgba(90, 60, 240, 0.28), transparent 70%),
+    radial-gradient(40rem 20rem at 85% -6rem, rgba(125, 234, 255, 0.12), transparent 70%),
+    var(--color-night-950);
+}
+
+@keyframes ds-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.ds-rise { animation: ds-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes ds-spin { to { transform: rotate(360deg); } }
+.ds-spin { animation: ds-spin 60s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .ds-rise, .ds-spin { animation: none; }
+}
+
+@media print {
+  html { color-scheme: light; }
 }

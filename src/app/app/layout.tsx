@@ -4,7 +4,7 @@ import { anyMock } from "@/lib/integrations/mode";
 import { countByStatus } from "@/features/tickets/repo";
 import { adminDb } from "@/lib/supabase/admin";
 import { BottomNav, SideNav, type NavItem } from "@/components/AppNav";
-import { MockBadge, btn } from "@/components/ui";
+import { Logo, MockBadge, btn } from "@/components/ui";
 import { signOut } from "@/app/login/actions";
 import { VoiceAssistant } from "@/features/voice/VoiceAssistant";
 import { env } from "@/lib/env";
@@ -36,14 +36,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     items.length <= 5 ? items : [...items.slice(0, 4), { href: "/app/more", label: "المزيد", icon: "☰" }];
 
   return (
-    <div className="min-h-dvh lg:flex">
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-e border-slate-200 bg-white p-4 lg:flex">
+    <div className="ds-glow min-h-dvh lg:flex">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-e border-night-700 bg-night-950/80 p-4 backdrop-blur lg:flex">
         <Link href="/app" className="mb-6 flex items-center gap-2 px-2">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-brand-700 text-xl font-bold text-white">م</span>
-          <span>
-            <span className="block font-bold">مدار</span>
-            <span className="block text-xs text-slate-500">جمعية تجربة العميل</span>
-          </span>
+          <Logo sub="جمعية تجربة العميل" />
         </Link>
         <SideNav items={items} />
         <div className="mt-auto border-t border-slate-200 pt-4">
@@ -57,10 +53,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 py-2 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-night-700 bg-night-950/85 px-4 py-2 backdrop-blur lg:hidden">
           <Link href="/app" className="flex items-center gap-2">
-            <span className="flex size-9 items-center justify-center rounded-xl bg-brand-700 text-lg font-bold text-white">م</span>
-            <span className="font-bold">مدار</span>
+            <Logo />
           </Link>
           <div className="flex items-center gap-2">
             {admin && anyMock() && <MockBadge />}
