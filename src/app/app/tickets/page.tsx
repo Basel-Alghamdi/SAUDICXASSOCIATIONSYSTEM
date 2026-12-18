@@ -5,8 +5,12 @@ import { adminDb } from "@/lib/supabase/admin";
 import { EmptyState, PageHeader, cx } from "@/components/ui";
 import { statusesForLabel, type UserLabelKey } from "@/features/tickets/labels";
 import { TicketCard, type TicketCardData } from "@/features/tickets/TicketCard";
+import { getI18n } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "طلبات التطوير" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("طلبات التطوير") };
+}
 
 const TABS: { key: UserLabelKey; label: string; labels: UserLabelKey[] }[] = [
   { key: "pending", label: "بانتظار الاعتماد", labels: ["pending", "clarify"] },
@@ -17,6 +21,7 @@ const TABS: { key: UserLabelKey; label: string; labels: UserLabelKey[] }[] = [
 
 export default async function AdminTicketsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   await requireAdmin("/app/tickets");
+  const { t } = await getI18n();
   const { tab: rawTab } = await searchParams;
   const tab = TABS.find((t) => t.key === rawTab) ?? TABS[0];
   const db = adminDb();
@@ -46,26 +51,26 @@ export default async function AdminTicketsPage({ searchParams }: { searchParams:
 
   return (
     <div>
-      <PageHeader title="طلبات التطوير" subtitle="اعتمد أو ارفض طلبات التعديل على المنصة." />
+      <PageHeader title={t("طلبات التطوير")} subtitle={t("اعتمد أو ارفض طلبات التعديل على المنصة.")} />
       <div role="tablist" className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        {TABS.map((t, i) => (
+        {TABS.map((tb, i) => (
           <Link
-            key={t.key}
+            key={tb.key}
             role="tab"
-            aria-selected={t.key === tab.key}
-            href={`/app/tickets?tab=${t.key}`}
+            aria-selected={tb.key === tab.key}
+            href={`/app/tickets?tab=${tb.key}`}
             className={cx(
               "flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 font-medium",
-              t.key === tab.key ? "bg-brand-50 text-brand-300 ring-1 ring-inset ring-brand-200" : "bg-white text-slate-700 ring-1 ring-slate-200",
+              tb.key === tab.key ? "bg-brand-50 text-brand-300 ring-1 ring-inset ring-brand-200" : "bg-white text-slate-700 ring-1 ring-slate-200",
             )}
           >
-            {t.label}
-            <span className={cx("rounded-full px-2 text-sm", t.key === tab.key ? "bg-brand-100" : "bg-slate-100")}>{counts[i]}</span>
+            {t(tb.label)}
+            <span className={cx("rounded-full px-2 text-sm", tb.key === tab.key ? "bg-brand-100" : "bg-slate-100")}>{counts[i]}</span>
           </Link>
         ))}
       </div>
       {tickets.length === 0 ? (
-        <EmptyState title="لا توجد طلبات هنا" />
+        <EmptyState title={t("لا توجد طلبات هنا")} />
       ) : (
         <div className="space-y-3">{tickets.map((t) => <TicketCard key={t.id} t={t} showFriendly={false} />)}</div>
       )}

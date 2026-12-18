@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { historyContext, speakable, suggestionsFor } from "./chat";
+import { historyContext, richParts, speakable, suggestionsFor } from "./chat";
 
 describe("«مدار» chat helpers", () => {
   it("gives no context for an empty chat", () => {
@@ -32,5 +32,14 @@ describe("speakable", () => {
   });
   it("is empty for empty text", () => {
     expect(speakable("  ")).toBe("");
+  });
+});
+
+describe("richParts", () => {
+  it("renders **bold** and bullets", () => {
+    expect(richParts("- **إلى:** نورة")).toEqual([{ bold: false, text: "• " }, { bold: true, text: "إلى:" }, { bold: false, text: " نورة" }]);
+  });
+  it("leaves plain text alone", () => {
+    expect(richParts("عندك 176 عضو")).toEqual([{ bold: false, text: "عندك 176 عضو" }]);
   });
 });

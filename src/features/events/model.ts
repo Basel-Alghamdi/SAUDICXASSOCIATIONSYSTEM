@@ -1,6 +1,7 @@
 // Programs & events: pure rules (no I/O; unit-tested).
 import { z } from "zod";
 import { normalizeDigits } from "@/features/tickets/triage";
+import { intlLocale, type Locale } from "@/lib/i18n";
 
 export const EVENT_KINDS = {
   program: "برنامج",
@@ -248,7 +249,7 @@ export function qualifiesForCertificate(r: Pick<RegistrationRow, "status" | "che
   return r.status === "accepted" && Boolean(r.checked_in_at);
 }
 
-const dateFmt = new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", {
+const DATE_OPTS: Intl.DateTimeFormatOptions = {
   timeZone: "Asia/Riyadh",
   weekday: "long",
   day: "numeric",
@@ -256,5 +257,7 @@ const dateFmt = new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", {
   year: "numeric",
   hour: "numeric",
   minute: "2-digit",
-});
-export const formatEventDate = (iso: string) => dateFmt.format(new Date(iso));
+};
+const dateFmt = new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", DATE_OPTS);
+const dateFmtEn = new Intl.DateTimeFormat(intlLocale("en"), DATE_OPTS);
+export const formatEventDate = (iso: string, locale: Locale = "ar") => (locale === "en" ? dateFmtEn : dateFmt).format(new Date(iso));

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Sparkles, X } from "lucide-react";
 import { useMadar } from "./MadarProvider";
 import { Composer, Transcript } from "./MadarChat";
+import { useI18n } from "@/lib/i18n/client";
 
 const fab = "fixed bottom-24 start-4 z-40 flex size-14 items-center justify-center rounded-2xl shadow-lg lg:bottom-8 lg:start-auto lg:end-8";
 
@@ -16,6 +17,7 @@ const fab = "fixed bottom-24 start-4 z-40 flex size-14 items-center justify-cent
 export function VoiceAssistant() {
   const m = useMadar();
   const pathname = usePathname();
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const list = useRef<HTMLDivElement>(null);
   const count = m?.lines.length ?? 0;
@@ -29,7 +31,7 @@ export function VoiceAssistant() {
   if (!m || pathname === "/app") return null;
   if (!m.enabled) {
     return (
-      <Link href="/app/tickets/new" className={`${fab} bg-night-700 text-snow ring-1 ring-slate-300`} aria-label="مدار (وضع تجريبي) — طلب جديد">
+      <Link href="/app/tickets/new" className={`${fab} bg-night-700 text-snow ring-1 ring-slate-300`} aria-label={t("مدار (وضع تجريبي) — طلب جديد")}>
         <Sparkles aria-hidden className="size-6" />
       </Link>
     );
@@ -39,29 +41,29 @@ export function VoiceAssistant() {
   return (
     <>
       {!shown && (
-        <button onClick={() => setOpen(true)} className={`${fab} bg-indigo-500 text-on-accent active:scale-95`} aria-label="افتح مدار">
+        <button onClick={() => setOpen(true)} className={`${fab} bg-indigo-500 text-on-accent active:scale-95`} aria-label={t("افتح مدار")}>
           <Sparkles aria-hidden className="size-6" />
           {count > 0 && <span className="absolute -top-1 -end-1 size-3 rounded-full bg-mint-300 ring-2 ring-night-950" />}
         </button>
       )}
       {shown && (
         <section
-          aria-label="مدار"
-          className="fixed inset-x-2 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 flex max-h-[70dvh] flex-col rounded-2xl border border-slate-200 bg-night-900 shadow-2xl lg:inset-x-auto lg:bottom-6 lg:end-6 lg:w-[26rem]"
+          aria-label={t("مدار")}
+          className="fixed inset-x-2 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 flex max-h-[70dvh] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-night-900 shadow-2xl lg:inset-x-auto lg:bottom-6 lg:end-6 lg:w-[28rem]"
         >
           <header className="flex items-center gap-2 border-b border-slate-200 px-4 py-3">
             <span aria-hidden className="flex size-8 items-center justify-center rounded-lg bg-indigo-500 text-on-accent"><Sparkles className="size-4" /></span>
-            <p className="flex-1 font-semibold">مدار</p>
-            <Link href="/app" className="text-sm text-mist hover:text-snow">فتح المحادثة كاملة</Link>
-            <button onClick={() => { setOpen(false); if (m.inCall) m.endCall(); }} aria-label="إغلاق" className="flex size-9 items-center justify-center rounded-lg text-mist hover:bg-slate-100 hover:text-snow">
+            <p className="flex-1 font-semibold">{t("مدار")}</p>
+            <Link href="/app" className="text-sm text-mist hover:text-snow">{t("فتح المحادثة كاملة")}</Link>
+            <button onClick={() => { setOpen(false); if (m.inCall) m.endCall(); }} aria-label={t("إغلاق")} className="flex size-9 items-center justify-center rounded-lg text-mist hover:bg-slate-100 hover:text-snow">
               <X aria-hidden className="size-4" />
             </button>
           </header>
           <div ref={list} className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
-            {count ? <Transcript lines={m.lines.slice(-20)} status={m.status} compact /> : <p className="text-sm text-mist">اسأل مدار عن أي شيء، أو اطلب منه يسوي لك شيء.</p>}
+            {count ? <Transcript lines={m.lines.slice(-20)} status={m.status} compact /> : <p className="text-sm text-mist">{t("اسأل مدار عن أي شيء، أو اطلب منه يسوي لك شيء.")}</p>}
           </div>
-          <div className="border-t border-slate-200 p-2">
-            <Composer />
+          <div className="px-3 pb-3 pt-1">
+            <Composer compact />
           </div>
         </section>
       )}

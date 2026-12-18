@@ -3,6 +3,7 @@
 import { Moon, Sun } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
+import { useI18n } from "@/lib/i18n/client";
 
 /** Light/dark switch. The choice is stored on this device; without one the system setting is used. */
 const KEY = "madar:theme";
@@ -100,12 +101,14 @@ export function setTheme(next: Theme, origin?: Element | null) {
 export function ThemeToggle({ className = "" }: { className?: string }) {
   const theme = useTheme();
   const next = theme === "light" ? "dark" : "light";
+  const { t } = useI18n();
+  const label = next === "light" ? t("الوضع الفاتح") : t("الوضع الداكن");
   return (
     <button
       type="button"
       onClick={(e) => setTheme(next, e.currentTarget)}
-      aria-label={next === "light" ? "الوضع الفاتح" : "الوضع الداكن"}
-      title={next === "light" ? "الوضع الفاتح" : "الوضع الداكن"}
+      aria-label={label}
+      title={label}
       className={`inline-flex size-11 items-center justify-center rounded-xl text-mist transition hover:bg-slate-100 hover:text-snow ${className}`}
     >
       {theme === "light" ? <Moon aria-hidden className="size-5" strokeWidth={1.75} /> : <Sun aria-hidden className="size-5" strokeWidth={1.75} />}

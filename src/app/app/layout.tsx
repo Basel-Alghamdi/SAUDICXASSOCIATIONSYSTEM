@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { canSeeMembers, requireStaff, ROLE_LABELS } from "@/lib/auth";
 import { anyMock } from "@/lib/integrations/mode";
@@ -7,10 +8,20 @@ import { BottomNav, SideNav, type NavItem } from "@/components/AppNav";
 import { Logo, MockBadge } from "@/components/ui";
 import { VoiceAssistant } from "@/features/voice/VoiceAssistant";
 import { MadarProvider } from "@/features/voice/MadarProvider";
+import { PageTracker } from "@/components/PageTracker";
 import { env } from "@/lib/env";
 import { AnnouncementBanner } from "@/components/AnnouncementBanner";
 import { ProfileMenu } from "@/components/ProfileCard";
 import { activeAnnouncements } from "@/features/campaigns/service";
+import { getI18n } from "@/lib/i18n/server";
+import { LocaleProvider } from "@/lib/i18n/client";
+import { dirOf } from "@/lib/i18n";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  // Same as the root layout's template, in the chosen language.
+  return { title: { template: `%s · ${t("جمعية تجربة العميل")}`, default: t("جمعية تجربة العميل") } };
+}
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const staff = await requireStaff("/app");
@@ -23,6 +34,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   const announcements = await activeAnnouncements();
   const members = canSeeMembers(staff);
+  const { t, locale } = await getI18n();
+  const nav = (list: NavItem[]) => list.map((i) => ({ ...i, label: t(i.label), group: i.group && t(i.group) }));
   const items: NavItem[] = [
     { href: "/app", label: "مدار", icon: "madar" as const, exact: true },
     ...(members ? [{ href: "/app/dashboard", label: "لوحة البيانات", icon: "dashboard" as const }] : []),
@@ -31,6 +44,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     ...(reviewsAccess ? [{ href: "/app/applications", label: "طلبات العضوية", icon: "applications" as const, badge: pendingApplications, group: "الأعضاء" }] : []),
     { href: "/app/events", label: "الفعاليات", icon: "events" as const, group: "الفعاليات والتواصل" },
     ...(admin ? [{ href: "/app/campaigns", label: "الحملات والإشعارات", icon: "campaigns" as const, group: "الفعاليات والتواصل" }] : []),
+    { href: "/app/tickets/new", label: "طلب تطوير جديد", icon: "new" as const, exact: true, group: "تطوير المنصة" },
     ...(admin ? [{ href: "/app/tickets", label: "طلبات التطوير", icon: "tickets" as const, badge: pending, group: "تطوير المنصة" }] : []),
     { href: "/app/tickets/mine", label: "طلباتي", icon: "mine" as const, group: "تطوير المنصة" },
     ...(admin
@@ -48,26 +62,27 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     items.length <= 5 ? items : [...ranked.slice(0, 4), { href: "/app/more", label: "المزيد", icon: "more" as const }];
 
   return (
-    <MadarProvider enabled={Boolean(env.elevenLabsApiKey() && env.elevenLabsAgentId())} userName={staff.fullName} userRole={ROLE_LABELS[staff.role]}>
-    <div className="ds-glow min-h-dvh lg:flex">
+    <LocaleProvider locale={locale}>
+    <MadarProvider enabled={Boolean(env.elevenLabsApiKey() && env.elevenLabsAgentId())} userId={staff.userId} userName={staff.fullName} userRole={ROLE_LABELS[staff.role]}>
+    <div lang={locale} dir={dirOf(locale)} className="ds-glow min-h-dvh lg:flex">
       <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col overflow-y-auto border-e border-slate-200 bg-night-900 p-4 lg:flex">
         <Link href="/app" className="mb-6 flex items-center gap-2 px-3 pt-1">
-          <Logo sub="جمعية تجربة العميل" />
+          <Logo sub={t("جمعية تجربة العميل")} />
         </Link>
-        <SideNav items={items} />
+        <SideNav items={nav(items)} />
         <div className="mt-auto border-t border-slate-200 pt-3">
-          <ProfileMenu variant="sidebar" name={staff.fullName} role={ROLE_LABELS[staff.role]} extra={admin && anyMock() ? <MockBadge /> : null} />
+          <ProfileMenu variant="sidebar" name={staff.fullName} role={t(ROLE_LABELS[staff.role])} extra={admin && anyMock() ? <MockBadge locale={locale} /> : null} />
         </div>
       </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="app-col flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-night-900/95 px-4 py-2 backdrop-blur lg:hidden">
           <Link href="/app" className="flex items-center gap-2">
             <Logo />
           </Link>
           <div className="flex items-center gap-2">
-            {admin && anyMock() && <MockBadge />}
-            <ProfileMenu variant="header" name={staff.fullName} role={ROLE_LABELS[staff.role]} />
+            {admin && anyMock() && <MockBadge locale={locale} />}
+            <ProfileMenu variant="header" name={staff.fullName} role={t(ROLE_LABELS[staff.role])} />
           </div>
         </header>
         <main className="mx-auto w-full max-w-[1920px] flex-1 px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">
@@ -79,9 +94,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           {children}
         </main>
       </div>
+      <PageTracker />
       <VoiceAssistant />
-      <BottomNav items={bottom} />
+      <BottomNav items={nav(bottom)} />
     </div>
     </MadarProvider>
+    </LocaleProvider>
   );
 }

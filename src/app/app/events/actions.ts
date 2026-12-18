@@ -109,11 +109,8 @@ export async function issueCertificatesAction(eventId: string): Promise<Result &
   try {
     const result = await issueCertificates(staff, eventId);
     revalidatePath(`/app/events/${eventId}`);
-    const parts = [`صدرت ${result.issued} شهادة`];
-    if (result.alreadyHad) parts.push(`${result.alreadyHad} صادرة مسبقاً`);
-    if (result.skippedDemo) parts.push(`${result.skippedDemo} لعناوين تجريبية لم تُرسل`);
-    if (result.notQualified) parts.push(`${result.notQualified} لم يحضروا`);
-    return { ok: true, message: parts.join(" · ") + ".", result };
+    // The summary («صدرت N شهادة · …») is written in the page's language by IssueCertificates.
+    return { ok: true, result };
   } catch (e) {
     return fail(e);
   }

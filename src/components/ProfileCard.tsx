@@ -1,11 +1,12 @@
 "use client";
 
-import { ChevronsUpDown, LogOut, Moon } from "lucide-react";
+import { ChevronsUpDown, Languages, LogOut, Moon } from "lucide-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { signOut } from "@/app/login/actions";
 import { setTheme, useTheme } from "./ThemeToggle";
 import { cx } from "./ui";
+import { useI18n, useSwitchLocale } from "@/lib/i18n/client";
 
 const row = "flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-sm text-mist transition hover:bg-slate-100 hover:text-snow";
 
@@ -26,6 +27,7 @@ function ThemeRow() {
   const theme = useTheme();
   const dark = theme === "dark";
   const knob = useRef<HTMLSpanElement>(null);
+  const { t } = useI18n();
   return (
     <button
       type="button"
@@ -35,20 +37,34 @@ function ThemeRow() {
       className={row}
     >
       <Moon aria-hidden className="size-4 shrink-0" strokeWidth={1.75} />
-      <span className="flex-1 text-start">الوضع الداكن</span>
+      <span className="flex-1 text-start">{t("الوضع الداكن")}</span>
       <span aria-hidden className={cx("flex h-5 w-9 shrink-0 items-center rounded-full p-0.5 transition-colors", dark ? "bg-indigo-500" : "bg-slate-300")}>
-        <span ref={knob} className={cx("size-4 rounded-full bg-paper shadow-sm transition-transform", dark && "-translate-x-4")} />
+        <span ref={knob} className={cx("size-4 rounded-full bg-paper shadow-sm transition-[margin]", dark && "ms-4")} />
       </span>
+    </button>
+  );
+}
+
+/** Switches between Arabic and English; the label is the language you switch to. */
+function LanguageRow() {
+  const { locale } = useI18n();
+  const switchLocale = useSwitchLocale();
+  const next = locale === "ar" ? "en" : "ar";
+  return (
+    <button type="button" onClick={() => switchLocale(next)} className={row}>
+      <Languages aria-hidden className="size-4 shrink-0" strokeWidth={1.75} />
+      <span lang={next} className="flex-1 text-start">{next === "en" ? "English" : "العربية"}</span>
     </button>
   );
 }
 
 function SignOutButton() {
   const { pending } = useFormStatus();
+  const { t } = useI18n();
   return (
     <button type="submit" disabled={pending} className={cx(row, "hover:bg-rose-50 hover:text-rose-700 disabled:opacity-60")}>
-      <LogOut aria-hidden className="size-4 shrink-0 -scale-x-100" strokeWidth={1.75} />
-      <span className="flex-1 text-start">{pending ? "جارٍ تسجيل الخروج…" : "تسجيل الخروج"}</span>
+      <LogOut aria-hidden className="size-4 shrink-0 [&:dir(rtl)]:-scale-x-100" strokeWidth={1.75} />
+      <span className="flex-1 text-start">{pending ? t("جارٍ تسجيل الخروج…") : t("تسجيل الخروج")}</span>
     </button>
   );
 }
@@ -62,13 +78,14 @@ type Props = {
   variant: "sidebar" | "header";
 };
 
-/** Who is signed in. Clicking opens a small popup with the dark-mode switch and sign-out. */
+/** Who is signed in. Clicking opens a small popup with the dark-mode switch, the language and sign-out. */
 export function ProfileMenu({ name, role, extra, variant }: Props) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const popupId = useId();
   const sidebar = variant === "sidebar";
+  const { t } = useI18n();
 
   useEffect(() => {
     if (!open) return;
@@ -96,7 +113,7 @@ export function ProfileMenu({ name, role, extra, variant }: Props) {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls={popupId}
-        aria-label={sidebar ? undefined : "الحساب والإعدادات"}
+        aria-label={sidebar ? undefined : t("الحساب والإعدادات")}
         className={cx(
           "flex items-center rounded-xl transition hover:bg-slate-100",
           sidebar ? "w-full gap-2.5 px-2 py-1.5 text-start" : "size-11 justify-center",
@@ -120,7 +137,7 @@ export function ProfileMenu({ name, role, extra, variant }: Props) {
           id={popupId}
           className={cx(
             "absolute z-40 rounded-xl border border-slate-200 bg-night-900 p-1 shadow-lg transition duration-150 ease-out starting:scale-95 starting:opacity-0",
-            sidebar ? "inset-x-0 bottom-full mb-2 origin-bottom" : "end-0 top-full mt-2 w-60 origin-top-left",
+            sidebar ? "inset-x-0 bottom-full mb-2 origin-bottom" : "end-0 top-full mt-2 w-60 [&:dir(ltr)]:origin-top-right [&:dir(rtl)]:origin-top-left",
           )}
         >
           {!sidebar && (
@@ -132,6 +149,7 @@ export function ProfileMenu({ name, role, extra, variant }: Props) {
           {extra && <div className="px-2.5 py-1.5">{extra}</div>}
           {(!sidebar || extra) && <div className="mx-1 my-1 h-px bg-slate-200" />}
           <ThemeRow />
+          <LanguageRow />
           <form action={signOut}>
             <SignOutButton />
           </form>

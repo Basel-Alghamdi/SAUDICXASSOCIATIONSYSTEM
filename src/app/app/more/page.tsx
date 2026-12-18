@@ -4,12 +4,17 @@ import { canSeeMembers, requireStaff, ROLE_LABELS } from "@/lib/auth";
 import { PageHeader } from "@/components/ui";
 import { NavIcon, type NavIconName } from "@/components/icons";
 import { signOut } from "@/app/login/actions";
+import { getI18n } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "المزيد" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("المزيد") };
+}
 
 export default async function MorePage() {
   const staff = await requireStaff("/app/more");
   const admin = staff.role === "admin";
+  const { t } = await getI18n();
   const links = [
     { href: "/app", label: "مدار", icon: "madar" },
     ...(canSeeMembers(staff) ? [{ href: "/app/dashboard", label: "لوحة البيانات", icon: "dashboard" }] : []),
@@ -33,19 +38,19 @@ export default async function MorePage() {
   ];
   return (
     <div>
-      <PageHeader title="المزيد" subtitle={`${staff.fullName} · ${ROLE_LABELS[staff.role]}`} />
+      <PageHeader title={t("المزيد")} subtitle={`${staff.fullName} · ${t(ROLE_LABELS[staff.role])}`} />
       <ul className="grid grid-cols-2 gap-3">
         {links.map((l) => (
           <li key={l.href}>
             <Link href={l.href} className="flex min-h-24 flex-col items-center justify-center gap-1 rounded-2xl border border-slate-200 bg-white p-3 text-center font-medium shadow-sm active:scale-[.98]">
               <NavIcon name={l.icon as NavIconName} className="size-6 text-brand-300" />
-              {l.label}
+              {t(l.label)}
             </Link>
           </li>
         ))}
       </ul>
       <form action={signOut} className="mt-6">
-        <button className="min-h-12 w-full rounded-xl border border-slate-300 bg-white font-semibold text-slate-700">تسجيل الخروج</button>
+        <button className="min-h-12 w-full rounded-xl border border-slate-300 bg-white font-semibold text-slate-700">{t("تسجيل الخروج")}</button>
       </form>
     </div>
   );

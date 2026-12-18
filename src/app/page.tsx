@@ -83,12 +83,11 @@ export default function Landing() {
     <LandingMotion className="theme-dark theme-landing relative min-h-dvh overflow-x-clip bg-night-950 text-snow">
       {/* The hero's giant hole; on scroll it shrinks into the black hole at the centre of the engines orbit. */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[2600px] overflow-hidden">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        {/* A background, not an <img>: Safari can't keep a 3638px image as one moving layer and would draw its white
+            "broken image" box mid-scroll; a background that can't be drawn simply isn't. */}
+        <div
           data-hole
-          src="/landing/hole.webp"
-          alt=""
-          className="absolute left-1/2 top-[-169px] -ml-[1819px] size-[3638px] max-w-none will-change-transform"
+          className="absolute left-1/2 top-[-169px] -ml-[1819px] size-[3638px] max-w-none bg-[url(/landing/hole.webp)] bg-[length:100%_100%] bg-no-repeat"
           style={{ transformOrigin: "50% 469px", maskImage: EDGE_FADE, WebkitMaskImage: EDGE_FADE }}
         />
       </div>

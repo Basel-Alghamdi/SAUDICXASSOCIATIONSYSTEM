@@ -6,16 +6,19 @@ import { RemindersButton } from "./RemindersButton";
 import { adminDb } from "@/lib/supabase/admin";
 import { EmptyState, PageHeader, btn, cx, formatDate } from "@/components/ui";
 import { riyadhToday } from "@/features/memberships/activeCount";
-import { DemoBadge, StatusBadge } from "@/features/members/ui";
+import { DaysLeft, DemoBadge, StatusBadge } from "@/features/members/ui";
 import {
   daysBetween,
-  daysLeftLabel,
   isRegisterStatus,
   searchFilter,
   type RegisterStatus,
 } from "@/features/members/register";
+import { getI18n } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "الأعضاء" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("الأعضاء") };
+}
 
 const PAGE_SIZE = 25;
 
@@ -39,6 +42,7 @@ export default async function MembersPage({
   searchParams: Promise<{ q?: string; plan?: string; status?: string; page?: string }>;
 }) {
   const staff = await requireMembersAccess("/app/members");
+  const { t, locale } = await getI18n();
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page) || 1);
   const status = isRegisterStatus(sp.status) ? sp.status : undefined;
@@ -78,6 +82,7 @@ export default async function MembersPage({
   const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
   const today = riyadhToday();
   const anyDemo = rows.some((r) => r.is_demo);
+  const [demoBefore, demoAfter] = t("هذه {demo} لأغراض العرض فقط، وليست أعضاء حقيقيين.").split("{demo}");
 
   const href = (over: Record<string, string | undefined>) => {
     const params = new URLSearchParams();
@@ -102,11 +107,11 @@ export default async function MembersPage({
 
   return (
     <div>
-      <PageHeader title="الأعضاء" subtitle="سجل العضويات: الأفراد والمنشآت." />
+      <PageHeader title={t("الأعضاء")} subtitle={t("سجل العضويات: الأفراد والمنشآت.")} />
 
       {anyDemo && (
         <p className="mb-4 rounded-xl bg-violet-50 p-3 text-sm text-violet-900">
-          هذه <strong>بيانات تجريبية</strong> لأغراض العرض فقط، وليست أعضاء حقيقيين.
+          {demoBefore}<strong>{t("بيانات تجريبية")}</strong>{demoAfter}
         </p>
       )}
 
@@ -121,28 +126,28 @@ export default async function MembersPage({
         <input
           name="q"
           defaultValue={sp.q ?? ""}
-          placeholder="ابحث بالاسم أو البريد أو الجوال أو رقم العضوية"
+          placeholder={t("ابحث بالاسم أو البريد أو الجوال أو رقم العضوية")}
           className="col-span-2 min-h-12 rounded-xl border border-slate-300 bg-white px-4 text-base focus:border-brand-600 focus:outline-none sm:col-span-1"
           dir="auto"
         />
-        <select name="plan" defaultValue={plan ?? ""} aria-label="نوع العضوية" className="min-h-12 rounded-xl border border-slate-300 bg-white px-3">
-          <option value="">كل أنواع العضوية</option>
+        <select name="plan" defaultValue={plan ?? ""} aria-label={t("نوع العضوية")} className="min-h-12 rounded-xl border border-slate-300 bg-white px-3">
+          <option value="">{t("كل أنواع العضوية")}</option>
           {(plans ?? []).map((p) => (
             <option key={p.code} value={p.code}>{p.name_ar}</option>
           ))}
         </select>
-        <button className={btn.secondary}>بحث</button>
+        <button className={btn.secondary}>{t("بحث")}</button>
       </form>
 
       <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        {chip("الكل", undefined, total)}
-        {chip("سارية", "active", countBy.active)}
-        {chip("تنتهي قريباً", "expiring", countBy.expiring)}
-        {chip("منتهية", "expired", countBy.expired)}
+        {chip(t("الكل"), undefined, total)}
+        {chip(t("سارية"), "active", countBy.active)}
+        {chip(t("تنتهي قريباً"), "expiring", countBy.expiring)}
+        {chip(t("منتهية"), "expired", countBy.expired)}
       </div>
 
       {rows.length === 0 ? (
-        <EmptyState title="لا يوجد أعضاء مطابقون" />
+        <EmptyState title={t("لا يوجد أعضاء مطابقون")} />
       ) : (
         <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 2xl:grid-cols-3">
           {rows.map((r) => {
@@ -167,9 +172,9 @@ export default async function MembersPage({
                     <StatusBadge status={r.register_status} />
                   </div>
                   <div className="mt-2 flex items-center justify-between gap-2 text-sm text-slate-600">
-                    <span>{r.ends_at ? `تنتهي ${formatDate(r.ends_at)}` : "—"}</span>
+                    <span>{r.ends_at ? t("تنتهي {date}", { date: formatDate(r.ends_at, locale) }) : "—"}</span>
                     <span className="flex items-center gap-2">
-                      {days !== null && r.register_status !== "pending" && <span>{daysLeftLabel(days)}</span>}
+                      {days !== null && r.register_status !== "pending" && <span><DaysLeft days={days} /></span>}
                       {r.is_demo && <DemoBadge />}
                     </span>
                   </div>
@@ -181,10 +186,10 @@ export default async function MembersPage({
       )}
 
       {totalPages > 1 && (
-        <nav className="mt-4 flex items-center justify-between" aria-label="الصفحات">
-          {page > 1 ? <Link className={btn.secondary} href={href({ page: String(page - 1) })}>السابق</Link> : <span />}
+        <nav className="mt-4 flex items-center justify-between" aria-label={t("الصفحات")}>
+          {page > 1 ? <Link className={btn.secondary} href={href({ page: String(page - 1) })}>{t("السابق")}</Link> : <span />}
           <span className="text-slate-500">{page} / {totalPages}</span>
-          {page < totalPages ? <Link className={btn.secondary} href={href({ page: String(page + 1) })}>التالي</Link> : <span />}
+          {page < totalPages ? <Link className={btn.secondary} href={href({ page: String(page + 1) })}>{t("التالي")}</Link> : <span />}
         </nav>
       )}
     </div>
