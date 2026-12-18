@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useActionState, useState, useSyncExternalStore } from "react";
-import { X } from "lucide-react";
+import { CircleCheck, ImageIcon, X } from "lucide-react";
 import { LAST_PAGE_KEY, pageOf } from "@/lib/pageContext";
 import { submitTicketAction, type SubmitState } from "../actions";
-import { btn } from "@/components/ui";
+import { Field, btn, cx } from "@/components/ui";
 import { useI18n } from "@/lib/i18n/client";
 
-export function NewTicketForm() {
+export function NewTicketForm({ cancelHref }: { cancelHref: string }) {
   const { t } = useI18n();
   const [state, action, pending] = useActionState<SubmitState, FormData>(submitTicketAction, {});
   const [fileNames, setFileNames] = useState<string[]>([]);
@@ -19,75 +19,118 @@ export function NewTicketForm() {
     () => null,
   );
   const [dropPage, setDropPage] = useState(false);
-  const page = dropPage ? null : pageOf(lastPath);
+  const detected = pageOf(lastPath);
+  const page = dropPage ? null : detected;
 
   if (state.ok && state.number) {
     return (
-      <div className="rounded-2xl border border-emerald-200 bg-white p-6 text-center shadow-sm">
-        <div aria-hidden className="mx-auto mb-3 flex size-16 items-center justify-center rounded-full bg-emerald-100 text-3xl">✓</div>
-        <h2 className="text-xl font-bold">{t("تم استلام طلبك، بانتظار الاعتماد")}</h2>
-        <p className="mt-2 text-slate-600">
-          {t("رقم الطلب:")} <strong className="ltr text-slate-900">{state.number}</strong>
+      <section className="card flex max-w-[720px] flex-col items-center px-6 py-10 text-center">
+        <span aria-hidden className="mb-4 flex size-12 items-center justify-center rounded-xl bg-success-bg text-success-fg">
+          <CircleCheck className="size-6" />
+        </span>
+        <h2 className="text-xl font-semibold">{t("تم استلام طلبك، بانتظار الاعتماد")}</h2>
+        <p className="mt-2 text-fg-2">
+          {t("رقم الطلب:")} <strong className="ltr mono font-medium text-fg">{state.number}</strong>
         </p>
-        <p className="mt-1 text-slate-500">{t("بنرسل لك إيميل أول ما ينتهي التنفيذ.")}</p>
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
+        <p className="mt-1 text-fg-3">{t("بنرسل لك إيميل أول ما ينتهي التنفيذ.")}</p>
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
           <Link href={`/app/tickets/${state.ticketId}`} className={btn.primary}>{t("عرض الطلب")}</Link>
           <Link href="/app/tickets/mine" className={btn.secondary}>{t("طلباتي")}</Link>
         </div>
-      </div>
+      </section>
     );
   }
 
   return (
-    <form action={action} className="space-y-5">
-      <label className="block">
-        <span className="mb-2 block text-lg font-semibold">{t("اكتب طلبك بكلامك")}</span>
-        <textarea
-          name="description"
-          required
-          minLength={5}
-          maxLength={5000}
-          rows={7}
-          placeholder={t("مثال: نبغى نضيف فلتر حسب نوع العضوية في صفحة الأعضاء")}
-          className="w-full rounded-2xl border border-slate-300 bg-white p-4 text-lg leading-relaxed shadow-sm focus:border-brand-600 focus:outline-none"
-        />
-        <span className="mt-1 block text-sm text-slate-500">{t("اشرح وش تبغى يتغيّر ووين. ما يحتاج كلام تقني.")}</span>
-      </label>
-
-      {page && (
-        <div className="flex items-center gap-2 rounded-xl border border-brand-200 bg-brand-50 px-3 py-2 text-sm">
-          <input type="hidden" name="page" value={page.route} />
-          <span className="text-mist">{t("عن صفحة:")}</span>
-          <span className="flex-1 font-semibold">{page.title}</span>
-          <button type="button" onClick={() => setDropPage(true)} aria-label={t("الطلب مو عن هذي الصفحة")} title={t("الطلب مو عن هذي الصفحة")} className="flex size-8 items-center justify-center rounded-lg text-mist hover:bg-slate-100 hover:text-snow">
-            <X aria-hidden className="size-4" />
-          </button>
-        </div>
-      )}
-
-      <div>
-        <span className="mb-2 block font-semibold">{t("صورة توضيحية (اختياري)")}</span>
-        <label className="flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 bg-white px-4 text-slate-600 hover:border-brand-500">
-          <span aria-hidden>📷</span>
-          <span>{fileNames.length ? fileNames.join(t("، ")) : t("إرفاق لقطة شاشة")}</span>
-          <input
-            type="file"
-            name="screenshots"
-            accept="image/*"
-            multiple
-            className="sr-only"
-            onChange={(e) => setFileNames(Array.from(e.target.files ?? []).map((f) => f.name).slice(0, 3))}
+    <form action={action} className="flex flex-col gap-6">
+      <div className="card flex max-w-[720px] flex-col gap-[22px] p-6">
+        <Field label={t("اكتب طلبك بكلامك")} help={t("اشرح وش تبغى يتغيّر ووين. ما يحتاج كلام تقني.")}>
+          <textarea
+            name="description"
+            required
+            minLength={5}
+            maxLength={5000}
+            rows={7}
+            placeholder={t("مثال: نبغى نضيف فلتر حسب نوع العضوية في صفحة الأعضاء")}
+            className="input h-[168px] text-[15px]"
           />
-        </label>
+        </Field>
+
+        {detected && (
+          <div className="field">
+            <span className="field__label">{t("عن صفحة")}</span>
+            <div className="flex min-h-10 items-center gap-2">
+              {page ? (
+                <span className="inline-flex h-8 items-center gap-1 rounded-lg bg-selected pe-1 ps-3 text-sm font-medium text-fg-brand">
+                  <input type="hidden" name="page" value={page.route} />
+                  {t(page.title)}
+                  <button
+                    type="button"
+                    onClick={() => setDropPage(true)}
+                    aria-label={t("الطلب مو عن هذي الصفحة")}
+                    title={t("الطلب مو عن هذي الصفحة")}
+                    className="flex size-6 items-center justify-center rounded-md hover:bg-surface"
+                  >
+                    <X aria-hidden className="size-3.5" />
+                  </button>
+                </span>
+              ) : (
+                <span className="text-sm text-fg-3">{t("الطلب مو عن هذي الصفحة")}</span>
+              )}
+            </div>
+            <span className="field__help">{page ? t("أخذناها من الصفحة اللي كنت فيها.") : "\u00a0"}</span>
+          </div>
+        )}
+
+        <div className="field">
+          <span className="field__label">
+            {t("صورة توضيحية")} <span className="font-normal text-fg-3">{t("(اختياري)")}</span>
+          </span>
+          {/* The file input covers the whole box, so a screenshot can be dropped on it or picked with a click. */}
+          <label className="relative flex h-[88px] cursor-pointer items-center justify-center gap-3 rounded-[10px] border-[1.5px] border-dashed border-line-input bg-subtle px-4 text-sm text-fg-2 focus-within:border-action hover:border-action">
+            <ImageIcon aria-hidden className="size-5 shrink-0 text-fg-3" />
+            <span className="min-w-0 truncate">
+              {fileNames.length ? (
+                fileNames.join(t("، "))
+              ) : (
+                <>
+                  {t("اسحب لقطة شاشة هنا، أو")} <span className="font-medium text-fg-brand">{t("اختر ملف")}</span>
+                </>
+              )}
+            </span>
+            <input
+              type="file"
+              name="screenshots"
+              accept="image/*"
+              multiple
+              aria-label={t("صورة توضيحية")}
+              className="absolute inset-0 cursor-pointer opacity-0"
+              onChange={(e) => setFileNames(Array.from(e.target.files ?? []).map((f) => f.name).slice(0, 3))}
+            />
+          </label>
+          <span className="field__help">{t("PNG أو JPG.")}</span>
+        </div>
       </div>
 
-      {state.error && (
-        <p role="alert" className="rounded-xl bg-rose-50 p-3 text-rose-800">{t(state.error)}</p>
-      )}
-
-      <button type="submit" disabled={pending} className={`${btn.primary} w-full text-lg`}>
-        {pending ? t("جاري الإرسال…") : t("إرسال")}
-      </button>
+      <div className="form-footer max-lg:bottom-20">
+        <div className="flex gap-2">
+          {/* Same width while sending (a spinner replaces the label); a second press does nothing. */}
+          <button
+            type="submit"
+            aria-busy={pending}
+            onClick={(e) => pending && e.preventDefault()}
+            className={cx(btn.primary, "min-w-32")}
+          >
+            {t("إرسال الطلب")}
+          </button>
+          <Link href={cancelHref} className={btn.secondary}>{t("إلغاء")}</Link>
+        </div>
+        {state.error ? (
+          <p role="alert" className="text-[13px] leading-5 text-danger-fg">{t(state.error)}</p>
+        ) : (
+          <p className="text-[13px] leading-5 text-fg-3">{t("يوصل للمسؤول للاعتماد.")}</p>
+        )}
+      </div>
     </form>
   );
 }

@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Plus } from "lucide-react";
 import { requireAdmin } from "@/lib/auth";
 import { adminDb } from "@/lib/supabase/admin";
-import { EmptyState, PageHeader, cx } from "@/components/ui";
+import { PageHeader, TabLinks, btn } from "@/components/ui";
 import { statusesForLabel, type UserLabelKey } from "@/features/tickets/labels";
-import { TicketCard, type TicketCardData } from "@/features/tickets/TicketCard";
+import type { TicketCardData } from "@/features/tickets/TicketCard";
 import { getI18n } from "@/lib/i18n/server";
+import { ScopeSwitch, TicketsTable } from "./TicketsTable";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -21,7 +23,7 @@ const TABS: { key: UserLabelKey; label: string; labels: UserLabelKey[] }[] = [
 
 export default async function AdminTicketsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   await requireAdmin("/app/tickets");
-  const { t } = await getI18n();
+  const { t, locale } = await getI18n();
   const { tab: rawTab } = await searchParams;
   const tab = TABS.find((t) => t.key === rawTab) ?? TABS[0];
   const db = adminDb();
@@ -51,29 +53,24 @@ export default async function AdminTicketsPage({ searchParams }: { searchParams:
 
   return (
     <div>
-      <PageHeader title={t("طلبات التطوير")} subtitle={t("اعتمد أو ارفض طلبات التعديل على المنصة.")} />
-      <div role="tablist" className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        {TABS.map((tb, i) => (
-          <Link
-            key={tb.key}
-            role="tab"
-            aria-selected={tb.key === tab.key}
-            href={`/app/tickets?tab=${tb.key}`}
-            className={cx(
-              "flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 font-medium",
-              tb.key === tab.key ? "bg-brand-50 text-brand-300 ring-1 ring-inset ring-brand-200" : "bg-white text-slate-700 ring-1 ring-slate-200",
-            )}
-          >
-            {t(tb.label)}
-            <span className={cx("rounded-full px-2 text-sm", tb.key === tab.key ? "bg-brand-100" : "bg-slate-100")}>{counts[i]}</span>
+      <PageHeader
+        title={t("طلبات التطوير")}
+        subtitle={t("اطلب أي تعديل على المنصة بكلامك، والمسؤول يعتمده.")}
+        action={
+          <Link href="/app/tickets/new" className={btn.primary}>
+            <Plus aria-hidden className="size-4" />
+            {t("طلب جديد")}
           </Link>
-        ))}
+        }
+      />
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <TabLinks
+          label={t("حالة الطلب")}
+          items={TABS.map((tb, i) => ({ href: `/app/tickets?tab=${tb.key}`, label: t(tb.label), count: counts[i], active: tb.key === tab.key }))}
+        />
+        <ScopeSwitch mine={false} t={t} />
       </div>
-      {tickets.length === 0 ? (
-        <EmptyState title={t("لا توجد طلبات هنا")} />
-      ) : (
-        <div className="space-y-3">{tickets.map((t) => <TicketCard key={t.id} t={t} showFriendly={false} />)}</div>
-      )}
+      <TicketsTable tickets={tickets} t={t} locale={locale} requester empty={t("لا توجد طلبات هنا")} />
     </div>
   );
 }
