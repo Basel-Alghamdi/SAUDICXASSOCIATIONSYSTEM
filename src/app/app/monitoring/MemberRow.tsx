@@ -45,7 +45,7 @@ export function MemberRow({ r, nextEvent }: { r: Row; nextEvent: string | null }
   const [body, setBody] = useState("حبينا نطمئن عليك ونسمع منك: وش أكثر شي يفيدك من الجمعية هالفترة؟ يسعدنا نرتب لك اللي يناسبك.");
   const { pending, run, note } = useRun();
   return (
-    <li className="rounded-3xl border border-night-700 bg-night-900/90 p-4">
+    <li className="min-w-0 rounded-3xl border border-night-700 bg-night-900/90 p-4">
       <button className="flex w-full items-center gap-3 text-start" onClick={() => setOpen(!open)} aria-expanded={open}>
         <span className="min-w-0 flex-1">
           <span className="block font-black">{r.name} {r.isDemo && <span className="text-xs font-normal text-violet-300">· تجريبي</span>}</span>
