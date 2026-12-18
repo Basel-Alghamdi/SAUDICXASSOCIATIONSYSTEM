@@ -10,7 +10,7 @@ const OLD_NAMES = ["مساعد مدار"]; // found by name when .env has no age
 // Fallback Saudi Arabic voice from the ElevenLabs library: «Sultan - Natural Saudi» (needs voices_write to add).
 const VOICE = { id: "UF91E28OCq9e1PjZKjWd", ownerId: "05ae8743448b28e34f6ae44d57ca2e337b27c4ba0491ef828ec5e65430a447ac", name: "Sultan - Natural Saudi" };
 const TTS_MODEL = "eleven_flash_v2_5"; // low latency, supports Arabic
-const LLM_CANDIDATES = ["claude-haiku-4-5", "gemini-2.5-flash", "gpt-4.1-mini"]; // first one the API accepts
+const LLM_CANDIDATES = ["claude-haiku-5-5", "claude-haiku-4-5", "gemini-2.5-flash", "gpt-4.1-mini"]; // first one the API accepts
 
 const key = process.env.ELEVENLABS_API_KEY;
 if (!key) {
