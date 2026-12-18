@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireStaff } from "@/lib/auth";
 import { adminDb } from "@/lib/supabase/admin";
 import { Card, btn } from "@/components/ui";
+import { Plus } from "lucide-react";
 import { TicketCard, type TicketCardData } from "@/features/tickets/TicketCard";
 import { countActiveMemberships } from "@/features/memberships/activeCount";
 
@@ -56,26 +57,26 @@ export default async function HomePage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">أهلاً {staff.fullName.split(" ")[0]} 👋</h1>
+        <h1 className="text-2xl font-bold sm:text-3xl">أهلاً {staff.fullName.split(" ")[0]}</h1>
         <p className="mt-1 text-slate-600">وش تبغى نطوّر في المنصة اليوم؟</p>
       </div>
 
       <Link
         href="/app/tickets/new"
-        className="flex items-center justify-between gap-4 rounded-2xl bg-gradient-to-l from-brand-600 to-brand-800 p-5 text-snow shadow-md transition active:scale-[.99]"
+        className="group flex items-center justify-between gap-4 rounded-2xl border border-brand-200 bg-brand-50 p-5 transition hover:border-brand-500 active:scale-[.99]"
       >
         <div>
           <p className="text-xl font-bold">طلب جديد</p>
-          <p className="mt-1 text-snow/80">اكتب أي تعديل تبغاه على المنصة بكلامك، ويتنفّذ بعد الاعتماد.</p>
+          <p className="mt-1 text-mist">اكتب أي تعديل تبغاه على المنصة بكلامك، ويتنفّذ بعد الاعتماد.</p>
         </div>
-        <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-full bg-snow/20 text-2xl">+</span>
+        <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-indigo-500 text-on-accent transition group-hover:bg-brand-800"><Plus className="size-5" /></span>
       </Link>
 
       {admin && (
         <Card>
           <dl className="flex items-center justify-between gap-4">
             <dt className="text-lg font-bold">الأعضاء الفاعلون</dt>
-            <dd className="text-3xl font-bold text-cyan-300">{activeMemberships ?? "—"}</dd>
+            <dd className="text-3xl font-bold tabular-nums">{activeMemberships ?? "—"}</dd>
           </dl>
           <p className="mt-1 text-sm text-slate-500">
             {activeMemberships === null ? "تعذّر تحميل العدد حالياً." : "عدد العضويات النشطة حالياً."}

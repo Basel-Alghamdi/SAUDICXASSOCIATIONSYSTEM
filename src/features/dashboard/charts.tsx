@@ -2,7 +2,8 @@
 // thin bars with 4px rounded tops on the baseline, recessive grid, hover tooltip per bar (<title>).
 
 type Tone = "cyan" | "violet" | "mint";
-const FILL: Record<Tone, string> = { cyan: "#7deaff", violet: "#b9a0ff", mint: "#8ef0cf" };
+// Theme variables, so charts follow light/dark mode.
+const FILL: Record<Tone, string> = { cyan: "var(--color-indigo-500)", violet: "var(--color-violet-300)", mint: "var(--color-mint-300)" };
 
 function niceMax(v: number) {
   if (v <= 0) return 1;
@@ -31,8 +32,8 @@ export function BarChart({ labels, values, format, tone = "cyan", title, max }: 
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={title} className="h-auto w-full" style={{ direction: "ltr" }}>
         {ticks.map((t) => (
           <g key={t}>
-            <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} stroke="#1a1f45" strokeWidth={1} />
-            <text x={W - padR + 6} y={y(t) + 4} fontSize={14} fill="#9ba7cf">{format(t)}</text>
+            <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} style={{ stroke: "var(--color-slate-200)" }} strokeWidth={1} />
+            <text x={W - padR + 6} y={y(t) + 4} fontSize={14} style={{ fill: "var(--color-slate-500)" }}>{format(t)}</text>
           </g>
         ))}
         {values.map((v, i) => {
@@ -48,17 +49,17 @@ export function BarChart({ labels, values, format, tone = "cyan", title, max }: 
               {h > 0 && (
                 <path
                   d={`M${x},${padT + plotH} V${padT + plotH - h + Math.min(4, h)} Q${x},${padT + plotH - h} ${x + Math.min(4, bw / 2)},${padT + plotH - h} H${x + bw - Math.min(4, bw / 2)} Q${x + bw},${padT + plotH - h} ${x + bw},${padT + plotH - h + Math.min(4, h)} V${padT + plotH} Z`}
-                  fill={FILL[tone]}
+                  style={{ fill: FILL[tone] }}
                   pointerEvents="none"
                 />
               )}
               {i % every === 0 && (
-                <text x={x + bw / 2} y={H - 8} fontSize={14} fill="#9ba7cf" textAnchor="middle">{labels[i]}</text>
+                <text x={x + bw / 2} y={H - 8} fontSize={14} style={{ fill: "var(--color-slate-500)" }} textAnchor="middle">{labels[i]}</text>
               )}
             </g>
           );
         })}
-        <line x1={padL} x2={W - padR} y1={padT + plotH} y2={padT + plotH} stroke="#2c3468" strokeWidth={1} />
+        <line x1={padL} x2={W - padR} y1={padT + plotH} y2={padT + plotH} style={{ stroke: "var(--color-slate-300)" }} strokeWidth={1} />
       </svg>
     </figure>
   );

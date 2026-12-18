@@ -27,7 +27,7 @@ export default async function StatusPage({ params, searchParams }: { params: Pro
     <div className="mx-auto max-w-xl space-y-4">
       {sp.new && (
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
-          <p className="font-bold">تم استلام طلبك ✅</p>
+          <p className="font-bold">تم استلام طلبك</p>
           <p className="mt-1">أرسلنا لك بريداً فيه رابط هذه الصفحة لمتابعة طلبك.</p>
         </div>
       )}
@@ -49,7 +49,7 @@ export default async function StatusPage({ params, searchParams }: { params: Pro
         {app.status === "rejected" && app.rejected_reason && <p className="mt-4 text-slate-700">{app.rejected_reason}</p>}
         {app.status === "completed" && ms && (
           <div className="mt-5 rounded-xl bg-emerald-50 p-4 text-emerald-950">
-            <p className="text-lg font-bold">{sp.paid ? "تم الدفع وتفعيل عضويتك 🎉" : "عضويتك مفعّلة 🎉"}</p>
+            <p className="text-lg font-bold">{sp.paid ? "تم الدفع وتفعيل عضويتك" : "عضويتك مفعّلة"}</p>
             <p className="mt-1">رقم العضوية: <strong className="ltr">{ms.membership_number}</strong></p>
             <p>سارية حتى: <strong>{formatDate(ms.ends_at)}</strong></p>
             <p className="mt-1 text-sm">أرسلنا لك رسالة ترحيب على بريدك.</p>

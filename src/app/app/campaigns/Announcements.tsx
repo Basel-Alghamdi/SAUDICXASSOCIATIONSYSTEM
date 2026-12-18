@@ -26,7 +26,7 @@ export function AnnouncementForm() {
         });
       }}
     >
-      <input value={text} onChange={(e) => setText(e.target.value)} maxLength={300} placeholder="مثال: التسجيل في ملتقى الشتاء مفتوح الآن 🎉" className="min-h-12 w-full rounded-2xl border border-night-700 bg-night-950 px-4" aria-label="نص الإعلان" />
+      <input value={text} onChange={(e) => setText(e.target.value)} maxLength={300} placeholder="مثال: التسجيل في ملتقى الشتاء مفتوح الآن" className="min-h-12 w-full rounded-2xl border border-night-700 bg-night-950 px-4" aria-label="نص الإعلان" />
       <div className="grid gap-2 sm:grid-cols-3">
         <select value={tone} onChange={(e) => setTone(e.target.value as typeof tone)} className="min-h-12 rounded-2xl border border-night-700 bg-night-950 px-3" aria-label="النوع">
           <option value="info">معلومة</option>

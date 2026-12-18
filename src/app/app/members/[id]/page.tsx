@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Award } from "lucide-react";
 import { notFound } from "next/navigation";
 import { requireMembersAccess } from "@/lib/auth";
 import { adminDb } from "@/lib/supabase/admin";
@@ -142,7 +143,7 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
                     <span className="block truncate font-semibold">{c.program_title}</span>
                     <span className="text-sm text-slate-500">{formatDate(c.event_date)} · {hoursLabel(Number(c.cpd_hours))}</span>
                   </span>
-                  <Link href={`/verify/${c.verify_code}`} className="shrink-0 text-sm text-cyan-300 underline">🎓 الشهادة</Link>
+                  <Link href={`/verify/${c.verify_code}`} className="shrink-0 text-sm text-cyan-300 underline"><Award aria-hidden className="inline size-4 align-[-2px]" strokeWidth={1.75} /> الشهادة</Link>
                 </li>
               ))}
             </ul>

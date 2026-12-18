@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MapPin, Pencil } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireStaff } from "@/lib/auth";
@@ -31,10 +32,10 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
         <Eyebrow>{EVENT_KINDS[ev.kind]} · {AUDIENCES[ev.audience]}</Eyebrow>
         <h1 className="text-2xl font-black sm:text-3xl">{ev.title}</h1>
         <p className="mt-1 text-mist">{formatEventDate(ev.starts_at)}</p>
-        <p className="text-mist">📍 {placeLabel(ev)}</p>
+        <p className="flex items-center gap-1.5 text-mist"><MapPin aria-hidden className="size-4" strokeWidth={1.75} /> {placeLabel(ev)}</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {ev.is_demo && <DemoBadge />}
-          <Link href={`/app/events/${ev.id}/edit`} className={btn.ghost}>✏️ تعديل</Link>
+          <Link href={`/app/events/${ev.id}/edit`} className={btn.ghost}><Pencil aria-hidden className="size-4" strokeWidth={1.75} /> تعديل</Link>
         </div>
       </header>
 

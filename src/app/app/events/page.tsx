@@ -40,7 +40,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
           ["upcoming", `القادمة (${upcoming.length})`],
           ["past", `السابقة (${past.length})`],
         ].map(([k, label]) => (
-          <Link key={k} href={`/app/events?tab=${k}`} aria-current={tab === k ? "page" : undefined} className={cx("flex min-h-11 items-center rounded-full px-4 font-medium", tab === k ? "bg-indigo-500 text-snow" : "border border-night-700 text-mist")}>
+          <Link key={k} href={`/app/events?tab=${k}`} aria-current={tab === k ? "page" : undefined} className={cx("flex min-h-11 items-center rounded-full px-4 font-medium", tab === k ? "bg-brand-50 text-brand-300 ring-1 ring-inset ring-brand-200" : "border border-night-700 text-mist")}>
             {label}
           </Link>
         ))}

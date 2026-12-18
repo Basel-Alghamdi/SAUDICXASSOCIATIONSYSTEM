@@ -47,7 +47,7 @@ export function EventForm({ id, defaults }: { id?: string; defaults: EventFormDe
         "النوع",
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {Object.entries(EVENT_KINDS).map(([k, label]) => (
-            <label key={k} className="flex min-h-12 cursor-pointer items-center justify-center rounded-full border border-night-700 px-3 text-center has-checked:border-cyan-300 has-checked:bg-indigo-500">
+            <label key={k} className="flex min-h-12 cursor-pointer items-center justify-center rounded-full border border-night-700 px-3 text-center has-checked:border-brand-500 has-checked:bg-brand-50 has-checked:text-brand-300">
               <input type="radio" name="kind" value={k} defaultChecked={(v("kind") || "event") === k} className="sr-only" />
               {label}
             </label>
@@ -68,7 +68,7 @@ export function EventForm({ id, defaults }: { id?: string; defaults: EventFormDe
         "طريقة الحضور",
         <div className="grid grid-cols-2 gap-2">
           {[["in_person", "حضوري"], ["online", "عن بُعد"]].map(([k, label]) => (
-            <label key={k} className="flex min-h-12 cursor-pointer items-center justify-center rounded-full border border-night-700 has-checked:border-cyan-300 has-checked:bg-indigo-500">
+            <label key={k} className="flex min-h-12 cursor-pointer items-center justify-center rounded-full border border-night-700 has-checked:border-brand-500 has-checked:bg-brand-50 has-checked:text-brand-300">
               <input type="radio" name="mode" value={k} checked={mode === k} onChange={() => setMode(k)} className="sr-only" />
               {label}
             </label>

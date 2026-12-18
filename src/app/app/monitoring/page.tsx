@@ -46,7 +46,7 @@ export default async function MonitoringPage({ searchParams }: { searchParams: P
 
       <nav className="mb-3 flex gap-2" aria-label="المستوى">
         {(["high", "medium", "low"] as Level[]).map((l) => (
-          <Link key={l} href={`/app/monitoring?level=${l}`} aria-current={l === level ? "page" : undefined} className={cx("flex min-h-11 items-center gap-2 rounded-full px-4", l === level ? "bg-indigo-500 text-snow" : "border border-night-700 text-mist")}>
+          <Link key={l} href={`/app/monitoring?level=${l}`} aria-current={l === level ? "page" : undefined} className={cx("flex min-h-11 items-center gap-2 rounded-full px-4", l === level ? "bg-brand-50 text-brand-300 ring-1 ring-inset ring-brand-200" : "border border-night-700 text-mist")}>
             {LEVELS[l].label} <span className="font-latin">{counts[l]}</span>
           </Link>
         ))}

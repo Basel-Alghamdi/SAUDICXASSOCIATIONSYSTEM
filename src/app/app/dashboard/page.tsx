@@ -40,7 +40,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <Link
             key={p.label}
             href={`/app/dashboard?from=${p.from}&to=${p.to}`}
-            className={cx("flex min-h-11 items-center rounded-full px-4 text-sm", range.from === p.from && range.to === p.to ? "bg-indigo-500 text-snow" : "border border-night-700 text-mist")}
+            className={cx("flex min-h-11 items-center rounded-full px-4 text-sm", range.from === p.from && range.to === p.to ? "bg-brand-50 text-brand-300 ring-1 ring-inset ring-brand-200" : "border border-night-700 text-mist")}
           >
             {p.label}
           </Link>
@@ -54,7 +54,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
           <input type="date" name="to" defaultValue={range.to} className="ms-1 min-h-11 rounded-2xl border border-night-700 bg-night-950 px-3 text-snow" />
         </label>
         <button className={cx(btn.secondary, "min-h-11")}>عرض</button>
-        <a href={`/app/dashboard/export?${qs}`} className={cx(btn.ghost, "ms-auto text-cyan-300")}>⬇︎ تصدير CSV</a>
+        <a href={`/app/dashboard/export?${qs}`} className={cx(btn.ghost, "ms-auto")}>تصدير CSV</a>
       </form>
 
       <Eyebrow>الآن</Eyebrow>

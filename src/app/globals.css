@@ -4,101 +4,384 @@
  * Madar design system ("Night"), from the Madar landing page design (ds/madar/tokens.json).
  * The DS tokens are exposed as Tailwind colours (bg-night-900, text-snow, text-mist, bg-indigo-500, text-cyan-300,
  * text-mint-300, bg-cream-200, text-coral-400, text-ink …).
+ * Every colour is a CSS variable with a dark and a light value (see the theme blocks below).
  * The generic Tailwind scales used across the app (white, slate, brand, amber, emerald, rose, sky, violet) are remapped
  * onto the DS so every page, old and new, renders in the same system:
  *   white  → night-900 (cards)        slate-50…300 → night surfaces/borders     slate-500…900 → mist…snow (text)
  *   brand  → indigo (buttons, active)  amber → cream   emerald → mint   rose → coral   sky → cyan   violet → violet
  * New code should prefer the DS names directly.
  */
-@theme {
+@theme inline {
   --font-sans: var(--font-favorit), "ABC Favorit Arabic", Tahoma, system-ui, sans-serif;
   --font-latin: var(--font-coco), "Coco Gothic Pro", Arial, sans-serif;
-
-  /* DS tokens */
-  --color-night-950: #04050d;
-  --color-night-900: #0a0c1f;
-  --color-night-800: #10142e;
-  --color-night-700: #1a1f45;
-  --color-snow: #f5fbff;
-  --color-mist: #b7c3e3;
-  --color-indigo-500: #5a3cf0;
-  --color-indigo-800: #2a1785;
-  --color-violet-300: #b9a0ff;
-  --color-cyan-300: #7deaff;
-  --color-cyan-500: #19b7d9;
-  --color-mint-300: #8ef0cf;
-  --color-cream-200: #ffeab0;
-  --color-coral-400: #ff8a7a;
-  --color-ink: #0b1030;
-  --color-slate-ink: #3b4468;
 
   --radius-ds-md: 16px;
   --radius-ds-lg: 32px;
 
-  /* Remapped generic scales */
-  --color-white: #0a0c1f;
-  --color-slate-50: #0e1130;
-  --color-slate-100: #151a3d;
-  --color-slate-200: #1a1f45;
-  --color-slate-300: #2c3468;
-  --color-slate-400: #7b86b3;
-  --color-slate-500: #9ba7cf;
-  --color-slate-600: #b7c3e3;
-  --color-slate-700: #d3dcf3;
-  --color-slate-800: #e8eefb;
-  --color-slate-900: #f5fbff;
+  --color-night-950: var(--m-night-950);
+  --color-night-900: var(--m-night-900);
+  --color-night-800: var(--m-night-800);
+  --color-night-700: var(--m-night-700);
+  --color-snow: var(--m-snow);
+  --color-mist: var(--m-mist);
+  --color-indigo-500: var(--m-indigo-500);
+  --color-indigo-800: var(--m-indigo-800);
+  --color-violet-300: var(--m-violet-300);
+  --color-cyan-300: var(--m-cyan-300);
+  --color-cyan-500: var(--m-cyan-500);
+  --color-mint-300: var(--m-mint-300);
+  --color-cream-200: var(--m-cream-200);
+  --color-coral-400: var(--m-coral-400);
+  --color-ink: var(--m-ink);
+  --color-slate-ink: var(--m-slate-ink);
+  --color-white: var(--m-white);
+  --color-slate-50: var(--m-slate-50);
+  --color-slate-100: var(--m-slate-100);
+  --color-slate-200: var(--m-slate-200);
+  --color-slate-300: var(--m-slate-300);
+  --color-slate-400: var(--m-slate-400);
+  --color-slate-500: var(--m-slate-500);
+  --color-slate-600: var(--m-slate-600);
+  --color-slate-700: var(--m-slate-700);
+  --color-slate-800: var(--m-slate-800);
+  --color-slate-900: var(--m-slate-900);
+  --color-brand-50: var(--m-brand-50);
+  --color-brand-100: var(--m-brand-100);
+  --color-brand-200: var(--m-brand-200);
+  --color-brand-300: var(--m-brand-300);
+  --color-brand-500: var(--m-brand-500);
+  --color-brand-600: var(--m-brand-600);
+  --color-brand-700: var(--m-brand-700);
+  --color-brand-800: var(--m-brand-800);
+  --color-brand-900: var(--m-brand-900);
+  --color-amber-50: var(--m-amber-50);
+  --color-amber-100: var(--m-amber-100);
+  --color-amber-200: var(--m-amber-200);
+  --color-amber-300: var(--m-amber-300);
+  --color-amber-700: var(--m-amber-700);
+  --color-amber-800: var(--m-amber-800);
+  --color-amber-900: var(--m-amber-900);
+  --color-amber-950: var(--m-amber-950);
+  --color-emerald-50: var(--m-emerald-50);
+  --color-emerald-100: var(--m-emerald-100);
+  --color-emerald-200: var(--m-emerald-200);
+  --color-emerald-700: var(--m-emerald-700);
+  --color-emerald-800: var(--m-emerald-800);
+  --color-emerald-900: var(--m-emerald-900);
+  --color-emerald-950: var(--m-emerald-950);
+  --color-rose-50: var(--m-rose-50);
+  --color-rose-100: var(--m-rose-100);
+  --color-rose-200: var(--m-rose-200);
+  --color-rose-400: var(--m-rose-400);
+  --color-rose-500: var(--m-rose-500);
+  --color-rose-600: var(--m-rose-600);
+  --color-rose-700: var(--m-rose-700);
+  --color-rose-800: var(--m-rose-800);
+  --color-rose-900: var(--m-rose-900);
+  --color-sky-50: var(--m-sky-50);
+  --color-sky-100: var(--m-sky-100);
+  --color-sky-200: var(--m-sky-200);
+  --color-sky-900: var(--m-sky-900);
+  --color-violet-50: var(--m-violet-50);
+  --color-violet-100: var(--m-violet-100);
+  --color-violet-800: var(--m-violet-800);
+  --color-violet-900: var(--m-violet-900);
+  --color-on-accent: #ffffff;
+  --color-paper: #ffffff;
+  --color-paper-ink: #0b1030;
+}
 
-  --color-brand-50: #120f35;
-  --color-brand-100: #1d1660;
-  --color-brand-200: #33259a;
-  --color-brand-300: #7deaff;
-  --color-brand-500: #7d63ff;
-  --color-brand-600: #6a4ef5;
-  --color-brand-700: #5a3cf0;
-  --color-brand-800: #4a2fd6;
-  --color-brand-900: #2a1785;
-
-  --color-amber-50: #1f1b0e;
-  --color-amber-100: #2c2613;
-  --color-amber-200: #4a3f1c;
-  --color-amber-300: #ffeab0;
-  --color-amber-700: #ffeab0;
-  --color-amber-800: #ffeab0;
-  --color-amber-900: #ffeab0;
-  --color-amber-950: #0b1030;
-
-  --color-emerald-50: #0b211d;
-  --color-emerald-100: #0f2e27;
-  --color-emerald-200: #1d4c40;
-  --color-emerald-700: #8ef0cf;
-  --color-emerald-800: #8ef0cf;
-  --color-emerald-900: #8ef0cf;
-  --color-emerald-950: #8ef0cf;
-
-  --color-rose-50: #261216;
-  --color-rose-100: #36171c;
-  --color-rose-200: #5c2a2f;
-  --color-rose-400: #ff8a7a;
-  --color-rose-500: #a8392f;
-  --color-rose-600: #c2453a;
-  --color-rose-700: #ff8a7a;
-  --color-rose-800: #ff8a7a;
-  --color-rose-900: #ff8a7a;
-
-  --color-sky-50: #0b2230;
-  --color-sky-100: #0f2c3d;
-  --color-sky-200: #184a63;
-  --color-sky-900: #7deaff;
-
-  --color-violet-50: #171236;
-  --color-violet-100: #221a4d;
-  --color-violet-800: #b9a0ff;
-  --color-violet-900: #b9a0ff;
+/* Theme values. Dark is the default; light follows the system unless the user picked one (data-theme on <html>).
+   `.theme-dark` pins a subtree (the public landing page) to dark. */
+:root, .theme-dark {
+  color-scheme: dark;
+  --m-night-950: #0c0e14;
+  --m-night-900: #13161f;
+  --m-night-800: #191d28;
+  --m-night-700: #262b39;
+  --m-snow: #eceef3;
+  --m-mist: #9ba2b4;
+  --m-indigo-500: #6656e0;
+  --m-indigo-800: #3d3196;
+  --m-violet-300: #b0a6f0;
+  --m-cyan-300: #a39cf5;
+  --m-cyan-500: #4fb3cf;
+  --m-mint-300: #6fcf9f;
+  --m-cream-200: #e3c26e;
+  --m-coral-400: #ec8a7c;
+  --m-ink: #0c0e14;
+  --m-slate-ink: #3b4468;
+  --m-white: #13161f;
+  --m-slate-50: #171a24;
+  --m-slate-100: #1d212d;
+  --m-slate-200: #262b39;
+  --m-slate-300: #353b4c;
+  --m-slate-400: #6b7285;
+  --m-slate-500: #878ea0;
+  --m-slate-600: #a3a9b8;
+  --m-slate-700: #c5c9d4;
+  --m-slate-800: #dde0e7;
+  --m-slate-900: #eceef3;
+  --m-brand-50: #1b1930;
+  --m-brand-100: #24213f;
+  --m-brand-200: #3a3466;
+  --m-brand-300: #a39cf5;
+  --m-brand-500: #7a6ced;
+  --m-brand-600: #6e60e6;
+  --m-brand-700: #6656e0;
+  --m-brand-800: #5546c9;
+  --m-brand-900: #3d3196;
+  --m-amber-50: #221d12;
+  --m-amber-100: #2a2416;
+  --m-amber-200: #453a1f;
+  --m-amber-300: #e3c26e;
+  --m-amber-700: #e3c26e;
+  --m-amber-800: #e3c26e;
+  --m-amber-900: #e3c26e;
+  --m-amber-950: #0c0e14;
+  --m-emerald-50: #12201b;
+  --m-emerald-100: #16271f;
+  --m-emerald-200: #224536;
+  --m-emerald-700: #6fcf9f;
+  --m-emerald-800: #6fcf9f;
+  --m-emerald-900: #6fcf9f;
+  --m-emerald-950: #6fcf9f;
+  --m-rose-50: #251517;
+  --m-rose-100: #2e191c;
+  --m-rose-200: #4d2a2e;
+  --m-rose-400: #ec8a7c;
+  --m-rose-500: #c4483d;
+  --m-rose-600: #b8423a;
+  --m-rose-700: #ec8a7c;
+  --m-rose-800: #ec8a7c;
+  --m-rose-900: #ec8a7c;
+  --m-sky-50: #122029;
+  --m-sky-100: #162733;
+  --m-sky-200: #22414f;
+  --m-sky-900: #8cc8e0;
+  --m-violet-50: #1b1930;
+  --m-violet-100: #24213f;
+  --m-violet-800: #b0a6f0;
+  --m-violet-900: #b0a6f0;
+}
+@media (prefers-color-scheme: light) {
+:root:not([data-theme="dark"]) {
+  color-scheme: light;
+  --m-night-950: #f5f6f8;
+  --m-night-900: #ffffff;
+  --m-night-800: #f0f1f4;
+  --m-night-700: #e2e4ea;
+  --m-snow: #151821;
+  --m-mist: #5d6475;
+  --m-indigo-500: #5847d6;
+  --m-indigo-800: #3d3196;
+  --m-violet-300: #5f4bc9;
+  --m-cyan-300: #4a3bc4;
+  --m-cyan-500: #1f8aa8;
+  --m-mint-300: #13805a;
+  --m-cream-200: #93600b;
+  --m-coral-400: #c2412f;
+  --m-ink: #ffffff;
+  --m-slate-ink: #3b4468;
+  --m-white: #ffffff;
+  --m-slate-50: #f7f8fa;
+  --m-slate-100: #eff1f4;
+  --m-slate-200: #e2e4ea;
+  --m-slate-300: #cdd1da;
+  --m-slate-400: #9aa0ad;
+  --m-slate-500: #6b7282;
+  --m-slate-600: #4d5463;
+  --m-slate-700: #363c49;
+  --m-slate-800: #232733;
+  --m-slate-900: #151821;
+  --m-brand-50: #f2f0fd;
+  --m-brand-100: #e6e2fb;
+  --m-brand-200: #cbc3f5;
+  --m-brand-300: #4a3bc4;
+  --m-brand-500: #6e60e6;
+  --m-brand-600: #6252dd;
+  --m-brand-700: #5847d6;
+  --m-brand-800: #4b3bc0;
+  --m-brand-900: #3d3196;
+  --m-amber-50: #fdf7e9;
+  --m-amber-100: #fbefd2;
+  --m-amber-200: #f1dca5;
+  --m-amber-300: #93600b;
+  --m-amber-700: #7d520a;
+  --m-amber-800: #7d520a;
+  --m-amber-900: #6b4608;
+  --m-amber-950: #ffffff;
+  --m-emerald-50: #ecf8f2;
+  --m-emerald-100: #d9f1e5;
+  --m-emerald-200: #b3e2ca;
+  --m-emerald-700: #13805a;
+  --m-emerald-800: #0f6b4b;
+  --m-emerald-900: #0c5a3f;
+  --m-emerald-950: #0c5a3f;
+  --m-rose-50: #fdf0ee;
+  --m-rose-100: #fbe3df;
+  --m-rose-200: #f4c6bf;
+  --m-rose-400: #c2412f;
+  --m-rose-500: #c2412f;
+  --m-rose-600: #b03a2a;
+  --m-rose-700: #a33626;
+  --m-rose-800: #8f2f21;
+  --m-rose-900: #7d291d;
+  --m-sky-50: #eef6fa;
+  --m-sky-100: #dcedf5;
+  --m-sky-200: #b7d9ea;
+  --m-sky-900: #155a75;
+  --m-violet-50: #f2f0fd;
+  --m-violet-100: #e6e2fb;
+  --m-violet-800: #4a3bc4;
+  --m-violet-900: #3d3196;
+}
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --m-night-950: #f5f6f8;
+  --m-night-900: #ffffff;
+  --m-night-800: #f0f1f4;
+  --m-night-700: #e2e4ea;
+  --m-snow: #151821;
+  --m-mist: #5d6475;
+  --m-indigo-500: #5847d6;
+  --m-indigo-800: #3d3196;
+  --m-violet-300: #5f4bc9;
+  --m-cyan-300: #4a3bc4;
+  --m-cyan-500: #1f8aa8;
+  --m-mint-300: #13805a;
+  --m-cream-200: #93600b;
+  --m-coral-400: #c2412f;
+  --m-ink: #ffffff;
+  --m-slate-ink: #3b4468;
+  --m-white: #ffffff;
+  --m-slate-50: #f7f8fa;
+  --m-slate-100: #eff1f4;
+  --m-slate-200: #e2e4ea;
+  --m-slate-300: #cdd1da;
+  --m-slate-400: #9aa0ad;
+  --m-slate-500: #6b7282;
+  --m-slate-600: #4d5463;
+  --m-slate-700: #363c49;
+  --m-slate-800: #232733;
+  --m-slate-900: #151821;
+  --m-brand-50: #f2f0fd;
+  --m-brand-100: #e6e2fb;
+  --m-brand-200: #cbc3f5;
+  --m-brand-300: #4a3bc4;
+  --m-brand-500: #6e60e6;
+  --m-brand-600: #6252dd;
+  --m-brand-700: #5847d6;
+  --m-brand-800: #4b3bc0;
+  --m-brand-900: #3d3196;
+  --m-amber-50: #fdf7e9;
+  --m-amber-100: #fbefd2;
+  --m-amber-200: #f1dca5;
+  --m-amber-300: #93600b;
+  --m-amber-700: #7d520a;
+  --m-amber-800: #7d520a;
+  --m-amber-900: #6b4608;
+  --m-amber-950: #ffffff;
+  --m-emerald-50: #ecf8f2;
+  --m-emerald-100: #d9f1e5;
+  --m-emerald-200: #b3e2ca;
+  --m-emerald-700: #13805a;
+  --m-emerald-800: #0f6b4b;
+  --m-emerald-900: #0c5a3f;
+  --m-emerald-950: #0c5a3f;
+  --m-rose-50: #fdf0ee;
+  --m-rose-100: #fbe3df;
+  --m-rose-200: #f4c6bf;
+  --m-rose-400: #c2412f;
+  --m-rose-500: #c2412f;
+  --m-rose-600: #b03a2a;
+  --m-rose-700: #a33626;
+  --m-rose-800: #8f2f21;
+  --m-rose-900: #7d291d;
+  --m-sky-50: #eef6fa;
+  --m-sky-100: #dcedf5;
+  --m-sky-200: #b7d9ea;
+  --m-sky-900: #155a75;
+  --m-violet-50: #f2f0fd;
+  --m-violet-100: #e6e2fb;
+  --m-violet-800: #4a3bc4;
+  --m-violet-900: #3d3196;
+}
+.theme-dark {
+  color-scheme: dark;
+  --m-night-950: #0c0e14;
+  --m-night-900: #13161f;
+  --m-night-800: #191d28;
+  --m-night-700: #262b39;
+  --m-snow: #eceef3;
+  --m-mist: #9ba2b4;
+  --m-indigo-500: #6656e0;
+  --m-indigo-800: #3d3196;
+  --m-violet-300: #b0a6f0;
+  --m-cyan-300: #a39cf5;
+  --m-cyan-500: #4fb3cf;
+  --m-mint-300: #6fcf9f;
+  --m-cream-200: #e3c26e;
+  --m-coral-400: #ec8a7c;
+  --m-ink: #0c0e14;
+  --m-slate-ink: #3b4468;
+  --m-white: #13161f;
+  --m-slate-50: #171a24;
+  --m-slate-100: #1d212d;
+  --m-slate-200: #262b39;
+  --m-slate-300: #353b4c;
+  --m-slate-400: #6b7285;
+  --m-slate-500: #878ea0;
+  --m-slate-600: #a3a9b8;
+  --m-slate-700: #c5c9d4;
+  --m-slate-800: #dde0e7;
+  --m-slate-900: #eceef3;
+  --m-brand-50: #1b1930;
+  --m-brand-100: #24213f;
+  --m-brand-200: #3a3466;
+  --m-brand-300: #a39cf5;
+  --m-brand-500: #7a6ced;
+  --m-brand-600: #6e60e6;
+  --m-brand-700: #6656e0;
+  --m-brand-800: #5546c9;
+  --m-brand-900: #3d3196;
+  --m-amber-50: #221d12;
+  --m-amber-100: #2a2416;
+  --m-amber-200: #453a1f;
+  --m-amber-300: #e3c26e;
+  --m-amber-700: #e3c26e;
+  --m-amber-800: #e3c26e;
+  --m-amber-900: #e3c26e;
+  --m-amber-950: #0c0e14;
+  --m-emerald-50: #12201b;
+  --m-emerald-100: #16271f;
+  --m-emerald-200: #224536;
+  --m-emerald-700: #6fcf9f;
+  --m-emerald-800: #6fcf9f;
+  --m-emerald-900: #6fcf9f;
+  --m-emerald-950: #6fcf9f;
+  --m-rose-50: #251517;
+  --m-rose-100: #2e191c;
+  --m-rose-200: #4d2a2e;
+  --m-rose-400: #ec8a7c;
+  --m-rose-500: #c4483d;
+  --m-rose-600: #b8423a;
+  --m-rose-700: #ec8a7c;
+  --m-rose-800: #ec8a7c;
+  --m-rose-900: #ec8a7c;
+  --m-sky-50: #122029;
+  --m-sky-100: #162733;
+  --m-sky-200: #22414f;
+  --m-sky-900: #8cc8e0;
+  --m-violet-50: #1b1930;
+  --m-violet-100: #24213f;
+  --m-violet-800: #b0a6f0;
+  --m-violet-900: #b0a6f0;
 }
 
 html {
   -webkit-text-size-adjust: 100%;
-  color-scheme: dark;
 }
 
 body {
@@ -113,21 +396,18 @@ body {
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-cyan-300);
+  outline: 2px solid var(--color-indigo-500);
   outline-offset: 2px;
 }
 
 input::placeholder,
 textarea::placeholder {
-  color: #7b86b3;
+  color: var(--color-slate-400);
 }
 
-/* Soft aurora glow behind logged-in pages, as on the landing page */
+/* Flat app background (the aurora glow stays on the public landing page only) */
 .ds-glow {
-  background:
-    radial-gradient(60rem 28rem at 50% -12rem, rgba(90, 60, 240, 0.28), transparent 70%),
-    radial-gradient(40rem 20rem at 85% -6rem, rgba(125, 234, 255, 0.12), transparent 70%),
-    var(--color-night-950);
+  background: var(--color-night-950);
 }
 
 @keyframes ds-rise {
