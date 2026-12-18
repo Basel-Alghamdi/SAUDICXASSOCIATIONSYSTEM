@@ -72,16 +72,20 @@ export function htmlToText(html: string): string {
     .trim();
 }
 
-/** Wraps body HTML in an RTL, mobile-friendly email layout with an optional big button. */
-export function wrapEmailHtml(bodyHtml: string, button?: { label: string; url: string }): string {
+/** Wraps body HTML in an RTL, mobile-friendly email layout with an optional big button and the association logo. */
+export function wrapEmailHtml(bodyHtml: string, button?: { label: string; url: string }, logoUrl?: string): string {
+  // The logo sits on white inside the card, so mail apps that darken emails still show it.
+  const head = logoUrl
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px"><tr><td style="vertical-align:middle"><img src="${escapeHtml(logoUrl)}" width="88" height="53" alt="جمعية تجربة العميل" style="display:block;border:0;width:88px;height:auto"></td><td style="vertical-align:middle;padding-right:12px;font-weight:800;font-size:16px;color:#2a1785">جمعية تجربة العميل</td></tr></table>`
+    : "";
   const btn = button
     ? `<p style="margin:28px 0 8px;text-align:center"><a href="${escapeHtml(button.url)}" style="display:inline-block;background:#5a3cf0;color:#f5fbff;text-decoration:none;font-weight:700;font-size:18px;padding:14px 32px;border-radius:999px">${escapeHtml(button.label)}</a></p>`
     : "";
   return `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
 <body style="margin:0;padding:0;background:#f1f5f9">
 <div dir="rtl" style="max-width:560px;margin:0 auto;padding:24px 16px;font-family:Tahoma,'Segoe UI',Arial,sans-serif;text-align:right;color:#0f172a;line-height:1.8;font-size:16px">
-<div style="font-weight:800;font-size:20px;color:#2a1785;margin-bottom:16px">مدار · جمعية تجربة العميل</div>
-<div style="background:#ffffff;border-radius:16px;padding:24px">${bodyHtml}${btn}</div>
+${head ? "" : `<div style="font-weight:800;font-size:20px;color:#2a1785;margin-bottom:16px">مدار · جمعية تجربة العميل</div>`}
+<div style="background:#ffffff;border-radius:16px;padding:24px">${head}${bodyHtml}${btn}</div>
 <p style="color:#64748b;font-size:12px;margin-top:16px">هذه رسالة آلية من منصة مدار.</p>
 </div></body></html>`;
 }

@@ -83,7 +83,8 @@ export async function renderEmail(
   if (error || !data) throw new Error(`Email template not found: ${templateKey}`);
   const subject = fillTemplate(data.subject_ar, vars, false);
   const body = fillTemplate(data.body_ar, vars, true);
-  const html = wrapEmailHtml(body, button);
+  // Absolute URL so mail apps can load it; local sends point at the live site, which serves the same file.
+  const html = wrapEmailHtml(body, button, `${env.productionUrl() ?? env.appBaseUrl()}/brand/cx-logo-email.png`);
   const text = htmlToText(body) + (button ? `\n\n${button.label}: ${button.url}` : "");
   return { subject, html, text };
 }

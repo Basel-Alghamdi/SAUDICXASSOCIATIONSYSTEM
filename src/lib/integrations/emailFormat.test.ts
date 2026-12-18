@@ -61,6 +61,16 @@ describe("email templates", () => {
     expect(html).toContain("https://x.test/app/tickets/1?a=1&amp;b=2");
   });
 
+  it("shows the association logo at the top of the card when given", () => {
+    const html = wrapEmailHtml("<p>نص</p>", undefined, "https://x.test/brand/cx-logo-email.png?a=1&b=2");
+    expect(html).toContain('<img src="https://x.test/brand/cx-logo-email.png?a=1&amp;b=2"');
+    expect(html).toContain('alt="جمعية تجربة العميل"');
+    expect(html.indexOf("<img")).toBeLessThan(html.indexOf("<p>نص</p>"));
+    expect(html).not.toContain("مدار · جمعية تجربة العميل");
+    // without a logo the text header stays
+    expect(wrapEmailHtml("<p>نص</p>")).toContain("مدار · جمعية تجربة العميل");
+  });
+
   it("produces a plain-text version", () => {
     expect(htmlToText("<p>سطر ١</p><p>A &amp; B<br>سطر ٢</p>")).toBe("سطر ١\nA & B\nسطر ٢");
   });

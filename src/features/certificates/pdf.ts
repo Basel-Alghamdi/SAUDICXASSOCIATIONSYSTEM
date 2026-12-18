@@ -28,6 +28,11 @@ function loadFonts() {
   return fonts;
 }
 
+// The association's logo (black + purple dot, transparent), high-res for print.
+const LOGO_FILE = path.join(process.cwd(), "public/brand/cx-logo-hd.png");
+let logoPng: Buffer | null = null;
+const loadLogo = () => (logoPng ??= readFileSync(LOGO_FILE));
+
 const C = {
   night: rgb(0x04 / 255, 0x05 / 255, 0x0d / 255),
   snow: rgb(0xf5 / 255, 0xfb / 255, 0xff / 255),
@@ -103,13 +108,14 @@ export async function renderCertificatePdf(t: CertificateTemplate, d: Certificat
   page.drawRectangle({ x: 0, y: H - 14, width: W, height: 14, color: C.indigo });
   page.drawRectangle({ x: 0, y: 0, width: W, height: 6, color: C.cyan });
   page.drawRectangle({ x: 24, y: 24, width: W - 48, height: H - 62, borderColor: C.violet, borderWidth: 1.2 });
-  page.drawCircle({ x: W - 70, y: H - 82, size: 26, borderColor: C.indigo, borderWidth: 3 });
-  page.drawCircle({ x: W - 70, y: H - 82, size: 7, color: C.cyan });
-  page.drawCircle({ x: W - 70 + 18, y: H - 82 + 19, size: 4, color: C.cream });
+  const logo = await doc.embedPng(loadLogo());
+  const logoH = 46;
+  const logoW = (logo.width / logo.height) * logoH;
+  page.drawImage(logo, { x: W - 44 - logoW, y: H - 105, width: logoW, height: logoH });
 
-  // Header (logo text + association, top right)
-  draw(page, t.logo_text, { x: W - 110, y: H - 80, size: 30, font: f.bold, color: C.ink, align: "right", maxWidth: 220 });
-  draw(page, t.association, { x: W - 110, y: H - 102, size: 12, font: f.regular, color: C.slate, align: "right", maxWidth: 260 });
+  // Header (association logo, then logo text + association name to its left, top right)
+  draw(page, t.logo_text, { x: W - 136, y: H - 80, size: 30, font: f.bold, color: C.ink, align: "right", maxWidth: 220 });
+  draw(page, t.association, { x: W - 136, y: H - 102, size: 12, font: f.regular, color: C.slate, align: "right", maxWidth: 260 });
   draw(page, "MADAR", { x: 60, y: H - 78, size: 10, font: f.latin, color: C.indigo });
 
   // Body
