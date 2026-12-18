@@ -94,8 +94,13 @@
   "apiRoutes": [
     "/api/cron/tick",
     "/api/health",
+    "/api/tickets",
     "/api/tickets/[id]/status",
+    "/api/tickets/by-number/[number]",
+    "/api/tickets/mine",
+    "/api/tickets/pending",
     "/api/version",
+    "/api/voice/signed-url",
     "/api/webhooks/github"
   ],
   "tables": {

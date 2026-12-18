@@ -6,6 +6,8 @@ import { adminDb } from "@/lib/supabase/admin";
 import { BottomNav, SideNav, type NavItem } from "@/components/AppNav";
 import { MockBadge, btn } from "@/components/ui";
 import { signOut } from "@/app/login/actions";
+import { VoiceAssistant } from "@/features/voice/VoiceAssistant";
+import { env } from "@/lib/env";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const staff = await requireStaff("/app");
@@ -69,6 +71,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </header>
         <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-28 pt-5 lg:px-8 lg:pb-10 lg:pt-8">{children}</main>
       </div>
+      <VoiceAssistant enabled={Boolean(env.elevenLabsApiKey() && env.elevenLabsAgentId())} userName={staff.fullName} userRole={ROLE_LABELS[staff.role]} />
       <BottomNav items={bottom} />
     </div>
   );
