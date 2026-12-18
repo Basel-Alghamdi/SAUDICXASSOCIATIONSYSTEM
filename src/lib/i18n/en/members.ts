@@ -86,6 +86,11 @@ export const members: Record<string, string> = {
   "تنتهي قريباً": "Expiring soon",
   "منتهية": "Expired",
   "بانتظار التفعيل": "Pending activation",
+  // Table / Kanban view toggle
+  "جدول": "Table",
+  "أعمدة": "Board",
+  "لا توجد عضويات": "No memberships",
+  "عرض كل {n} في الجدول": "Show all {n} in the table",
   // Days left (same wording as daysLeftLabel)
   "انتهت منذ {n} يوم": "Expired {n} days ago",
   "تنتهي اليوم": "Ends today",

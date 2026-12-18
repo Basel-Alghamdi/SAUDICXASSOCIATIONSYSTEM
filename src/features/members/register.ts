@@ -38,3 +38,14 @@ export function daysLeftLabel(days: number): string {
   if (days === 0) return "تنتهي اليوم";
   return `متبقٍ ${days} يوم`;
 }
+
+/** How the members page lists the register: the table (default) or a read-only Kanban board by status. */
+export type MembersView = "table" | "kanban";
+
+export const membersView = (v: string | undefined): MembersView => (v === "kanban" ? "kanban" : "table");
+
+/** Kanban columns, in reading order; a status tab narrows the board to that one column. */
+export const KANBAN_STATUSES: RegisterStatus[] = ["active", "expiring", "expired", "pending"];
+
+export const kanbanColumns = (status: RegisterStatus | undefined): RegisterStatus[] =>
+  status ? [status] : KANBAN_STATUSES;

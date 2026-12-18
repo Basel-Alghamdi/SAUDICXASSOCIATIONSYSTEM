@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { REGISTER_STATUS, daysBetween, daysLeftLabel, isRegisterStatus, sanitizeSearch, searchFilter } from "./register";
+import { KANBAN_STATUSES, REGISTER_STATUS, daysBetween, daysLeftLabel, isRegisterStatus, kanbanColumns, membersView, sanitizeSearch, searchFilter } from "./register";
 
 describe("members register helpers", () => {
   it("labels the statuses in Arabic", () => {
@@ -25,5 +25,20 @@ describe("members register helpers", () => {
     expect(daysLeftLabel(30)).toBe("متبقٍ 30 يوم");
     expect(daysLeftLabel(0)).toBe("تنتهي اليوم");
     expect(daysLeftLabel(-10)).toBe("انتهت منذ 10 يوم");
+  });
+});
+
+describe("members kanban view", () => {
+  it("defaults to the table and only switches on view=kanban", () => {
+    expect(membersView(undefined)).toBe("table");
+    expect(membersView("x")).toBe("table");
+    expect(membersView("kanban")).toBe("kanban");
+  });
+
+  it("shows a column per status, or only the filtered status", () => {
+    expect(kanbanColumns(undefined)).toEqual(["active", "expiring", "expired", "pending"]);
+    expect(kanbanColumns(undefined)).toEqual(KANBAN_STATUSES);
+    expect(kanbanColumns("expired")).toEqual(["expired"]);
+    for (const s of KANBAN_STATUSES) expect(REGISTER_STATUS[s].label).toMatch(/[؀-ۿ]/);
   });
 });

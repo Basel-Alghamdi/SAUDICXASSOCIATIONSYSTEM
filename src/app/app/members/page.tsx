@@ -8,9 +8,12 @@ import { adminDb } from "@/lib/supabase/admin";
 import { PageHeader, TabLinks, btn, cx, formatDate } from "@/components/ui";
 import { riyadhToday } from "@/features/memberships/activeCount";
 import { DaysLeft, StatusBadge } from "@/features/members/ui";
+import { MembersKanban, type KanbanColumn } from "@/features/members/MembersKanban";
 import {
   daysBetween,
   isRegisterStatus,
+  kanbanColumns,
+  membersView,
   searchFilter,
   type RegisterStatus,
 } from "@/features/members/register";
@@ -22,6 +25,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const PAGE_SIZE = 25;
+/** Cards shown per Kanban column; the rest are one click away in the filtered table. */
+const KANBAN_LIMIT = 50;
 
 type RegisterRow = {
   membership_id: string;
@@ -43,13 +48,14 @@ const initial = (name: string) => Array.from(name.trim())[0] ?? "؟";
 export default async function MembersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; plan?: string; status?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; plan?: string; status?: string; page?: string; view?: string }>;
 }) {
   const staff = await requireMembersAccess("/app/members");
   const { t, locale } = await getI18n();
   const sp = await searchParams;
   const page = Math.max(1, Number(sp.page) || 1);
   const status = isRegisterStatus(sp.status) ? sp.status : undefined;
+  const view = membersView(sp.view);
   const db = adminDb();
 
   const [{ data: plans }, { data: lastRunRow }] = await Promise.all([
@@ -81,6 +87,30 @@ export default async function MembersPage({
   if (status) query = query.eq("register_status", status);
   if (plan) query = query.eq("plan_code", plan);
   if (or) query = query.or(or);
+  // Read-only Kanban: one select per status column, same search + plan filters as the table.
+  const kanban: KanbanColumn[] =
+    view === "kanban"
+      ? await Promise.all(
+          kanbanColumns(status).map(async (st) => {
+            let q = db
+              .from("membership_register")
+              .select("membership_id, membership_number, holder_name, city, plan_name_ar", { count: "exact" })
+              .eq("register_status", st)
+              .order("ends_at", { ascending: st === "expiring" || st === "pending" })
+              .limit(KANBAN_LIMIT);
+            if (plan) q = q.eq("plan_code", plan);
+            if (or) q = q.or(or);
+            const { data: cards, count: n } = await q;
+            const colCount = n ?? 0;
+            return {
+              status: st,
+              count: colCount,
+              cards: cards ?? [],
+              moreHref: colCount > KANBAN_LIMIT ? href({ status: st, view: undefined, page: undefined }) : undefined,
+            };
+          }),
+        )
+      : [];
   const { data, count } = await query;
   const rows = (data ?? []) as RegisterRow[];
   const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
@@ -90,13 +120,13 @@ export default async function MembersPage({
   const from = rows.length ? (page - 1) * PAGE_SIZE + 1 : 0;
   const to = (page - 1) * PAGE_SIZE + rows.length;
 
-  const href = (over: Record<string, string | undefined>) => {
+  function href(over: Record<string, string | undefined>) {
     const params = new URLSearchParams();
-    const merged = { q: sp.q, plan, status, ...over };
+    const merged = { q: sp.q, plan, status, view: view === "kanban" ? view : undefined, ...over };
     for (const [k, v] of Object.entries(merged)) if (v) params.set(k, v);
     const s = params.toString();
     return `/app/members${s ? `?${s}` : ""}`;
-  };
+  }
   const tab = (label: string, value: RegisterStatus | undefined, n: number) => ({
     href: href({ status: value, page: undefined }),
     label,
@@ -136,9 +166,23 @@ export default async function MembersPage({
             tab(t("منتهية"), "expired", countBy.expired),
           ]}
         />
-        <MembersFilters q={sp.q ?? ""} plan={plan ?? ""} status={status} plans={plans ?? []} />
+        <div className="flex flex-wrap items-center gap-2">
+          <MembersFilters q={sp.q ?? ""} plan={plan ?? ""} status={status} view={view} plans={plans ?? []} />
+          <TabLinks
+            label={t("طريقة العرض")}
+            items={[
+              { href: href({ view: undefined, page: undefined }), label: t("جدول"), active: view === "table" },
+              { href: href({ view: "kanban", page: undefined }), label: t("أعمدة"), active: view === "kanban" },
+            ]}
+          />
+        </div>
       </div>
 
+      {view === "kanban" ? (
+        <div className="transition-opacity group-has-[[data-pending]]/members:opacity-60">
+          <MembersKanban columns={kanban} />
+        </div>
+      ) : (
       <div className="card flex min-h-[392px] flex-col overflow-hidden transition-opacity group-has-[[data-pending]]/members:opacity-60">
         {rows.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-10 text-center">
@@ -225,6 +269,7 @@ export default async function MembersPage({
           </div>
         )}
       </div>
+      )}
     </div>
   );
 }
