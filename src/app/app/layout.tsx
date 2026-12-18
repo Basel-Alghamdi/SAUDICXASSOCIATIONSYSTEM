@@ -9,7 +9,7 @@ import { VoiceAssistant } from "@/features/voice/VoiceAssistant";
 import { MadarProvider } from "@/features/voice/MadarProvider";
 import { env } from "@/lib/env";
 import { AnnouncementBanner } from "@/components/AnnouncementBanner";
-import { ProfileCard, ProfileMenu } from "@/components/ProfileCard";
+import { ProfileMenu } from "@/components/ProfileCard";
 import { activeAnnouncements } from "@/features/campaigns/service";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -55,8 +55,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <Logo sub="جمعية تجربة العميل" />
         </Link>
         <SideNav items={items} />
-        <div className="mt-auto pt-4">
-          <ProfileCard name={staff.fullName} role={ROLE_LABELS[staff.role]} extra={admin && anyMock() ? <MockBadge /> : null} />
+        <div className="mt-auto border-t border-slate-200 pt-3">
+          <ProfileMenu variant="sidebar" name={staff.fullName} role={ROLE_LABELS[staff.role]} extra={admin && anyMock() ? <MockBadge /> : null} />
         </div>
       </aside>
 
@@ -67,7 +67,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </Link>
           <div className="flex items-center gap-2">
             {admin && anyMock() && <MockBadge />}
-            <ProfileMenu name={staff.fullName} role={ROLE_LABELS[staff.role]} />
+            <ProfileMenu variant="header" name={staff.fullName} role={ROLE_LABELS[staff.role]} />
           </div>
         </header>
         <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 pb-28 pt-5 lg:px-10 lg:pb-12 lg:pt-8">

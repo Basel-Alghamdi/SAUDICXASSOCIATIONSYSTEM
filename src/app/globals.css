@@ -95,7 +95,7 @@
    `.theme-dark` pins a subtree (the public landing page) to dark. */
 :root, .theme-dark {
   color-scheme: dark;
-  --m-logo: url("/brand/cx-logo-white.png");
+  --m-logo: url("/brand/cx-logo-white.png?v=2");
   --m-night-950: #0c0e14;
   --m-night-900: #13161f;
   --m-night-800: #191d28;
@@ -168,7 +168,7 @@
 @media (prefers-color-scheme: light) {
 :root:not([data-theme="dark"]) {
   color-scheme: light;
-  --m-logo: url("/brand/cx-logo.png");
+  --m-logo: url("/brand/cx-logo.png?v=2");
   --m-night-950: #f5f6f8;
   --m-night-900: #ffffff;
   --m-night-800: #f0f1f4;
@@ -241,7 +241,7 @@
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --m-logo: url("/brand/cx-logo.png");
+  --m-logo: url("/brand/cx-logo.png?v=2");
   --m-night-950: #f5f6f8;
   --m-night-900: #ffffff;
   --m-night-800: #f0f1f4;
@@ -313,7 +313,7 @@
 }
 .theme-dark {
   color-scheme: dark;
-  --m-logo: url("/brand/cx-logo-white.png");
+  --m-logo: url("/brand/cx-logo-white.png?v=2");
   --m-night-950: #0c0e14;
   --m-night-900: #13161f;
   --m-night-800: #191d28;
