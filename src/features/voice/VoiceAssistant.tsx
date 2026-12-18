@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Sparkles, X } from "lucide-react";
+import { Sparkles, SquarePen, X } from "lucide-react";
 import { useMadar } from "./MadarProvider";
 import { Composer, Transcript } from "./MadarChat";
 import { useI18n } from "@/lib/i18n/client";
@@ -65,6 +65,15 @@ export function VoiceAssistant() {
         <span aria-hidden className="flex size-8 items-center justify-center rounded-lg bg-selected text-fg-brand"><Sparkles className="size-4" /></span>
         <p className="flex-1 font-semibold">{t("مدار")}</p>
         <Link href="/app" className="btn btn--ghost btn--sm">{t("فتح المحادثة كاملة")}</Link>
+        <button
+          type="button"
+          onClick={m.newChat}
+          aria-label={t("محادثة جديدة")}
+          title={t("محادثة جديدة")}
+          className="flex size-8 items-center justify-center rounded-lg text-fg-3 hover:bg-hover hover:text-fg"
+        >
+          <SquarePen aria-hidden className="size-4" />
+        </button>
         <button
           onClick={() => {
             setKept(false);
