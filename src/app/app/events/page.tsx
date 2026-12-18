@@ -35,7 +35,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
         subtitle={t("برامج، فعاليات، ورش عمل وجلسات حوارية: التسجيل والقبول والحضور والشهادات.")}
         action={<Link href="/app/events/new" className={btn.primary}>{t("+ فعالية جديدة")}</Link>}
       />
-      <div className="mb-5 grid grid-cols-3 gap-3">
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Stat label={t("قادمة")} value={upcoming.length} />
         <Stat label={t("بانتظار المراجعة")} value={pending} tone={pending ? "cream" : "cyan"} />
         <Stat label={t("نسبة الحضور (السابقة)")} value={t("{n}٪", { n: attendanceRate(pastAccepted, pastAttended) ?? 0 })} tone="mint" />
@@ -55,7 +55,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
           <Link href="/app/events/new" className="text-cyan-300 underline">{t("أنشئ أول فعالية")}</Link>
         </EmptyState>
       ) : (
-        <ul className="space-y-3">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 2xl:grid-cols-3">
           {list.map((e) => {
             const rate = attendanceRate(e.stats.accepted, e.stats.attended);
             return (

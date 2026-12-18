@@ -30,7 +30,7 @@ export default async function MonitoringPage({ searchParams }: { searchParams: P
     <>
       <PageHeader title={t("مراقبة الأعضاء")} subtitle={t("محرك التنبؤ: احتمال مغادرة كل عضو، ليش، ووش الخطوة المقترحة.")} action={<Recompute />} />
 
-      <div className="mb-4 grid grid-cols-3 gap-3">
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Stat label={t("مرتفع")} value={counts.high} note={t("70٪+ · تنبيه فوري")} tone="coral" />
         <Stat label={t("متوسط")} value={counts.medium} note={t("40–69٪ · متابعة أسبوعية")} tone="cream" />
         <Stat label={t("منخفض")} value={counts.low} note={t("أقل من 40٪ · بدون إجراء")} tone="mint" />
@@ -61,7 +61,7 @@ export default async function MonitoringPage({ searchParams }: { searchParams: P
         <input name="q" defaultValue={q} placeholder={t("ابحث بالاسم أو الإيميل أو رقم العضوية")} className="min-h-11 w-full rounded-2xl border border-night-700 bg-night-950 px-4" />
       </form>
 
-      <ul className="space-y-3">
+      <ul className="grid grid-cols-1 items-start gap-3 xl:grid-cols-2">
         {list.length === 0 && <li className="rounded-3xl border border-dashed border-night-700 p-8 text-center text-mist">{t("ما فيه أعضاء هنا.")}</li>}
         {list.slice(0, 100).map((r) => (
           <MemberRow

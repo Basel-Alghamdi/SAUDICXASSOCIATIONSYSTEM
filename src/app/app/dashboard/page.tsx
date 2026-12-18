@@ -114,7 +114,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <details>
           <summary className="cursor-pointer font-black">{t("جدول البيانات الشهرية")}</summary>
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[32rem] text-sm">
               <thead className="text-mist">
                 <tr className="border-b border-night-700">
                   <th className="py-2 text-start">{t("الشهر")}</th>

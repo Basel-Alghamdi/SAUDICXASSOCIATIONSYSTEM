@@ -149,7 +149,7 @@ export default async function MembersPage({
       {rows.length === 0 ? (
         <EmptyState title={t("لا يوجد أعضاء مطابقون")} />
       ) : (
-        <ul className="space-y-2">
+        <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 2xl:grid-cols-3">
           {rows.map((r) => {
             const days = r.ends_at ? daysBetween(today, r.ends_at) : null;
             return (
