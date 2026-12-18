@@ -7,6 +7,8 @@ export const v2settings: Record<string, string> = {
   "الشعار": "Logo",
   "شعار الجمعية": "Association logo",
   "اسم العضو والفعالية مثال": "Member and event names are examples",
+  "محفوظ": "Saved",
+  "غير محفوظ": "Not saved",
   // Plans
   "تم الحفظ": "Saved",
   // Membership applications

@@ -4,9 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Download } from "lucide-react";
 import { saveTemplateAction } from "@/app/app/events/actions";
-import { Card, Field, PageHeader, btn, cx } from "@/components/ui";
+import { Badge, Card, Field, PageHeader, btn, cx } from "@/components/ui";
 import { CertificatePreview } from "@/features/certificates/CertificatePreview";
-import { DESIGNS, DESIGN_NAMES, type CertificateData, type CertificateDesign, type CertificateTemplate } from "@/features/certificates/template";
+import { DESIGNS, DESIGN_NAMES, type CertificateData, type CertificateDesign, type CertificateTemplate, isSavedTemplate } from "@/features/certificates/template";
 import { useI18n } from "@/lib/i18n/client";
 
 // Labels are Arabic keys, shown through t(). The association's logo itself is fixed (read-only row after the title).
@@ -25,6 +25,9 @@ const FIELDS: [Exclude<keyof CertificateTemplate, "design">, string][] = [
 export function TemplateEditor({ initial, sample }: { initial: CertificateTemplate; sample: CertificateData }) {
   const { t } = useI18n();
   const [tpl, setTpl] = useState(initial);
+  // The template as last stored: the badge above the preview says whether the edits on screen are saved.
+  const [saved, setSaved] = useState(initial);
+  const isSaved = isSavedTemplate(tpl, saved);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
@@ -46,6 +49,7 @@ export function TemplateEditor({ initial, sample }: { initial: CertificateTempla
         if (pending) return;
         start(async () => {
           const r = await saveTemplateAction(tpl);
+          if (r.ok) setSaved(tpl);
           setMsg(r.ok ? { ok: true, text: r.message ?? "تم" } : { ok: false, text: r.error });
           router.refresh();
         });
@@ -107,6 +111,9 @@ export function TemplateEditor({ initial, sample }: { initial: CertificateTempla
             <button type="button" onClick={() => step(1)} aria-label={t("التصميم التالي")} className={cx(btn.ghost, btn.sm)}>
               <ChevronLeft aria-hidden className="size-4 [&:dir(ltr)]:-scale-x-100" strokeWidth={1.75} />
             </button>
+          </div>
+          <div className="mb-2 flex justify-center">
+            <Badge tone={isSaved ? "success" : "warning"}>{isSaved ? t("محفوظ") : t("غير محفوظ")}</Badge>
           </div>
           <div className="rounded-lg border border-line bg-subtle p-4">
             <CertificatePreview t={tpl} d={sample} />
