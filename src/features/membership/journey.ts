@@ -16,9 +16,35 @@ const optional = (max = 300) => z.string().trim().max(max).optional().transform(
 export const SECTORS = ["حكومي", "مصرفي ومالي", "اتصالات وتقنية", "تجزئة", "صحي", "تعليمي", "سياحة وضيافة", "طاقة وصناعة", "غير ربحي", "أخرى"] as const;
 export const CX_EXPERIENCE = ["أقل من سنة", "١–٣ سنوات", "٤–٧ سنوات", "٨–١٥ سنة", "أكثر من ١٥ سنة"] as const;
 export const ORG_SIZES = ["١–٤٩", "٥٠–٢٤٩", "٢٥٠–٩٩٩", "١٠٠٠ فأكثر"] as const;
+export const GENDERS = ["ذكر", "أنثى"] as const;
+
+/** Whole years between an ISO birth date and today. */
+export function ageOn(birthIso: string, today = new Date()): number {
+  const [y, m, d] = birthIso.split("-").map(Number);
+  let age = today.getUTCFullYear() - y;
+  if (today.getUTCMonth() + 1 < m || (today.getUTCMonth() + 1 === m && today.getUTCDate() < d)) age--;
+  return age;
+}
+
+// The fields the association asks every individual for (its list for the hackathon teams): first and family name,
+// English name (optional), national ID or iqama, mobile, date of birth, gender (optional), email, consent, newsletter.
+const nationalId = z
+  .string()
+  .transform((v) => normalizeDigits(v).replace(/[\s-]/g, ""))
+  .pipe(z.string().regex(/^[12]\d{9}$/, "رقم الهوية أو الإقامة ١٠ أرقام يبدأ بـ 1 أو 2"));
+const birthDate = z
+  .string()
+  .trim()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "تاريخ الميلاد مطلوب")
+  .refine((v) => !Number.isNaN(Date.parse(v)) && ageOn(v) >= 15 && ageOn(v) <= 100, "تاريخ الميلاد غير صحيح");
+const blankToUndefined = (v: unknown) => (v === "" || v === null ? undefined : v);
 
 export const IndividualApplicationSchema = z.object({
   full_name: text("الاسم الكامل", 120),
+  name_en: optional(120),
+  national_id: nationalId,
+  birth_date: birthDate,
+  gender: z.preprocess(blankToUndefined, z.enum(GENDERS, { message: "اختر الجنس" }).optional()),
   email,
   phone,
   city: text("المدينة", 60),
@@ -28,6 +54,7 @@ export const IndividualApplicationSchema = z.object({
   cx_experience: z.enum(CX_EXPERIENCE, { message: "اختر سنوات الخبرة" }),
   linkedin: optional(300),
   motivation: optional(1000),
+  newsletter: z.boolean().optional(),
   agree: z.literal(true, { message: "يجب الموافقة على الشروط والأحكام" }),
 });
 
@@ -36,7 +63,7 @@ export const OrganizationApplicationSchema = z.object({
   cr_number: z
     .string()
     .transform((v) => normalizeDigits(v).replace(/\s/g, ""))
-    .pipe(z.string().regex(/^\d{10}$/, "رقم السجل التجاري ١٠ أرقام")),
+    .pipe(z.string().regex(/^\d{10}$/, "الرقم الموحد للمنشأة ١٠ أرقام")),
   sector: z.enum(SECTORS, { message: "اختر القطاع" }),
   city: text("المدينة", 60),
   employees: z.enum(ORG_SIZES, { message: "اختر عدد الموظفين" }),
@@ -51,8 +78,16 @@ export const OrganizationApplicationSchema = z.object({
 export type IndividualApplication = z.infer<typeof IndividualApplicationSchema>;
 export type OrganizationApplication = z.infer<typeof OrganizationApplicationSchema>;
 
-export function parseApplication(kind: PlanKind, raw: Record<string, unknown>) {
-  return kind === "organization" ? OrganizationApplicationSchema.safeParse(raw) : IndividualApplicationSchema.safeParse(raw);
+/** The plans whose applicants must add a LinkedIn link (the association: «وتشمل للسفير الصورة الشخصية ورابط LinkedIn»). */
+export const LINKEDIN_REQUIRED = new Set(["AMBASSADOR"]);
+
+export function parseApplication(kind: PlanKind, raw: Record<string, unknown>, planCode?: string) {
+  if (kind === "organization") return OrganizationApplicationSchema.safeParse(raw);
+  if (!planCode || !LINKEDIN_REQUIRED.has(planCode)) return IndividualApplicationSchema.safeParse(raw);
+  return IndividualApplicationSchema.superRefine((d, ctx) => {
+    if (!d.linkedin || !/linkedin\.com\//i.test(d.linkedin))
+      ctx.addIssue({ code: "custom", path: ["linkedin"], message: "رابط لينكدإن مطلوب لعضوية السفير (مثال: linkedin.com/in/…)" });
+  }).safeParse(raw);
 }
 
 /** Applicant name / email / phone, whatever the kind of plan. */

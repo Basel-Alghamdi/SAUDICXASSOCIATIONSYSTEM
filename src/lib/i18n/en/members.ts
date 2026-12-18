@@ -205,4 +205,12 @@ export const members: Record<string, string> = {
   "اكتب عنوان ونص الرسالة.": "Enter the message subject and text.",
   "تعذّر الإرسال. حاول لاحقاً.": "Couldn't send. Try again later.",
   "سُجّلت الرسالة (عنوان تجريبي، لم يُرسل إيميل).": "Message logged (demo address, no email sent).",
+  // Application details: the fields the association asks every applicant for
+  "الاسم بالإنجليزية": "Name in English",
+  "رقم الهوية أو الإقامة": "National ID or iqama number",
+  "تاريخ الميلاد": "Date of birth",
+  "الجنس": "Gender",
+  "النشرة الإخبارية": "Newsletter",
+  "الرقم الموحد": "Unified number",
+  "نعم": "Yes",
 };

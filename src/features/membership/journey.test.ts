@@ -3,6 +3,8 @@ import {
   IndividualApplicationSchema,
   OrganizationApplicationSchema,
   addMonthsIso,
+  ageOn,
+  parseApplication,
   amountDue,
   applicantOf,
   journeyStep,
@@ -14,6 +16,8 @@ import {
 
 const individual = {
   full_name: "نورة القحطاني",
+  national_id: "١٠٢٣٤٥٦٧٨٩",
+  birth_date: "1990-05-01",
   email: "Noura@Example.com ",
   phone: "٠٥٥١٢٣٤٥٦٧",
   city: "الرياض",
@@ -37,6 +41,33 @@ describe("application form", () => {
     const bad = IndividualApplicationSchema.safeParse({ ...individual, phone: "12345" });
     expect(bad.success).toBe(false);
     expect(bad.error?.issues[0].message).toMatch(/الجوال/);
+  });
+
+  it("asks for the association's required fields: national ID or iqama, date of birth; gender and English name optional", () => {
+    const r = IndividualApplicationSchema.safeParse({ ...individual, gender: "", name_en: "Noura Alqahtani", newsletter: true });
+    expect(r.success).toBe(true);
+    expect(r.data?.national_id).toBe("1023456789");
+    expect(r.data?.gender).toBeUndefined();
+    expect(r.data?.newsletter).toBe(true);
+    expect(IndividualApplicationSchema.safeParse({ ...individual, gender: "أنثى" }).data?.gender).toBe("أنثى");
+    for (const bad of [{ national_id: "" }, { national_id: "3023456789" }, { national_id: "12345" }, { birth_date: "" }, { birth_date: "2020-01-01" }, { birth_date: "1890-01-01" }]) {
+      expect(IndividualApplicationSchema.safeParse({ ...individual, ...bad }).success, JSON.stringify(bad)).toBe(false);
+    }
+  });
+
+  it("requires a LinkedIn link for the سفير plan only", () => {
+    expect(parseApplication("individual", individual, "AFFILIATE").success).toBe(true);
+    const missing = parseApplication("individual", individual, "AMBASSADOR");
+    expect(missing.success).toBe(false);
+    expect(missing.error?.issues[0].path).toEqual(["linkedin"]);
+    expect(parseApplication("individual", { ...individual, linkedin: "https://www.linkedin.com/in/noura" }, "AMBASSADOR").success).toBe(true);
+    expect(parseApplication("individual", { ...individual, linkedin: "noura" }, "AMBASSADOR").success).toBe(false);
+  });
+
+  it("counts whole years of age", () => {
+    const today = new Date("2026-12-18T00:00:00Z");
+    expect(ageOn("1990-12-18", today)).toBe(36);
+    expect(ageOn("1990-12-19", today)).toBe(35);
   });
 
   it("requires agreeing to the terms", () => {

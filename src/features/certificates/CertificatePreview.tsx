@@ -1,43 +1,109 @@
-import { certificateLines, type CertificateData, type CertificateTemplate } from "./template";
+import type { CSSProperties } from "react";
+import { LOGO_ASPECT, PAGE, certificateLayout, type El } from "./designs";
+import type { CertificateData, CertificateTemplate } from "./template";
 
-/** HTML twin of the PDF certificate (landscape A4), used for the live preview while editing the template. Flat paper (design v2: no shadow). */
-export function CertificatePreview({ t, d }: { t: CertificateTemplate; d: CertificateData }) {
-  const l = certificateLines(t, d);
+// The same CX logo files the PDF prints (black + purple dot, and its white twin for dark designs).
+const LOGO = { dark: "/brand/cx-logo-hd.png", white: "/brand/cx-logo-hd-white.png" };
+const { W } = PAGE;
+/** PDF points → container-width units, so the preview scales with its box. */
+const u = (pt: number) => `${(pt / W) * 100}cqw`;
+// Where the baseline sits above the bottom of a line-height:1 box (font metrics): text is shifted down by it so
+// its baseline lands on the same y as in the PDF.
+const BASELINE = { regular: "0.15em", bold: "0.15em", latin: "0.125em" };
+const FONT: Record<"regular" | "bold" | "latin", CSSProperties> = {
+  regular: { fontFamily: "var(--font-sans)", fontWeight: 400 },
+  bold: { fontFamily: "var(--font-sans)", fontWeight: 900 },
+  latin: { fontFamily: "var(--font-latin)", fontWeight: 900 },
+};
+
+/** A stand-in QR (the real one, with the verification link, is drawn in the PDF). */
+function QrMark({ size }: { size: number }) {
+  const n = 21;
+  const finder = (r: number, c: number) => {
+    for (const [r0, c0] of [[0, 0], [0, n - 7], [n - 7, 0]]) {
+      const y = r - r0;
+      const x = c - c0;
+      if (y >= 0 && y < 7 && x >= 0 && x < 7) return y === 0 || y === 6 || x === 0 || x === 6 || (y >= 2 && y <= 4 && x >= 2 && x <= 4);
+    }
+    return null;
+  };
+  let d = "";
+  for (let r = 0; r < n; r++)
+    for (let c = 0; c < n; c++) if (finder(r, c) ?? (r * 7 + c * 13 + r * c) % 5 < 2) d += `M${c} ${r}h1v1h-1z`;
   return (
-    <div dir="rtl" className="relative aspect-[842/595] w-full overflow-hidden rounded-md bg-paper text-paper-ink ring-1 ring-line" style={{ containerType: "inline-size" }}>
-      <div className="absolute inset-x-0 top-0 h-[2.4%] bg-indigo-500" />
-      <div className="absolute inset-x-0 bottom-0 h-[1%] bg-cyan-500" />
-      <div className="absolute inset-[4%] top-[5%] border border-violet-300" />
-      <div className="absolute start-[5.2%] top-[8%] flex items-center gap-[2.2cqw]">
-        <span role="img" aria-label="جمعية تجربة العميل" className="aspect-[632/376] w-[9.2cqw] shrink-0 bg-[url(/brand/cx-logo-hd.png)] bg-contain bg-no-repeat" />
-        <div className="text-start">
-          <p className="font-black leading-none" style={{ fontSize: "3.6cqw" }}>{t.logo_text}</p>
-          <p className="text-paper-ink/75" style={{ fontSize: "1.45cqw" }}>{t.association}</p>
+    <svg viewBox={`0 0 ${n} ${n}`} width="100%" height="100%" aria-hidden style={{ width: u(size), height: u(size) }}>
+      <path d={d} fill="#0b1030" />
+    </svg>
+  );
+}
+
+function Shape({ el }: { el: El }) {
+  switch (el.k) {
+    case "rect":
+      return (
+        <div
+          className="absolute box-border"
+          style={{ left: u(el.x), bottom: u(el.y), width: u(el.w), height: u(el.h), background: el.fill, border: el.stroke ? `${u(el.sw ?? 1)} solid ${el.stroke}` : undefined, opacity: el.o }}
+        />
+      );
+    case "circle":
+      return (
+        <div
+          className="absolute box-border rounded-full"
+          style={{ left: u(el.x - el.r), bottom: u(el.y - el.r), width: u(2 * el.r), height: u(2 * el.r), background: el.fill, border: el.stroke ? `${u(el.sw ?? 1)} solid ${el.stroke}` : undefined, opacity: el.o }}
+        />
+      );
+    case "text": {
+      const pos: CSSProperties = el.align === "right" ? { right: u(W - el.x) } : { left: u(el.x) };
+      return (
+        <p
+          dir="auto"
+          className="absolute overflow-hidden text-ellipsis whitespace-nowrap"
+          style={{
+            ...pos,
+            ...FONT[el.font],
+            bottom: u(el.y),
+            fontSize: u(el.size),
+            lineHeight: 1,
+            color: el.color,
+            maxWidth: el.maxWidth ? u(el.maxWidth) : undefined,
+            transform: `translate(${el.align === "center" ? "-50%" : "0"}, ${BASELINE[el.font]})`,
+          }}
+        >
+          {el.text}
+        </p>
+      );
+    }
+    case "logo":
+      return (
+        <span
+          role="img"
+          aria-label="جمعية تجربة العميل"
+          className="absolute bg-contain bg-no-repeat"
+          style={{ left: u(el.x), bottom: u(el.y), width: u(LOGO_ASPECT * el.h), height: u(el.h), backgroundImage: `url(${el.white ? LOGO.white : LOGO.dark})` }}
+        />
+      );
+    case "qr":
+      return (
+        <div className="absolute bg-white" style={{ left: u(el.x - 6), bottom: u(el.y - 6), padding: u(6) }}>
+          <QrMark size={el.size} />
         </div>
-      </div>
-      <p className="font-latin absolute end-[7%] top-[11%] font-black text-indigo-500" style={{ fontSize: "1.2cqw" }}>MADAR</p>
-      <div className="absolute inset-x-[10%] top-[22%] text-center">
-        <p className="font-black text-indigo-800" style={{ fontSize: "5.5cqw" }}>{l.title}</p>
-        <p className="mt-[1.5cqw] text-paper-ink/75" style={{ fontSize: "2cqw" }}>{l.intro}</p>
-        <p className="mt-[2cqw] font-black" style={{ fontSize: "4.5cqw" }}>{l.name}</p>
-        <div className="mx-auto mt-[.6cqw] h-[.25cqw] w-[28%] bg-cyan-500" />
-        <p className="mt-[2.6cqw] font-black" style={{ fontSize: "2.25cqw" }}>{l.attended}</p>
-        <p className="mt-[1cqw] text-paper-ink/75" style={{ fontSize: "1.8cqw" }}>{l.details}</p>
-      </div>
-      <div className="absolute bottom-[13%] start-[10%] w-[24%] text-center">
-        <div className="mb-[1.2cqw] h-px bg-paper-ink/60" />
-        <p className="font-black" style={{ fontSize: "1.8cqw" }}>{t.signatory_name}</p>
-        <p className="text-paper-ink/75" style={{ fontSize: "1.3cqw" }}>{t.signatory_title}</p>
-      </div>
-      <div className="absolute bottom-[10%] end-[7%] flex items-center gap-[1.5cqw]">
-        <div className="text-end" style={{ fontSize: "1.3cqw" }}>
-          <p className="font-black">امسح للتحقق من الشهادة</p>
-          <p className="font-latin font-black text-indigo-500">{l.serial}</p>
-        </div>
-        <div className="grid size-[9.7cqw] grid-cols-5 gap-[.3cqw] bg-paper p-[.6cqw]">
-          {Array.from({ length: 25 }, (_, i) => <span key={i} className={(i * 7) % 3 ? "bg-paper-ink" : ""} />)}
-        </div>
-      </div>
+      );
+  }
+}
+
+/** HTML twin of the PDF certificate (landscape A4): it draws the same shapes as the PDF, so what you see is what prints. */
+export function CertificatePreview({ t, d }: { t: CertificateTemplate; d: CertificateData }) {
+  const layout = certificateLayout(t, d);
+  return (
+    <div
+      dir="rtl"
+      className="relative aspect-[842/595] w-full overflow-hidden rounded-md ring-1 ring-line"
+      style={{ containerType: "inline-size", background: layout.bg }}
+    >
+      {layout.els.map((el, i) => (
+        <Shape key={i} el={el} />
+      ))}
     </div>
   );
 }

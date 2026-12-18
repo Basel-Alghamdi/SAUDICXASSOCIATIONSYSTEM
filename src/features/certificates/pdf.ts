@@ -1,13 +1,14 @@
 import "server-only";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { PDFDocument, rgb, type PDFPage, type RGB } from "pdf-lib";
+import { PDFDocument, rgb, type PDFImage, type PDFPage, type RGB } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import QRCode from "qrcode";
 import { visualRuns } from "./bidi";
-import { certificateLines, type CertificateData, type CertificateTemplate } from "./template";
+import { LOGO_ASPECT, PAGE, certificateLayout } from "./designs";
+import type { CertificateData, CertificateTemplate } from "./template";
 
-// Landscape A4 certificate in the Madar design system. Text is shaped with fontkit (correct Arabic joining) and drawn
+// Landscape A4 certificate in one of the Madar designs (shapes from ./designs.ts, shared with the HTML preview). Text is shaped with fontkit (correct Arabic joining) and drawn
 // as vector paths, so it renders the same in every PDF viewer without embedding fonts.
 
 type Font = {
@@ -28,22 +29,14 @@ function loadFonts() {
   return fonts;
 }
 
-// The association's logo (black + purple dot, transparent), high-res for print.
-const LOGO_FILE = path.join(process.cwd(), "public/brand/cx-logo-hd.png");
-let logoPng: Buffer | null = null;
-const loadLogo = () => (logoPng ??= readFileSync(LOGO_FILE));
+// The association's logo, high-res for print: black + purple dot, and a white twin for dark designs (transparent).
+const LOGO_FILES = { dark: "public/brand/cx-logo-hd.png", white: "public/brand/cx-logo-hd-white.png" };
+const logoPngs: { dark?: Buffer; white?: Buffer } = {};
+const loadLogo = (k: "dark" | "white") => (logoPngs[k] ??= readFileSync(path.join(process.cwd(), LOGO_FILES[k])));
 
-const C = {
-  night: rgb(0x04 / 255, 0x05 / 255, 0x0d / 255),
-  snow: rgb(0xf5 / 255, 0xfb / 255, 0xff / 255),
-  indigo: rgb(0x5a / 255, 0x3c / 255, 0xf0 / 255),
-  indigoDeep: rgb(0x2a / 255, 0x17 / 255, 0x85 / 255),
-  cyan: rgb(0x19 / 255, 0xb7 / 255, 0xd9 / 255),
-  violet: rgb(0xb9 / 255, 0xa0 / 255, 0xff / 255),
-  ink: rgb(0x0b / 255, 0x10 / 255, 0x30 / 255),
-  slate: rgb(0x3b / 255, 0x44 / 255, 0x68 / 255),
-  cream: rgb(0xff / 255, 0xea / 255, 0xb0 / 255),
-};
+const hex = (h: string) => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
+
+const QR_INK = hex("#0b1030");
 
 const CMD: Record<string, string> = { moveTo: "M", lineTo: "L", quadraticCurveTo: "Q", bezierCurveTo: "C", closePath: "Z" };
 
@@ -88,7 +81,7 @@ function drawQr(page: PDFPage, text: string, x: number, y: number, size: number)
   page.drawRectangle({ x: x - 6, y: y - 6, width: size + 12, height: size + 12, color: rgb(1, 1, 1) });
   for (let r = 0; r < n; r++)
     for (let c = 0; c < n; c++)
-      if (qr.modules.get(r, c)) page.drawRectangle({ x: x + c * cell, y: y + size - (r + 1) * cell, width: cell + 0.2, height: cell + 0.2, color: C.ink });
+      if (qr.modules.get(r, c)) page.drawRectangle({ x: x + c * cell, y: y + size - (r + 1) * cell, width: cell + 0.2, height: cell + 0.2, color: QR_INK });
 }
 
 export async function renderCertificatePdf(t: CertificateTemplate, d: CertificateData, verifyUrl: string): Promise<Uint8Array> {
@@ -98,44 +91,39 @@ export async function renderCertificatePdf(t: CertificateTemplate, d: Certificat
   doc.setAuthor(t.association);
   doc.setSubject(d.program_title);
   doc.setCreator("Madar");
-  const W = 842;
-  const H = 595;
+  const { W, H } = PAGE;
   const page = doc.addPage([W, H]);
-  const L = certificateLines(t, d);
+  const layout = certificateLayout(t, d, verifyUrl);
+  const logos: { dark?: PDFImage; white?: PDFImage } = {};
 
-  // Ground + frame
-  page.drawRectangle({ x: 0, y: 0, width: W, height: H, color: C.snow });
-  page.drawRectangle({ x: 0, y: H - 14, width: W, height: 14, color: C.indigo });
-  page.drawRectangle({ x: 0, y: 0, width: W, height: 6, color: C.cyan });
-  page.drawRectangle({ x: 24, y: 24, width: W - 48, height: H - 62, borderColor: C.violet, borderWidth: 1.2 });
-  const logo = await doc.embedPng(loadLogo());
-  const logoH = 46;
-  const logoW = (logo.width / logo.height) * logoH;
-  page.drawImage(logo, { x: W - 44 - logoW, y: H - 105, width: logoW, height: logoH });
-
-  // Header (association logo, then logo text + association name to its left, top right)
-  draw(page, t.logo_text, { x: W - 136, y: H - 80, size: 30, font: f.bold, color: C.ink, align: "right", maxWidth: 220 });
-  draw(page, t.association, { x: W - 136, y: H - 102, size: 12, font: f.regular, color: C.slate, align: "right", maxWidth: 260 });
-  draw(page, "MADAR", { x: 60, y: H - 78, size: 10, font: f.latin, color: C.indigo });
-
-  // Body
-  draw(page, L.title, { x: W / 2, y: H - 175, size: 46, font: f.bold, color: C.indigoDeep, align: "center", maxWidth: W - 160 });
-  draw(page, L.intro, { x: W / 2, y: H - 222, size: 17, font: f.regular, color: C.slate, align: "center", maxWidth: W - 160 });
-  draw(page, L.name, { x: W / 2, y: H - 280, size: 38, font: f.bold, color: C.ink, align: "center", maxWidth: W - 180 });
-  page.drawRectangle({ x: W / 2 - 120, y: H - 298, width: 240, height: 2, color: C.cyan });
-  draw(page, L.attended, { x: W / 2, y: H - 340, size: 19, font: f.bold, color: C.ink, align: "center", maxWidth: W - 160 });
-  draw(page, L.details, { x: W / 2, y: H - 372, size: 15, font: f.regular, color: C.slate, align: "center", maxWidth: W - 160 });
-
-  // Signatory (bottom right)
-  page.drawRectangle({ x: W - 290, y: 128, width: 200, height: 1, color: C.slate });
-  draw(page, t.signatory_name, { x: W - 190, y: 104, size: 15, font: f.bold, color: C.ink, align: "center", maxWidth: 220 });
-  draw(page, t.signatory_title, { x: W - 190, y: 84, size: 11, font: f.regular, color: C.slate, align: "center", maxWidth: 240 });
-
-  // Verification (bottom left): QR + serial
-  drawQr(page, verifyUrl, 62, 60, 82);
-  draw(page, "امسح للتحقق من الشهادة", { x: 160, y: 122, size: 11, font: f.bold, color: C.ink, align: "left" });
-  draw(page, L.serial, { x: 160, y: 102, size: 11, font: f.latin, color: C.indigo, align: "left" });
-  draw(page, verifyUrl.replace(/^https?:\/\//, ""), { x: 160, y: 84, size: 7.5, font: f.latin, color: C.slate, align: "left", maxWidth: 330 });
+  page.drawRectangle({ x: 0, y: 0, width: W, height: H, color: hex(layout.bg) });
+  for (const el of layout.els) {
+    if (el.k === "rect") {
+      page.drawRectangle({
+        x: el.x, y: el.y, width: el.w, height: el.h,
+        color: el.fill ? hex(el.fill) : undefined,
+        borderColor: el.stroke ? hex(el.stroke) : undefined,
+        borderWidth: el.stroke ? (el.sw ?? 1) : undefined,
+        opacity: el.o, borderOpacity: el.o,
+      });
+    } else if (el.k === "circle") {
+      page.drawCircle({
+        x: el.x, y: el.y, size: el.r,
+        color: el.fill ? hex(el.fill) : undefined,
+        borderColor: el.stroke ? hex(el.stroke) : undefined,
+        borderWidth: el.stroke ? (el.sw ?? 1) : undefined,
+        opacity: el.o, borderOpacity: el.o,
+      });
+    } else if (el.k === "text") {
+      draw(page, el.text, { x: el.x, y: el.y, size: el.size, font: f[el.font], color: hex(el.color), align: el.align, maxWidth: el.maxWidth });
+    } else if (el.k === "logo") {
+      const key = el.white ? "white" : "dark";
+      const img = (logos[key] ??= await doc.embedPng(loadLogo(key)));
+      page.drawImage(img, { x: el.x, y: el.y, width: LOGO_ASPECT * el.h, height: el.h });
+    } else {
+      drawQr(page, verifyUrl, el.x, el.y, el.size);
+    }
+  }
 
   return doc.save();
 }

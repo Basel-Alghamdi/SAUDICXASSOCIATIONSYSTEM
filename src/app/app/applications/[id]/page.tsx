@@ -17,14 +17,15 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const LABELS: Record<string, string> = {
-  full_name: "الاسم الكامل", email: "البريد الإلكتروني", phone: "الجوال", city: "المدينة", job_title: "المسمى الوظيفي",
+  full_name: "الاسم الكامل", name_en: "الاسم بالإنجليزية", national_id: "رقم الهوية أو الإقامة", birth_date: "تاريخ الميلاد",
+  gender: "الجنس", newsletter: "النشرة الإخبارية", email: "البريد الإلكتروني", phone: "الجوال", city: "المدينة", job_title: "المسمى الوظيفي",
   employer: "جهة العمل", sector: "القطاع", cx_experience: "الخبرة في تجربة العميل", linkedin: "لينكدإن", motivation: "سبب الانضمام",
-  org_name: "اسم المنشأة", cr_number: "السجل التجاري", employees: "عدد الموظفين", contact_name: "مسؤول التواصل", contact_title: "المنصب",
+  org_name: "اسم المنشأة", cr_number: "الرقم الموحد", employees: "عدد الموظفين", contact_name: "مسؤول التواصل", contact_title: "المنصب",
   membership_number: "رقم العضوية",
 };
 // Design v2 status tones (soft tint + dot + word).
 const TONE: Record<(typeof APPLICATION_STATUS)[string]["tone"], Tone> = { amber: "warning", blue: "info", green: "success", slate: "neutral", violet: "brand" };
-const LTR = new Set(["email", "phone", "linkedin", "cr_number", "membership_number"]);
+const LTR = new Set(["email", "phone", "linkedin", "cr_number", "membership_number", "national_id", "birth_date", "name_en"]);
 
 export default async function ApplicationPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -93,7 +94,7 @@ export default async function ApplicationPage({ params }: { params: Promise<{ id
                 {fields.map(([k, v]) => (
                   <div key={k} className="col-span-2 grid grid-cols-subgrid gap-x-4 border-b border-line py-2.5 text-sm last:border-0">
                     <dt className="text-fg-3">{t(LABELS[k])}</dt>
-                    <dd className="min-w-0 text-start">{LTR.has(k) ? <span className="ltr break-all">{String(v)}</span> : String(v)}</dd>
+                    <dd className="min-w-0 text-start">{v === true ? t("نعم") : LTR.has(k) ? <span className="ltr break-all">{String(v)}</span> : String(v)}</dd>
                   </div>
                 ))}
               </dl>

@@ -2,15 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { CircleAlert, CircleCheck, Download } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleAlert, CircleCheck, Download } from "lucide-react";
 import { saveTemplateAction } from "@/app/app/events/actions";
 import { Card, Field, PageHeader, btn, cx } from "@/components/ui";
 import { CertificatePreview } from "@/features/certificates/CertificatePreview";
-import type { CertificateData, CertificateTemplate } from "@/features/certificates/template";
+import { DESIGNS, DESIGN_NAMES, type CertificateData, type CertificateDesign, type CertificateTemplate } from "@/features/certificates/template";
 import { useI18n } from "@/lib/i18n/client";
 
 // Labels are Arabic keys, shown through t(). The association's logo itself is fixed (read-only row after the title).
-const FIELDS: [keyof CertificateTemplate, string][] = [
+const FIELDS: [Exclude<keyof CertificateTemplate, "design">, string][] = [
   ["title", "عنوان الشهادة"],
   ["logo_text", "نص الشعار"],
   ["association", "اسم الجمعية"],
@@ -29,7 +29,11 @@ export function TemplateEditor({ initial, sample }: { initial: CertificateTempla
   const [pending, start] = useTransition();
   const router = useRouter();
 
-  const input = (k: keyof CertificateTemplate, label: string) => (
+  const designAt = DESIGNS.indexOf(tpl.design);
+  const setDesign = (design: CertificateDesign) => setTpl({ ...tpl, design });
+  const step = (by: number) => setDesign(DESIGNS[(designAt + by + DESIGNS.length) % DESIGNS.length]);
+
+  const input = (k: Exclude<keyof CertificateTemplate, "design">, label: string) => (
     <Field key={k} label={t(label)}>
       <input name={k} value={tpl[k]} onChange={(e) => setTpl({ ...tpl, [k]: e.target.value })} className="input" />
     </Field>
@@ -91,9 +95,42 @@ export function TemplateEditor({ initial, sample }: { initial: CertificateTempla
           action={<span className="text-[13px] text-fg-3">{t("اسم العضو والفعالية مثال")}</span>}
           className="flex flex-col"
         >
+          {/* Design switcher: step through the designs, or pick one from the thumbnails below. */}
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <button type="button" onClick={() => step(-1)} aria-label={t("التصميم السابق")} className={cx(btn.ghost, btn.sm)}>
+              <ChevronRight aria-hidden className="size-4 [&:dir(ltr)]:-scale-x-100" strokeWidth={1.75} />
+            </button>
+            <p className="text-sm" aria-live="polite">
+              <span className="font-semibold">{t(DESIGN_NAMES[tpl.design])}</span>
+              <span className="ms-2 text-fg-3">{t("{n} من {total}", { n: designAt + 1, total: DESIGNS.length })}</span>
+            </p>
+            <button type="button" onClick={() => step(1)} aria-label={t("التصميم التالي")} className={cx(btn.ghost, btn.sm)}>
+              <ChevronLeft aria-hidden className="size-4 [&:dir(ltr)]:-scale-x-100" strokeWidth={1.75} />
+            </button>
+          </div>
           <div className="rounded-lg border border-line bg-subtle p-4">
             <CertificatePreview t={tpl} d={sample} />
           </div>
+          <fieldset className="mt-4">
+            <legend className="field__label mb-2">{t("التصميم")}</legend>
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+              {DESIGNS.map((id) => (
+                <label
+                  key={id}
+                  className={cx(
+                    "cursor-pointer rounded-lg border p-1.5 text-center text-[13px] transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-500",
+                    tpl.design === id ? "border-brand-500 bg-brand-subtle font-semibold text-fg-brand" : "border-line text-fg-2 hover:border-line-strong",
+                  )}
+                >
+                  <input type="radio" name="design" value={id} checked={tpl.design === id} onChange={() => setDesign(id)} className="sr-only" />
+                  <span aria-hidden className="pointer-events-none block">
+                    <CertificatePreview t={{ ...tpl, design: id }} d={sample} />
+                  </span>
+                  <span className="mt-1.5 block">{t(DESIGN_NAMES[id])}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
         </Card>
       </div>
     </form>

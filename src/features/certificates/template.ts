@@ -1,7 +1,22 @@
 // Certificate template: admin-editable texts (stored in settings.certificate_template). Pure; unit-tested.
 import { z } from "zod";
 
+/** The certificate designs the admin can choose from (layouts in ./designs.ts). */
+export const DESIGNS = ["classic", "night", "orbit", "formal", "modern"] as const;
+export type CertificateDesign = (typeof DESIGNS)[number];
+export const isDesign = (v: unknown): v is CertificateDesign => typeof v === "string" && (DESIGNS as readonly string[]).includes(v);
+
+/** Arabic names (also the keys for t() in the editor). */
+export const DESIGN_NAMES: Record<CertificateDesign, string> = {
+  classic: "كلاسيكي",
+  night: "ليلي",
+  orbit: "مداري",
+  formal: "رسمي",
+  modern: "عصري",
+};
+
 export type CertificateTemplate = {
+  design: CertificateDesign;
   title: string;
   association: string;
   logo_text: string;
@@ -10,6 +25,7 @@ export type CertificateTemplate = {
 };
 
 export const DEFAULT_TEMPLATE: CertificateTemplate = {
+  design: "classic",
   title: "شهادة حضور",
   association: "جمعية تجربة العميل",
   logo_text: "مدار",
@@ -20,6 +36,7 @@ export const DEFAULT_TEMPLATE: CertificateTemplate = {
 const field = (label: string, max: number) => z.string().trim().min(2, `${label} مطلوب`).max(max, `${label} طويل`);
 
 export const TemplateSchema = z.object({
+  design: z.custom<CertificateDesign>(isDesign, "اختر تصميماً من القائمة."),
   title: field("عنوان الشهادة", 60),
   association: field("اسم الجمعية", 80),
   logo_text: field("نص الشعار", 20),
@@ -27,11 +44,13 @@ export const TemplateSchema = z.object({
   signatory_title: field("صفة المعتمِد", 80),
 });
 
-/** Stored JSON → a complete template (unknown/missing keys fall back to the defaults). */
+/** Stored JSON → a complete template (unknown/missing keys fall back to the defaults; certificates issued
+ * before designs existed have no `design` and stay «classic», exactly as they were printed). */
 export function normalizeTemplate(raw: unknown): CertificateTemplate {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
-  const pick = (k: keyof CertificateTemplate) => (typeof r[k] === "string" && (r[k] as string).trim() ? (r[k] as string).trim() : DEFAULT_TEMPLATE[k]);
+  const pick = (k: Exclude<keyof CertificateTemplate, "design">) => (typeof r[k] === "string" && (r[k] as string).trim() ? (r[k] as string).trim() : DEFAULT_TEMPLATE[k]);
   return {
+    design: isDesign(r.design) ? r.design : DEFAULT_TEMPLATE.design,
     title: pick("title"),
     association: pick("association"),
     logo_text: pick("logo_text"),

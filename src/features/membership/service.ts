@@ -124,7 +124,7 @@ async function emailApplicant(app: Application, key: string, vars: Record<string
 export async function submitApplication(planCode: string, raw: Record<string, unknown>) {
   const plan = await getPlan({ code: planCode });
   if (!plan || !plan.active) throw new JourneyError("هذه العضوية غير متاحة حالياً.");
-  const parsed = parseApplication(plan.kind, raw);
+  const parsed = parseApplication(plan.kind, raw, plan.code);
   if (!parsed.success) {
     return { ok: false as const, fieldErrors: Object.fromEntries(parsed.error.issues.map((i) => [String(i.path[0]), i.message])) };
   }

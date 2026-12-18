@@ -8,7 +8,7 @@ type Field = { name: string; label: string; type?: string; options?: readonly st
 
 const input = "min-h-12 w-full rounded-xl border bg-white px-4 text-base focus:border-brand-600 focus:outline-none";
 
-export function ApplyForm({ planCode, fields }: { planCode: string; fields: Field[] }) {
+export function ApplyForm({ planCode, fields, newsletter = false }: { planCode: string; fields: Field[]; newsletter?: boolean }) {
   const [state, action, pending] = useActionState<ApplyState, FormData>(applyAction, {});
   const err = state.fieldErrors ?? {};
   const v = state.values ?? {};
@@ -47,6 +47,12 @@ export function ApplyForm({ planCode, fields }: { planCode: string; fields: Fiel
         <span>أوافق على الشروط والأحكام وسياسة الخصوصية للجمعية، وأقرّ بصحة البيانات.</span>
       </label>
       {err.agree && <span role="alert" className="block text-sm text-rose-700">{err.agree}</span>}
+      {newsletter && (
+        <label className="flex min-h-11 items-start gap-3">
+          <input type="checkbox" name="newsletter" defaultChecked={v.newsletter === "on"} className="mt-1 size-5 accent-brand-700" />
+          <span>أرغب في الاشتراك في النشرة الإخبارية للجمعية.</span>
+        </label>
+      )}
       {state.error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-rose-800">{state.error}</p>}
       <button disabled={pending} className={`${btn.primary} w-full text-lg`}>{pending ? "جاري الإرسال…" : "إرسال الطلب"}</button>
     </form>

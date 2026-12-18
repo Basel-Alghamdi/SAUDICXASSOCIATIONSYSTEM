@@ -14,7 +14,7 @@ const friendly = (e: unknown) => {
 export async function applyAction(_prev: ApplyState, formData: FormData): Promise<ApplyState> {
   const values = Object.fromEntries([...formData.entries()].filter(([, v]) => typeof v === "string")) as Record<string, string>;
   if (values.website) return { error: "تعذّر إرسال الطلب." }; // honeypot
-  const raw: Record<string, unknown> = { ...values, agree: values.agree === "on" };
+  const raw: Record<string, unknown> = { ...values, agree: values.agree === "on", newsletter: values.newsletter === "on" };
   let token: string;
   try {
     const res = await submitApplication(values.plan_code ?? "", raw);

@@ -30,15 +30,15 @@ export function buildDemoData(today = new Date()) {
   const pick = (a) => a[Math.floor(r() * a.length)];
   const t0 = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
 
-  // Expiry buckets: 18 expiring within 60 days, 24 expired, the rest active (61–360 days left).
-  const plan = [
-    ...Array(118).fill("AFFILIATE"),
-    ...Array(69).fill("AMBASSADOR"),
-    ...Array(6).fill("STARTUP"),
-    ...Array(3).fill("GOLD"),
-    "DIAMOND",
-  ];
-  const buckets = plan.map((_, i) => (i % 11 === 3 ? "expiring" : i % 8 === 5 ? "expired" : "active"));
+  // The association's real figure (its answers to the hackathon teams, 2026): 187 individual members in force,
+  // 118 منتسب and 69 سفير. All 187 are in force here (some ending within 60 days); the lapsed members the demo
+  // needs (renewals, monitoring) come on top as former members, so the active count matches the real one.
+  const ACTIVE_INDIVIDUALS = [...Array(118).fill("AFFILIATE"), ...Array(69).fill("AMBASSADOR")];
+  const ORG_PLANS = [...Array(6).fill("STARTUP"), ...Array(3).fill("GOLD"), "DIAMOND"];
+  const LAPSED_INDIVIDUALS = [...Array(16).fill("AFFILIATE"), ...Array(8).fill("AMBASSADOR")];
+  const plan = [...ACTIVE_INDIVIDUALS, ...ORG_PLANS, ...LAPSED_INDIVIDUALS];
+  const firstLapsed = ACTIVE_INDIVIDUALS.length + ORG_PLANS.length;
+  const buckets = plan.map((_, i) => (i >= firstLapsed ? "expired" : i % 11 === 3 ? "expiring" : "active"));
 
   const organizations = [];
   const members = [];
