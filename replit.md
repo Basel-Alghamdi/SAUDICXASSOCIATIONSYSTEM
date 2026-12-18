@@ -42,3 +42,9 @@ Follow `CLAUDE.md`: Arabic RTL copy, logical CSS properties (`ms-`/`me-`/`ps-`/`
 - Rule-based leave-risk, `src/features/monitoring/risk.ts` (tested): six factors with fixed weights (expiry 25, attendance 20, last activity 20, engagement 15, payments 10, profile 10). ≥70 high (instant admin alert), 40–69 medium (weekly list, Sundays), <40 low.
 - `service.ts`: `computeRisks()`, `refreshRisks()` (snapshots in `member_risk`, one alert email per run), `riskJob()` (hourly via the jobs loop), one-click `inviteToNextEvent` / `sendPersonalEmail`.
 - Page: `/app/monitoring` (admin/finance/board).
+
+## Campaigns & notifications («الحملات والإشعارات»)
+- Rules (tested): `src/features/campaigns/model.ts` — segments (all active, expiring, event attendees, high-risk, by plan, non-actors), validation, `planBatch` (demo addresses never sent → status «تجريبي»; daily Brevo allowance `BREVO_DAILY_LIMIT`, default 300, 20 kept for transactional; rest deferred), confirmation must match the audience size.
+- Service: `src/features/campaigns/service.ts` — compose → draft → preview + count + test-send → confirm → send now or schedule (jobs loop) → click tracking `/c/<token>` → «أعد الإرسال لمن لم يتفاعل».
+- In-app announcements: `announcements` table, banner `src/components/AnnouncementBanner.tsx` in the app layout.
+- Pages: `/app/campaigns`, `/app/campaigns/new`, `/app/campaigns/[id]` (admin only).

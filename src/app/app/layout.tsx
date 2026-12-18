@@ -8,6 +8,8 @@ import { Logo, MockBadge, btn } from "@/components/ui";
 import { signOut } from "@/app/login/actions";
 import { VoiceAssistant } from "@/features/voice/VoiceAssistant";
 import { env } from "@/lib/env";
+import { AnnouncementBanner } from "@/components/AnnouncementBanner";
+import { activeAnnouncements } from "@/features/campaigns/service";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const staff = await requireStaff("/app");
@@ -18,6 +20,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     ? ((await adminDb().from("applications").select("id", { count: "exact", head: true }).in("status", staff.role === "board" ? ["awaiting_board"] : ["submitted", "under_review", "awaiting_board"])).count ?? 0)
     : 0;
 
+  const announcements = await activeAnnouncements();
   const items: NavItem[] = [
     { href: "/app", label: "الرئيسية", icon: "🏠", exact: true },
     ...(canSeeMembers(staff) ? [{ href: "/app/dashboard", label: "لوحة البيانات", icon: "📊" }] : []),
@@ -29,6 +32,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     { href: "/app/tickets/mine", label: "طلباتي", icon: "📝" },
     ...(admin
       ? [
+          { href: "/app/campaigns", label: "الحملات والإشعارات", icon: "📣" },
           { href: "/app/settings/plans", label: "العضويات والخطط", icon: "💳" },
           { href: "/app/settings/certificate", label: "قالب الشهادة", icon: "🎓" },
           { href: "/app/audit", label: "سجل الإجراءات", icon: "📜" },
@@ -70,7 +74,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </form>
           </div>
         </header>
-        <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-28 pt-5 lg:px-8 lg:pb-10 lg:pt-8">{children}</main>
+        <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-28 pt-5 lg:px-8 lg:pb-10 lg:pt-8">
+          {announcements.length > 0 && (
+            <div className="mb-4">
+              <AnnouncementBanner items={announcements.map((a) => ({ id: a.id, text: a.text, tone: a.tone, link_url: a.link_url }))} />
+            </div>
+          )}
+          {children}
+        </main>
       </div>
       <VoiceAssistant enabled={Boolean(env.elevenLabsApiKey() && env.elevenLabsAgentId())} userName={staff.fullName} userRole={ROLE_LABELS[staff.role]} />
       <BottomNav items={bottom} />

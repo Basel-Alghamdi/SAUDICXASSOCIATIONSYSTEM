@@ -15,6 +15,8 @@ export const env = {
   brevoApiKey: () => read("BREVO_API_KEY"),
   brevoFromEmail: () => read("BREVO_FROM_EMAIL"),
   brevoFromName: () => read("BREVO_FROM_NAME") ?? "مدار - جمعية تجربة العميل",
+  /** Brevo free plan: 300 emails/day. Campaigns keep headroom for transactional emails. */
+  brevoDailyLimit: () => Number(read("BREVO_DAILY_LIMIT") ?? 300) || 300,
   githubOwner: () => read("GITHUB_OWNER"),
   githubRepo: () => read("GITHUB_REPO"),
   githubBotToken: () => read("GITHUB_BOT_TOKEN"),
