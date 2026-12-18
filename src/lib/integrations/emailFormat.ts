@@ -5,6 +5,8 @@ export const BREVO_URL = "https://api.brevo.com/v3/smtp/email";
 export type EmailRecipient = { email: string; name?: string };
 
 /** Builds the Brevo transactional email request (one recipient per send). */
+export type EmailAttachment = { name: string; contentBase64: string };
+
 export function buildBrevoRequest(input: {
   apiKey: string;
   from: { email: string; name: string };
@@ -12,6 +14,8 @@ export function buildBrevoRequest(input: {
   subject: string;
   html: string;
   text: string;
+  /** Optional files (Brevo: base64 content + file name, e.g. invite.ics or certificate.pdf). */
+  attachments?: EmailAttachment[];
 }): { url: string; init: { method: "POST"; headers: Record<string, string>; body: string } } {
   return {
     url: BREVO_URL,
@@ -28,6 +32,9 @@ export function buildBrevoRequest(input: {
         subject: input.subject,
         htmlContent: input.html,
         textContent: input.text,
+        ...(input.attachments?.length
+          ? { attachment: input.attachments.map((a) => ({ name: a.name, content: a.contentBase64 })) }
+          : {}),
       }),
     },
   };

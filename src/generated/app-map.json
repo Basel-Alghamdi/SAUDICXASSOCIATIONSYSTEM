@@ -26,6 +26,26 @@
       "adminOnly": true
     },
     {
+      "route": "/app/events",
+      "title": "البرامج والفعاليات",
+      "adminOnly": false
+    },
+    {
+      "route": "/app/events/[id]",
+      "title": "تفاصيل الفعالية",
+      "adminOnly": false
+    },
+    {
+      "route": "/app/events/[id]/edit",
+      "title": "تعديل الفعالية",
+      "adminOnly": false
+    },
+    {
+      "route": "/app/events/new",
+      "title": "فعالية جديدة",
+      "adminOnly": false
+    },
+    {
       "route": "/app/members",
       "title": "الأعضاء",
       "adminOnly": false
@@ -39,6 +59,11 @@
       "route": "/app/more",
       "title": "المزيد",
       "adminOnly": false
+    },
+    {
+      "route": "/app/settings/certificate",
+      "title": "قالب الشهادة",
+      "adminOnly": true
     },
     {
       "route": "/app/settings/plans",
@@ -66,6 +91,26 @@
       "adminOnly": false
     },
     {
+      "route": "/checkin/[token]",
+      "title": "تسجيل الحضور",
+      "adminOnly": false
+    },
+    {
+      "route": "/events",
+      "title": "الفعاليات القادمة",
+      "adminOnly": false
+    },
+    {
+      "route": "/events/[slug]",
+      "title": null,
+      "adminOnly": false
+    },
+    {
+      "route": "/events/r/[token]",
+      "title": "تذكرتك",
+      "adminOnly": false
+    },
+    {
       "route": "/join",
       "title": "العضوية",
       "adminOnly": false
@@ -89,10 +134,16 @@
       "route": "/login",
       "title": "تسجيل الدخول",
       "adminOnly": false
+    },
+    {
+      "route": "/verify/[code]",
+      "title": "التحقق من شهادة",
+      "adminOnly": false
     }
   ],
   "apiRoutes": [
     "/api/cron/tick",
+    "/api/events/qr/[token]",
     "/api/health",
     "/api/tickets",
     "/api/tickets/[id]/status",
@@ -298,6 +349,67 @@
       "delivery_id",
       "event",
       "received_at"
+    ],
+    "events": [
+      "id",
+      "slug",
+      "kind",
+      "title",
+      "description",
+      "starts_at",
+      "ends_at",
+      "mode",
+      "location",
+      "online_url",
+      "capacity",
+      "cpd_hours",
+      "registration_open",
+      "audience",
+      "auto_accept",
+      "reminder_sent_at",
+      "certificates_issued_at",
+      "is_demo",
+      "created_by",
+      "created_at",
+      "updated_at"
+    ],
+    "event_registrations": [
+      "id",
+      "event_id",
+      "member_id",
+      "name",
+      "email",
+      "phone",
+      "is_member",
+      "status",
+      "public_token",
+      "checkin_token",
+      "checked_in_at",
+      "checked_in_by",
+      "decided_at",
+      "decided_by",
+      "reminder_sent_at",
+      "is_demo",
+      "created_at",
+      "updated_at"
+    ],
+    "certificates": [
+      "id",
+      "serial",
+      "verify_code",
+      "event_id",
+      "registration_id",
+      "member_id",
+      "recipient_name",
+      "recipient_email",
+      "program_title",
+      "cpd_hours",
+      "event_date",
+      "template",
+      "emailed_at",
+      "is_demo",
+      "issued_by",
+      "issued_at"
     ]
   }
 }

@@ -36,6 +36,13 @@ describe("Brevo request", () => {
     const r = buildBrevoRequest({ apiKey: "k", from: { email: "a@b.c", name: "n" }, to: { email: "x@y.z" }, subject: "s", html: "h", text: "t" });
     expect(JSON.parse(r.init.body).to).toEqual([{ email: "x@y.z", name: "x@y.z" }]);
   });
+
+  it("adds attachments in Brevo's shape only when given", () => {
+    const base = { apiKey: "k", from: { email: "a@b.c", name: "n" }, to: { email: "x@y.z" }, subject: "s", html: "h", text: "t" };
+    expect(JSON.parse(buildBrevoRequest(base).init.body).attachment).toBeUndefined();
+    const r = buildBrevoRequest({ ...base, attachments: [{ name: "invite.ics", contentBase64: "QkVHSU4=" }] });
+    expect(JSON.parse(r.init.body).attachment).toEqual([{ name: "invite.ics", content: "QkVHSU4=" }]);
+  });
 });
 
 describe("email templates", () => {

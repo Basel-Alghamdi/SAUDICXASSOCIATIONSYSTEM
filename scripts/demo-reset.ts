@@ -15,6 +15,7 @@
 // other than the reminder bookkeeping.
 import { createClient } from "@supabase/supabase-js";
 import { seedDemoMembers } from "./lib/demo-members.mjs";
+import { seedDemoEvents } from "./lib/demo-events.mjs";
 
 const KEEP_TICKETS = [4, 5];
 const PLANS = [
@@ -60,7 +61,7 @@ async function main() {
   console.log(`tickets to delete (keeping ${KEEP_TICKETS.map((n) => `T-${String(n).padStart(4, "0")}`).join(", ")}): ${tickets.length}`);
   console.log(`test applicants to remove: ${testApps.length}`);
   console.log(`plans to restore: ${changedPlans.map((p) => p.code).join(", ") || "none (already original)"} (all 6 are rewritten)`);
-  console.log("demo members/applications: reseeded (is_demo rows only)");
+  console.log("demo members/applications/events: reseeded (is_demo rows only); «[اختبار]» events removed");
   if (!apply) return;
 
   // --- 1. plans ----------------------------------------------------------------------------
@@ -87,7 +88,9 @@ async function main() {
   if (tickets.length) must(await db.from("tickets").delete().in("id", tickets.map((t) => t.id)), "tickets");
 
   // --- 4. demo members + bookkeeping ------------------------------------------------------
-  const seeded = await seedDemoMembers({ url: url!, serviceKey: key! });
+  // Test events created during rehearsals are titled «[اختبار] …».
+  must(await db.from("events").delete().eq("is_demo", false).like("title", "[اختبار]%"), "test events");
+  const seeded = { ...(await seedDemoMembers({ url: url!, serviceKey: key! })), ...(await seedDemoEvents({ url: url!, serviceKey: key! })) };
   must(await db.from("settings").delete().eq("key", "reminders_last_run"), "settings");
 
   must(

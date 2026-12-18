@@ -24,3 +24,11 @@ Follow `CLAUDE.md`: Arabic RTL copy, logical CSS properties (`ms-`/`me-`/`ps-`/`
 - Shared components in `src/components/ui.tsx`: `Card`, `PageHeader`, `btn.*` (pill buttons), `LabelBadge`, `EmptyState`, `Logo`, `Eyebrow`, `Stat` (KPI tile), `formatDate`.
 - Colour meaning: cyan = signal/active, mint = healthy/success, cream = ownership/highlight, coral = risk (always with a word, never colour alone).
 - The public landing page is `src/app/page.tsx`; its images are in `public/landing/`.
+
+## Programs & events, certificates
+- Rules (pure, tested): `src/features/events/model.ts` (kinds, form/registration schemas, auto-accept + waitlist, attendance rate, 24 h reminder window, `.ics`). Data + emails: `src/features/events/service.ts`. Every change calls `logAction`.
+- Admin pages: `/app/events` (list), `/app/events/new`, `/app/events/[id]` (share link, auto-accept, accept/decline, attendance checklist, «إصدار الشهادات»), `/app/events/[id]/edit`, `/app/settings/certificate` (template + live preview).
+- Public pages: `/events`, `/events/[slug]` (RSVP), `/events/[slug]/ics`, `/events/r/[token]` (ticket + QR), `/checkin/[token]` (staff scan → check-in), `/verify/[code]` (+ `/pdf`).
+- Certificates: `src/features/certificates/` — `template.ts` (texts, CPD hours), `pdf.ts` (landscape A4; Arabic shaped with fontkit and drawn as paths; fonts in `fonts/*.ttf`), `CertificatePreview.tsx`.
+- Platform jobs (event reminders; later campaigns/risk alerts): `src/features/jobs/` — register new jobs in `register.ts`.
+- Tables: `events`, `event_registrations`, `certificates` (migration 0007). Demo data: `scripts/lib/demo-events.mjs`.

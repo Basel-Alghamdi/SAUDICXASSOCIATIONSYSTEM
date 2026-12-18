@@ -6,6 +6,9 @@ import { BackLink, Card, formatDate, formatDateTime } from "@/components/ui";
 import { riyadhToday } from "@/features/memberships/activeCount";
 import { daysBetween, daysLeftLabel, type RegisterStatus } from "@/features/members/register";
 import { DemoBadge, StatusBadge } from "@/features/members/ui";
+import { certificatesForMember } from "@/features/events/service";
+import { cpdHoursInYear, hoursLabel } from "@/features/certificates/template";
+import Link from "next/link";
 
 export const metadata: Metadata = { title: "تفاصيل العضو" };
 
@@ -37,6 +40,9 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
     db.from("audit_log").select("id, action, created_at").eq("entity", "memberships").eq("entity_id", id).order("created_at", { ascending: false }).limit(20),
   ]);
   const days = reg.ends_at ? daysBetween(riyadhToday(), reg.ends_at) : null;
+  const certs = reg.member_id ? await certificatesForMember(reg.member_id) : [];
+  const year = Number(riyadhToday().slice(0, 4));
+  const cpdThisYear = cpdHoursInYear(certs, year);
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
@@ -116,6 +122,33 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
           </ul>
         )}
       </Card>
+
+      {reg.member_id && (
+        <Card>
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="text-lg font-bold">الشهادات والتطوير المهني</h2>
+            <div className="text-end">
+              <p className="font-latin text-3xl font-black text-cyan-300">{cpdThisYear}</p>
+              <p className="text-xs text-mist">ساعة CPD في {year}</p>
+            </div>
+          </div>
+          {certs.length === 0 ? (
+            <p className="mt-2 text-slate-500">ما فيه شهادات للحين.</p>
+          ) : (
+            <ul className="mt-3 divide-y divide-night-700">
+              {certs.map((c) => (
+                <li key={c.id} className="flex items-center justify-between gap-3 py-2">
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold">{c.program_title}</span>
+                    <span className="text-sm text-slate-500">{formatDate(c.event_date)} · {hoursLabel(Number(c.cpd_hours))}</span>
+                  </span>
+                  <Link href={`/verify/${c.verify_code}`} className="shrink-0 text-sm text-cyan-300 underline">🎓 الشهادة</Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      )}
 
       {(history ?? []).length > 0 && (
         <Card>
