@@ -121,6 +121,11 @@
       "adminOnly": false
     },
     {
+      "route": "/checkout/[token]",
+      "title": "إتمام الدفع",
+      "adminOnly": false
+    },
+    {
       "route": "/events",
       "title": "الفعاليات القادمة",
       "adminOnly": false
