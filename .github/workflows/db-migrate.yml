@@ -1,0 +1,28 @@
+# Applies new database migrations (supabase/migrations/*.sql) right after they reach main, so an approved request
+# that adds a table or a storage bucket works as soon as it is deployed. Same script as `npm run db:migrate`:
+# each file runs once, in order, tracked in public._madar_migrations. Migrations are additive only (CLAUDE.md).
+name: db-migrate
+on:
+  push:
+    branches: [main]
+    paths: ["supabase/migrations/**"]
+  workflow_dispatch:
+concurrency:
+  group: db-migrate
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: psql
+        run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+      - name: Apply migrations
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then echo "::error::SUPABASE_DB_URL secret is missing"; exit 1; fi
+          bash scripts/migrate.sh
