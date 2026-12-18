@@ -62,8 +62,10 @@ describe("email templates", () => {
   });
 
   it("shows the association logo at the top of the card when given", () => {
-    const html = wrapEmailHtml("<p>نص</p>", undefined, "https://x.test/brand/cx-logo-email.png?a=1&b=2");
-    expect(html).toContain('<img src="https://x.test/brand/cx-logo-email.png?a=1&amp;b=2"');
+    const html = wrapEmailHtml("<p>نص</p>", undefined, "https://x.test/brand/cxa-logo-email.png?a=1&b=2");
+    expect(html).toContain('<img src="https://x.test/brand/cxa-logo-email.png?a=1&amp;b=2"');
+    // the official logo already spells the name: it is not typed next to it
+    expect(html.match(/جمعية تجربة العميل/g)).toHaveLength(1);
     expect(html).toContain('alt="جمعية تجربة العميل"');
     expect(html.indexOf("<img")).toBeLessThan(html.indexOf("<p>نص</p>"));
     expect(html).not.toContain("مدار · جمعية تجربة العميل");
