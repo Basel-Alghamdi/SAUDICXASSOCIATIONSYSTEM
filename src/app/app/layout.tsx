@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { requireStaff, ROLE_LABELS } from "@/lib/auth";
+import { canSeeMembers, requireStaff, ROLE_LABELS } from "@/lib/auth";
 import { anyMock } from "@/lib/integrations/mode";
 import { countByStatus } from "@/features/tickets/repo";
 import { BottomNav, SideNav, type NavItem } from "@/components/AppNav";
@@ -13,15 +13,19 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   const items: NavItem[] = [
     { href: "/app", label: "الرئيسية", icon: "🏠", exact: true },
+    ...(canSeeMembers(staff) ? [{ href: "/app/members", label: "الأعضاء", icon: "👥" }] : []),
+    ...(admin ? [{ href: "/app/tickets", label: "طلبات التطوير", icon: "✅", badge: pending }] : []),
     { href: "/app/tickets/mine", label: "طلباتي", icon: "📝" },
     ...(admin
       ? [
-          { href: "/app/tickets", label: "طلبات التطوير", icon: "✅", badge: pending },
           { href: "/app/settings/plans", label: "العضويات والخطط", icon: "💳" },
           { href: "/app/audit", label: "سجل الإجراءات", icon: "📜" },
         ]
       : []),
   ];
+  // Mobile bottom bar: at most 5 slots; the rest live under «المزيد».
+  const bottom: NavItem[] =
+    items.length <= 5 ? items : [...items.slice(0, 4), { href: "/app/more", label: "المزيد", icon: "☰" }];
 
   return (
     <div className="min-h-dvh lg:flex">
@@ -59,7 +63,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </header>
         <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-28 pt-5 lg:px-8 lg:pb-10 lg:pt-8">{children}</main>
       </div>
-      <BottomNav items={items} />
+      <BottomNav items={bottom} />
     </div>
   );
 }

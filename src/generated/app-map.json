@@ -16,6 +16,21 @@
       "adminOnly": true
     },
     {
+      "route": "/app/members",
+      "title": "الأعضاء",
+      "adminOnly": false
+    },
+    {
+      "route": "/app/members/[id]",
+      "title": "تفاصيل العضو",
+      "adminOnly": false
+    },
+    {
+      "route": "/app/more",
+      "title": "المزيد",
+      "adminOnly": false
+    },
+    {
       "route": "/app/settings/plans",
       "title": "العضويات والخطط",
       "adminOnly": true
@@ -89,7 +104,8 @@
       "contact_email",
       "contact_phone",
       "created_at",
-      "updated_at"
+      "updated_at",
+      "is_demo"
     ],
     "members": [
       "id",
@@ -101,7 +117,8 @@
       "city",
       "job_title",
       "created_at",
-      "updated_at"
+      "updated_at",
+      "is_demo"
     ],
     "applications": [
       "id",
@@ -114,7 +131,8 @@
       "reviewed_by",
       "reviewed_at",
       "created_at",
-      "updated_at"
+      "updated_at",
+      "is_demo"
     ],
     "memberships": [
       "id",
@@ -126,7 +144,11 @@
       "starts_at",
       "ends_at",
       "created_at",
-      "updated_at"
+      "updated_at",
+      "is_demo",
+      "membership_number",
+      "last_reminder_at",
+      "reminder_count"
     ],
     "payments": [
       "id",
@@ -138,7 +160,8 @@
       "provider_ref",
       "paid_at",
       "created_at",
-      "updated_at"
+      "updated_at",
+      "is_demo"
     ],
     "message_templates": [
       "key",

@@ -44,6 +44,15 @@ export const isAdmin = (s: Staff | null) => s?.role === "admin";
 /** Admins and tech reviewers can see every ticket and the technical details. */
 export const canSeeAllTickets = (s: Staff | null) => s?.role === "admin" || s?.role === "tech_reviewer";
 
+/** Personal member data: admins, finance and the board. */
+export const canSeeMembers = (s: Staff | null) => s?.role === "admin" || s?.role === "finance" || s?.role === "board";
+
+export async function requireMembersAccess(nextPath = "/app/members"): Promise<Staff> {
+  const staff = await requireStaff(nextPath);
+  if (!canSeeMembers(staff)) redirect("/app");
+  return staff;
+}
+
 export async function requireStaff(nextPath = "/app"): Promise<Staff> {
   const staff = await getCurrentStaff();
   if (!staff) redirect(`/login?next=${encodeURIComponent(nextPath)}`);
