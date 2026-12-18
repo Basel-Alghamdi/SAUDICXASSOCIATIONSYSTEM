@@ -27,7 +27,7 @@ export function VoiceAssistant() {
   // to answer «مدار»'s question) until they close it.
   const active = !!m && (m.inCall || (count > 0 && m.status !== null));
   const [kept, setKept] = useState(false);
-  if (active && !kept) setKept(true);
+  if (active && !kept && pathname !== "/app") setKept(true);
   const driving = useSyncExternalStore(driver.subscribe, () => driver.get().active, () => false);
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight, behavior: "smooth" });

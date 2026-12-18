@@ -5,7 +5,7 @@
 import { PAGES, isPageKey } from "../lookup";
 import { afterClick, buttons, clickEl, controls, fill, findButton, findControl, getFormUrl, moveTo, settle, snapshot, waitPath } from "./dom";
 import { driver, Stopped } from "./store";
-import { fold, saidYes } from "./model";
+import { fold, saidNo, saidYes } from "./model";
 
 export type UiToolDeps = {
   navigate: (path: string) => void;
@@ -22,9 +22,9 @@ export const pathOf = (page: string): string | null => {
   return /^\/app(\/[\w\-./]*)?(\?[\w=&%\-.]*)?$/.test(p) && !p.includes("..") && !p.includes("//") ? p.replace(/\/$/, "") || "/app" : null;
 };
 
-async function run(note: string, fn: () => Promise<string>): Promise<string> {
+async function run(note: string, arg: string, fn: () => Promise<string>): Promise<string> {
   try {
-    driver.begin(note);
+    driver.begin(note, arg);
     return await fn();
   } catch (e) {
     if (e instanceof Stopped) return STOPPED;
@@ -35,18 +35,25 @@ async function run(note: string, fn: () => Promise<string>): Promise<string> {
 }
 
 export function createUiTools(deps: UiToolDeps) {
-  // What was pointed at and waits for the user's yes: page + thing (+ value for switches).
-  const armed = new Set<string>();
-  // A confirmed press goes ahead if that exact thing was pointed at and asked about, or the user's latest
-  // message is itself a clear yes (they said «احفظ» before «مدار» asked).
-  let usedYes = -1; // one «احفظ» = one press: saving can't also send
+  // What was pointed at and waits for the user's yes: page + thing (+ value for switches) → the user's message
+  // count when it was pointed at.
+  const armed = new Map<string, number>();
+  const arm = (key: string) => {
+    armed.clear();
+    armed.set(key, deps.lastUserMessage?.()?.id ?? 0);
+  };
+  // A confirmed press needs a message from the user, used for one press only («احفظ» can't also send):
+  //  - after «مدار» pointed at this exact thing and asked, any answer that isn't a «no»; or
+  //  - a clear go-ahead («احفظ»، «أرسلها») the user gave on their own.
+  let usedYes = -1;
   const mayPress = (key: string, confirmed: unknown) => {
     if (confirmed !== true) return false;
-    if (armed.has(key)) return true;
     const last = deps.lastUserMessage?.();
-    if (!last || last.id === usedYes || !saidYes(last.text)) return false;
-    usedYes = last.id;
-    return true;
+    if (!last || last.id === usedYes) return false;
+    const at = armed.get(key);
+    const ok = (at !== undefined && last.id > at && !saidNo(last.text)) || saidYes(last.text);
+    if (ok) usedYes = last.id;
+    return ok;
   };
 
   async function go(path: string) {
@@ -80,7 +87,7 @@ export function createUiTools(deps: UiToolDeps) {
 
   return {
     ui_open: (p: { page?: string }) =>
-      run("يفتح الصفحة", async () => {
+      run("يفتح الصفحة", "", async () => {
         const path = pathOf(String(p?.page ?? ""));
         if (!path) return `صفحة غير معروفة. المتاح: ${Object.keys(PAGES).join(", ")} (أو مسار يبدأ بـ /app).`;
         armed.clear();
@@ -89,10 +96,10 @@ export function createUiTools(deps: UiToolDeps) {
         return snapshot();
       }),
 
-    ui_read: () => run("يقرأ الصفحة", async () => snapshot()),
+    ui_read: () => run("يقرأ الصفحة", "", async () => snapshot()),
 
     ui_fill: (p: { field?: string; value?: string | number | boolean; section?: string; confirmed?: boolean }) =>
-      run(`يكتب: ${String(p?.field ?? "")}`, async () => {
+      run("يكتب: {x}", String(p?.field ?? ""), async () => {
         const field = String(p?.field ?? "").trim();
         const value = p?.value === undefined || p?.value === null ? "" : String(p.value);
         if (!field) return "حدد اسم الحقل كما يظهر في الصفحة.";
@@ -106,10 +113,9 @@ export function createUiTools(deps: UiToolDeps) {
           // A switch/choice that saves the moment it changes: same two steps as a save button.
           const key = `${location.pathname}|fill|${fold(c.label)}|${fold(value)}|${fold(p?.section ?? "")}`;
           if (!mayPress(key, p?.confirmed)) {
-            armed.clear();
-            armed.add(key);
+            arm(key);
             await moveTo(c.radios?.[0]?.closest("fieldset") ?? c.el.closest("label") ?? c.el, "center", "armed");
-            driver.note(`ينتظر موافقتك: ${c.label}`);
+            driver.note("ينتظر موافقتك: {x}", c.label);
             return `لم يتغيّر شيء بعد. «${c.label}» يُحفظ فور تغييره. اسأل المستخدم «أغيّر ${c.label} إلى ${value}؟» وبعد موافقة واضحة فقط استدعِ ui_fill بنفس البيانات مع confirmed=true.`;
           }
           armed.delete(key);
@@ -123,7 +129,7 @@ export function createUiTools(deps: UiToolDeps) {
       }),
 
     ui_click: (p: { target?: string; section?: string; confirmed?: boolean }) =>
-      run(`يضغط: ${String(p?.target ?? "")}`, async () => {
+      run("يضغط: {x}", String(p?.target ?? ""), async () => {
         const target = String(p?.target ?? "").trim();
         if (!target) return "حدد نص الزر أو الرابط كما يظهر في الصفحة.";
         let b = findButton(target, p?.section);
@@ -146,10 +152,9 @@ export function createUiTools(deps: UiToolDeps) {
         const key = `${location.pathname}|click|${fold(b.text)}|${fold(p?.section ?? "")}`;
         if (b.changes) {
           if (!mayPress(key, p?.confirmed)) {
-            armed.clear();
-            armed.add(key);
+            arm(key);
             await moveTo(b.el, "center", "armed");
-            driver.note(`ينتظر موافقتك: ${b.text}`);
+            driver.note("ينتظر موافقتك: {x}", b.text);
             return `لم يُضغط بعد. المؤشر على زر «${b.text}». لخّص للمستخدم اللي بيصير واسأله «أضغط ${b.text}؟». بعد موافقة واضحة فقط استدعِ ui_click بنفس الزر مع confirmed=true.`;
           }
           armed.delete(key);

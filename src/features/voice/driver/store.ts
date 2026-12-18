@@ -4,8 +4,9 @@
 export type Aim = "center" | "start";
 export type DriverView = {
   active: boolean;
-  /** What «مدار» is doing, shown in the bar at the top («يكتب: العنوان»). */
+  /** What «مدار» is doing, shown in the bar at the top: a translatable text with {x} («يكتب: {x}») and its value. */
   note: string;
+  noteArg: string;
   /** The element the cursor points at (and the ring goes around). */
   target: Element | null;
   aim: Aim;
@@ -17,9 +18,9 @@ export type DriverView = {
   moveMs: number;
 };
 
-const IDLE_MS = 60_000; // the glow stays while the user answers «مدار»'s questions
+const IDLE_MS = 25_000; // the glow stays a little while the user answers «مدار»'s question
 
-let view: DriverView = { active: false, note: "", target: null, aim: "center", ring: null, clicks: 0, moveMs: 400 };
+let view: DriverView = { active: false, note: "", noteArg: "", target: null, aim: "center", ring: null, clicks: 0, moveMs: 400 };
 let stopped = false;
 let idle: ReturnType<typeof setTimeout> | null = null;
 const subs = new Set<() => void>();
@@ -40,17 +41,17 @@ export const driver = {
     };
   },
   /** A page action starts: glow on, cursor visible. */
-  begin(note: string) {
+  begin(note: string, noteArg = "") {
+    if (stopped) throw new Stopped(); // after «إيقاف» nothing comes back on screen until the user speaks again
     if (idle) clearTimeout(idle);
     idle = null;
-    set({ active: true, note });
-    if (stopped) throw new Stopped();
+    set({ active: true, note, noteArg });
   },
-  note: (note: string) => set({ note }),
+  note: (note: string, noteArg = "") => set({ note, noteArg }),
   /** The action finished: keep the glow a while, then fade out. */
   end() {
     if (idle) clearTimeout(idle);
-    idle = setTimeout(() => set({ active: false, target: null, ring: null, note: "" }), IDLE_MS);
+    idle = setTimeout(() => set({ active: false, target: null, ring: null, note: "", noteArg: "" }), IDLE_MS);
   },
   point(target: Element | null, aim: Aim, ring: DriverView["ring"], moveMs: number) {
     set({ target, aim, ring, moveMs });
@@ -60,7 +61,7 @@ export const driver = {
   stop() {
     stopped = true;
     if (idle) clearTimeout(idle);
-    set({ active: false, target: null, ring: null, note: "" });
+    set({ active: false, target: null, ring: null, note: "", noteArg: "" });
   },
   /** A new message from the user: «مدار» may act again. */
   resume() {

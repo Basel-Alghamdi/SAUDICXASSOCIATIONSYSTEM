@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bestMatch, changesData, fold, hhmm, isoDate, matchScore, saidYes, truthy, typingPlan, travelMs } from "./model";
+import { bestMatch, changesData, fold, hhmm, isoDate, matchScore, saidNo, saidYes, truthy, typingPlan, travelMs } from "./model";
 import { pathOf } from "./tools";
 
 describe("«مدار» on screen — matching what the agent says to what the page shows", () => {
@@ -84,5 +84,12 @@ describe("the user's own yes", () => {
   it("counts a clear go-ahead, never one with a no in it", () => {
     for (const t of ["احفظ", "إيه احفظ", "تمام", "أرسلها", "نعم", "يلا", "ok"]) expect(saidYes(t), t).toBe(true);
     for (const t of ["لا ترسلها الحين", "لا", "انتظر شوي", "كم شخص بتوصله؟", "مو الحين", "العنوان: حفظ الملفات", ""]) expect(saidYes(t), t).toBe(false);
+  });
+});
+
+describe("a «no» stops a press", () => {
+  it("spots no in any form", () => {
+    for (const t of ["لا", "لا ترسلها", "انتظر", "وقف لحظة", "no"]) expect(saidNo(t), t).toBe(true);
+    for (const t of ["إيه", "تمام احفظ", "أرسلها"]) expect(saidNo(t), t).toBe(false);
   });
 });

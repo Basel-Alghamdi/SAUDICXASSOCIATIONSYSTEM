@@ -60,8 +60,10 @@ const VERBS = [
   "حفظ", "احفظ", "ارسال", "ارسل", "موافقه", "وافق", "نعم", "جدول", "شغل", "تشغيل", "انشاء", "انشي", "انشئ", "اعتماد", "اعتمد", "قبول", "اقبل", "رفض", "ارفض", "اعتذار", "اعتذر",
   "حذف", "احذف", "الغاء", "الغ", "ايقاف", "اوقف", "نشر", "انشر", "اصدار", "اصدر", "سجل", "تسجيل", "تحضير", "حضر", "تفعيل", "فعل",
   "تعطيل", "عطل", "تحديث", "حدث", "اغلاق", "اغلق", "دفع", "ادفع", "تذكير", "ذكر", "اعاده", "اعد", "تاكيد", "اكد", "تطبيق", "طبق",
+  "انتظار", "ادعه", "ادع", "ادعو", "دعوه", "تراجع", "اقفل", "افتح التسجيل",
   "send", "save", "create", "delete", "remove", "approve", "reject", "publish", "issue", "cancel", "confirm", "submit", "update",
-  "close", "remind", "pay", "resend", "apply", "check",
+  "close", "remind", "pay", "resend", "apply", "check", "accept", "decline", "waitlist", "invite", "run", "attend", "mark",
+  "enable", "disable", "activate", "deactivate", "schedule", "retry", "rollback", "undo", "answer", "reply", "start", "stop",
 ];
 
 export function changesData(text: string, isSubmit: boolean): boolean {
@@ -76,11 +78,19 @@ export function changesData(text: string, isSubmit: boolean): boolean {
  * The user's last message clearly says «go ahead» (احفظ، إيه، تمام، أرسلها…) and has no «no» in it
  * («لا ترسلها الحين» is not a yes).
  */
+const NO = /^(لا|لاء|مو|ما|بلاش|وقف|انتظر|لحظه|stop|no|dont|don't|wait|cancel|الغ|الغي|لاتسوي)$/;
+
+/** The message holds a «no» («لا»، «لا ترسلها»، «انتظر»، «وقف»…). */
+export function saidNo(message: string): boolean {
+  return fold(message)
+    .split(" ")
+    .filter(Boolean)
+    .some((w) => NO.test(w) || /^لا(?=ت)/.test(w));
+}
+
 export function saidYes(message: string): boolean {
   const words = fold(message).split(" ").filter(Boolean);
-  if (!words.length || words.length > 12) return false;
-  const NO = /^(لا|لاء|مو|ما|بلاش|وقف|انتظر|لحظه|stop|no|dont|wait|cancel|الغ|الغي)$/;
-  if (words.some((w) => NO.test(w) || /^لا(?=ت)/.test(w))) return false;
+  if (!words.length || words.length > 12 || saidNo(message)) return false;
   const YES = /^(و?(احفظ|احفظه|احفظها|احفظيه|ايه|اي|ايوه|ايوا|نعم|تمام|اوكي|اوك|ok|okay|yes|yeah|sure|save|send|ارسل|ارسله|ارسلها|اعتمد|اعتمده|انشر|انشره|انشرها|انشي|انشئ|انشيها|انشئها|سوها|سوه|سويها|موافق|موافقه|يلا|اضغط|اضغطه|اضغطها|خلاص|اكيد|طيب|ابشر|صح|زين|كمل|نفذ|go))$/;
   return words.some((w) => YES.test(w));
 }

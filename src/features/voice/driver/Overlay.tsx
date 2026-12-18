@@ -65,20 +65,20 @@ export function DriverOverlay() {
           {t("مدار")}
         </span>
       </div>
-      <div className="absolute inset-x-0 top-3 flex justify-center px-3">
-        <div role="status" className="pointer-events-auto flex max-w-full items-center gap-3 rounded-full border border-violet-300 bg-night-900/95 py-1.5 pe-1.5 ps-4 shadow-xl backdrop-blur">
+      <div className="absolute inset-x-0 top-16 flex justify-center px-3 lg:top-3">
+        <div role="status" className="flex max-w-full items-center gap-3 rounded-full border border-violet-300 bg-night-900/95 py-1.5 pe-1.5 ps-4 shadow-xl backdrop-blur">
           <span className="relative flex size-2.5 shrink-0">
             <span className="absolute inline-flex size-full animate-ping rounded-full bg-indigo-500 opacity-60" />
             <span className="relative inline-flex size-2.5 rounded-full bg-indigo-500" />
           </span>
           <p className="min-w-0 truncate text-sm">
             <b className="font-bold">{t("مدار يشتغل على الصفحة")}</b>
-            {v.note && <span className="text-mist"> · {v.note}</span>}
+            {v.note && <span className="text-mist"> · {t(v.note, { x: v.noteArg })}</span>}
           </p>
           <button
             type="button"
             onClick={() => driver.stop()}
-            className="flex shrink-0 items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-sm font-semibold text-snow hover:bg-coral-400/20"
+            className="pointer-events-auto flex shrink-0 items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-sm font-semibold text-snow hover:bg-coral-400/20"
           >
             <Square aria-hidden className="size-3.5" />
             {t("إيقاف|stop")}
