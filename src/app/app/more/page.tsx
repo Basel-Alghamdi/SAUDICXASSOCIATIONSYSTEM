@@ -12,6 +12,7 @@ export default async function MorePage() {
   const links = [
     { href: "/app", label: "الرئيسية", icon: "🏠" },
     ...(canSeeMembers(staff) ? [{ href: "/app/members", label: "الأعضاء", icon: "👥" }] : []),
+    ...(["admin", "board", "finance"].includes(staff.role) ? [{ href: "/app/applications", label: "طلبات العضوية", icon: "🪪" }] : []),
     ...(admin ? [{ href: "/app/tickets", label: "طلبات التطوير", icon: "✅" }] : []),
     { href: "/app/tickets/mine", label: "طلباتي", icon: "📝" },
     { href: "/app/tickets/new", label: "طلب جديد", icon: "➕" },
@@ -21,6 +22,7 @@ export default async function MorePage() {
           { href: "/app/audit", label: "سجل الإجراءات", icon: "📜" },
         ]
       : []),
+    { href: "/join", label: "صفحة العضوية العامة", icon: "🌐" },
   ];
   return (
     <div>

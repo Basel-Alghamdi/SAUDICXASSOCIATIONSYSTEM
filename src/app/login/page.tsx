@@ -37,6 +37,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             </p>
           )}
         </div>
+        <p className="mt-4 text-center text-slate-600">
+          تبغى تنضم للجمعية؟ <a href="/join" className="font-semibold text-brand-700 underline">قدّم طلب عضوية</a>
+        </p>
       </div>
     </main>
   );

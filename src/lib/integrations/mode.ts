@@ -8,7 +8,13 @@ export function integrationModes() {
     ai: env.anthropicApiKey() ? "live" : "mock",
     github: env.githubBotToken() && env.githubOwner() && env.githubRepo() ? "live" : "mock",
     deploy: env.productionUrl() ? "live" : "mock",
+    payments: env.tapSecretKey()?.startsWith("sk_test_") ? "live" : "mock",
   } as const;
 }
 
-export const anyMock = () => Object.values(integrationModes()).includes("mock");
+/** Integrations that matter for the change-request flow (payments has its own «دفع تجريبي» label). */
+export const anyMock = () => {
+  const { payments: _payments, ...rest } = integrationModes();
+  void _payments;
+  return Object.values(rest).includes("mock");
+};

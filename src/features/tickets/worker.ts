@@ -5,7 +5,12 @@ import { proceedAfterApproval, triageTicket } from "./service";
 
 const INTERVAL_MS = 15_000;
 
-export const runTick = () => tick({ triage: triageTicket, proceed: proceedAfterApproval });
+export const runTick = async () => {
+  await tick({ triage: triageTicket, proceed: proceedAfterApproval });
+  // Daily membership renewal reminders (once a day after 09:00 Riyadh).
+  const { maybeRunDailyReminders } = await import("@/features/membership/service");
+  await maybeRunDailyReminders().catch((e) => console.error("[worker] reminders failed:", e instanceof Error ? e.message : e));
+};
 
 /**
  * Starts the in-process worker that drives tickets forward (queue, CI, deploy checks, rollback).

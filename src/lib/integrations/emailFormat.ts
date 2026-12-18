@@ -78,3 +78,8 @@ export function wrapEmailHtml(bodyHtml: string, button?: { label: string; url: s
 <p style="color:#64748b;font-size:12px;margin-top:16px">هذه رسالة آلية من منصة مدار.</p>
 </div></body></html>`;
 }
+
+/** Addresses that must never receive real email (fake demo members, demo logins). */
+export function isDemoAddress(email: string): boolean {
+  return /@(example\.(com|org|net)|madar\.demo)$/i.test(email.trim());
+}

@@ -1,7 +1,7 @@
 import "server-only";
 import { env } from "@/lib/env";
 import { adminDb } from "@/lib/supabase/admin";
-import { buildBrevoRequest, fillTemplate, htmlToText, wrapEmailHtml, type EmailRecipient } from "./emailFormat";
+import { buildBrevoRequest, fillTemplate, htmlToText, isDemoAddress, wrapEmailHtml, type EmailRecipient } from "./emailFormat";
 
 export type { EmailRecipient } from "./emailFormat";
 export { escapeHtml, fillTemplate, htmlToText, wrapEmailHtml } from "./emailFormat";
@@ -22,7 +22,7 @@ export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult>
   const fromEmail = env.brevoFromEmail();
   let result: SendEmailResult;
 
-  if (!apiKey || !fromEmail) {
+  if (!apiKey || !fromEmail || isDemoAddress(input.to.email)) {
     result = { status: "mocked" };
     console.info(`[email:mock] to=${input.to.email} subject=${input.subject}`);
   } else {

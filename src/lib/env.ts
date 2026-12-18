@@ -22,6 +22,7 @@ export const env = {
   techAlertEmail: () => read("TECH_ALERT_EMAIL"),
   maxActiveCodeTickets: () => Number(read("MAX_ACTIVE_CODE_TICKETS") ?? 3) || 3,
   cronSecret: () => read("CRON_SECRET"),
+  tapSecretKey: () => read("TAP_SECRET_KEY"),
   gitSha: () => read("RAILWAY_GIT_COMMIT_SHA") ?? read("GIT_SHA") ?? "dev",
 };
 

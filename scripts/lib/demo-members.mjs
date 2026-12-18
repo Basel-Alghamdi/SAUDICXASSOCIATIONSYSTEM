@@ -141,5 +141,26 @@ export async function seedDemoMembers({ url, serviceKey, today = new Date() }) {
     ),
     "payments",
   );
-  return { organizations: orgRows.length, members: memberRows.length, memberships: msRows.length };
+
+  // A few pending applications so the review flow can be demoed (all @example.com: no real email).
+  const apps = [
+    { plan: "AMBASSADOR", status: "submitted", name: "سارة محمد العتيبي", email: "applicant1@example.com", phone: "0551112233",
+      data: { full_name: "سارة محمد العتيبي", email: "applicant1@example.com", phone: "0551112233", city: "الرياض", job_title: "مديرة تجربة العملاء", employer: "شركة مثال للتجزئة", sector: "تجزئة", cx_experience: "٨–١٥ سنة", motivation: "أرغب بالمشاركة في لجان الجمعية ونقل تجربتنا في قياس رضا العملاء." } },
+    { plan: "AFFILIATE", status: "submitted", name: "فهد عبدالله الحربي", email: "applicant2@example.com", phone: "0503334455",
+      data: { full_name: "فهد عبدالله الحربي", email: "applicant2@example.com", phone: "0503334455", city: "جدة", job_title: "أخصائي خدمة عملاء", employer: "مستشفى مثال", sector: "صحي", cx_experience: "١–٣ سنوات" } },
+    { plan: "STARTUP", status: "submitted", name: "ريم الزهراني — شركة مسار للحلول", email: "applicant3@example.com", phone: "0567778899",
+      data: { org_name: "شركة مسار للحلول", cr_number: "1010998877", sector: "اتصالات وتقنية", city: "الخبر", employees: "١–٤٩", contact_name: "ريم الزهراني", contact_title: "الرئيسة التنفيذية", email: "applicant3@example.com", phone: "0567778899" } },
+    { plan: "SUPPORTER", status: "submitted", name: "عبدالعزيز سعود الدوسري", email: "applicant4@example.com", phone: "0549990011",
+      data: { full_name: "عبدالعزيز سعود الدوسري", email: "applicant4@example.com", phone: "0549990011", city: "الرياض", job_title: "رجل أعمال", employer: "مستقل", sector: "أخرى", cx_experience: "أكثر من ١٥ سنة", motivation: "دعم الجمعية ورسالتها." } },
+  ];
+  must(
+    await db.from("applications").insert(
+      apps.map((a) => ({
+        plan_id: planBy[a.plan].id, kind: "new", status: a.status, applicant_name: a.name, applicant_email: a.email, applicant_phone: a.phone,
+        data: { ...a.data, plan_code: a.plan }, is_demo: true,
+      })),
+    ),
+    "applications",
+  );
+  return { organizations: orgRows.length, members: memberRows.length, memberships: msRows.length, applications: apps.length };
 }
