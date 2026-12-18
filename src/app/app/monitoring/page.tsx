@@ -1,0 +1,72 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { requireMembersAccess } from "@/lib/auth";
+import { PageHeader, Stat, cx } from "@/components/ui";
+import { computeRisks, nextMatchingEvent } from "@/features/monitoring/service";
+import { FACTOR_LABELS, LEVELS, WEIGHTS, type Level } from "@/features/monitoring/risk";
+import { MemberRow, Recompute } from "./MemberRow";
+
+export const metadata: Metadata = { title: "مراقبة الأعضاء" };
+export const dynamic = "force-dynamic";
+
+export default async function MonitoringPage({ searchParams }: { searchParams: Promise<{ level?: string; q?: string }> }) {
+  await requireMembersAccess("/app/monitoring");
+  const sp = await searchParams;
+  const level: Level = sp.level === "medium" || sp.level === "low" ? sp.level : "high";
+  const q = (sp.q ?? "").trim();
+  const [all, nextPublic, nextMembers] = await Promise.all([computeRisks(), nextMatchingEvent(false), nextMatchingEvent(true)]);
+  const counts = { high: 0, medium: 0, low: 0 } as Record<Level, number>;
+  for (const r of all) counts[r.level]++;
+  const list = all
+    .filter((r) => r.level === level && (!q || r.name.includes(q) || r.email.includes(q.toLowerCase()) || (r.membershipNumber ?? "").includes(q.toUpperCase())))
+    .sort((a, b) => b.score - a.score);
+
+  return (
+    <>
+      <PageHeader title="مراقبة الأعضاء" subtitle="محرك التنبؤ: احتمال مغادرة كل عضو، ليش، ووش الخطوة المقترحة." action={<Recompute />} />
+
+      <div className="mb-4 grid grid-cols-3 gap-3">
+        <Stat label="مرتفع" value={counts.high} note="70٪+ · تنبيه فوري" tone="coral" />
+        <Stat label="متوسط" value={counts.medium} note="40–69٪ · متابعة أسبوعية" tone="cream" />
+        <Stat label="منخفض" value={counts.low} note="أقل من 40٪ · بدون إجراء" tone="mint" />
+      </div>
+
+      <details className="mb-4 rounded-3xl border border-night-700 bg-night-900/90 p-4">
+        <summary className="cursor-pointer font-black">كيف نحسب الاحتمال؟</summary>
+        <p className="mt-2 text-sm text-mist">قواعد واضحة بأوزان ثابتة (المجموع 100). لا يوجد صندوق أسود: كل نقطة لها سبب مكتوب.</p>
+        <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+          {(Object.keys(WEIGHTS) as (keyof typeof WEIGHTS)[]).map((k) => (
+            <li key={k} className="flex justify-between rounded-2xl bg-night-950 px-3 py-2">
+              <span>{FACTOR_LABELS[k]}</span>
+              <span className="font-latin font-black text-cyan-300">{WEIGHTS[k]}</span>
+            </li>
+          ))}
+        </ul>
+      </details>
+
+      <nav className="mb-3 flex gap-2" aria-label="المستوى">
+        {(["high", "medium", "low"] as Level[]).map((l) => (
+          <Link key={l} href={`/app/monitoring?level=${l}`} aria-current={l === level ? "page" : undefined} className={cx("flex min-h-11 items-center gap-2 rounded-full px-4", l === level ? "bg-indigo-500 text-snow" : "border border-night-700 text-mist")}>
+            {LEVELS[l].label} <span className="font-latin">{counts[l]}</span>
+          </Link>
+        ))}
+      </nav>
+      <form className="mb-4">
+        <input type="hidden" name="level" value={level} />
+        <input name="q" defaultValue={q} placeholder="ابحث بالاسم أو الإيميل أو رقم العضوية" className="min-h-11 w-full rounded-2xl border border-night-700 bg-night-950 px-4" />
+      </form>
+
+      <ul className="space-y-3">
+        {list.length === 0 && <li className="rounded-3xl border border-dashed border-night-700 p-8 text-center text-mist">ما فيه أعضاء هنا.</li>}
+        {list.slice(0, 100).map((r) => (
+          <MemberRow
+            key={r.membershipId}
+            r={{ membershipId: r.membershipId, name: r.name, plan: r.plan, number: r.membershipNumber, score: r.score, level: r.level, reasons: r.reasons, step: r.step, isDemo: r.isDemo, factors: r.factors }}
+            nextEvent={(r.daysToExpiry !== null && r.daysToExpiry >= 0 ? nextMembers : nextPublic)?.title ?? null}
+          />
+        ))}
+      </ul>
+      {list.length > 100 && <p className="mt-3 text-center text-sm text-mist">يظهر أعلى 100. استخدم البحث للباقي.</p>}
+    </>
+  );
+}
