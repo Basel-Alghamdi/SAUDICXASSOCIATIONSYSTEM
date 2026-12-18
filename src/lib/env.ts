@@ -23,6 +23,8 @@ export const env = {
   maxActiveCodeTickets: () => Number(read("MAX_ACTIVE_CODE_TICKETS") ?? 3) || 3,
   cronSecret: () => read("CRON_SECRET"),
   tapSecretKey: () => read("TAP_SECRET_KEY"),
+  elevenLabsApiKey: () => read("ELEVENLABS_API_KEY"),
+  elevenLabsAgentId: () => read("ELEVENLABS_AGENT_ID"),
   gitSha: () => read("RAILWAY_GIT_COMMIT_SHA") ?? read("GIT_SHA") ?? "dev",
 };
 

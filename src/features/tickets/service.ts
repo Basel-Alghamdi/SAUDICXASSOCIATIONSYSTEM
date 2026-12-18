@@ -38,7 +38,7 @@ const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 // ---------------------------------------------------------------------------
 // 1. Submit
 // ---------------------------------------------------------------------------
-export async function submitTicket(staff: Staff, description: string, files: File[]): Promise<Ticket> {
+export async function submitTicket(staff: Staff, description: string, files: File[], channel: "web" | "voice" = "web"): Promise<Ticket> {
   const text = description.trim();
   if (text.length < 5) throw new TicketError("اكتب طلبك بشكل أوضح قليلاً.");
   if (text.length > 5000) throw new TicketError("الطلب طويل جداً، اختصره قليلاً.");
@@ -56,6 +56,7 @@ export async function submitTicket(staff: Staff, description: string, files: Fil
     .from("tickets")
     .select("id", { count: "exact", head: true })
     .eq("requester_id", staff.userId)
+    .neq("status", "closed")
     .gte("created_at", since);
   if ((count ?? 0) >= MAX_TICKETS_PER_DAY) {
     throw new TicketError(`وصلت للحد اليومي (${MAX_TICKETS_PER_DAY} طلبات). جرّب بكرة إن شاء الله.`);
@@ -63,7 +64,7 @@ export async function submitTicket(staff: Staff, description: string, files: Fil
 
   const { data, error } = await db
     .from("tickets")
-    .insert({ title: firstWords(text), description: text, requester_id: staff.userId, status: "submitted" })
+    .insert({ title: firstWords(text), description: text, requester_id: staff.userId, status: "submitted", channel })
     .select("*")
     .single();
   if (error || !data) throw new Error(`submitTicket: ${error?.message}`);
@@ -82,14 +83,14 @@ export async function submitTicket(staff: Staff, description: string, files: Fil
   if (paths.length) await patchTicket(ticket.id, { attachments: paths });
 
   await Promise.all([
-    addEvent(ticket.id, "submitted", "user", "تم استلام الطلب", { attachments: paths.length }),
+    addEvent(ticket.id, "submitted", "user", channel === "voice" ? "تم استلام الطلب (بالصوت)" : "تم استلام الطلب", { attachments: paths.length, channel }),
     logAction({
       actorType: "user",
       actorId: staff.userId,
       action: "ticket.submitted",
       entity: "tickets",
       entityId: ticket.id,
-      after: { number: ticket.number, description: text, attachments: paths },
+      after: { number: ticket.number, description: text, attachments: paths, channel },
     }),
   ]);
   return { ...ticket, attachments: paths };

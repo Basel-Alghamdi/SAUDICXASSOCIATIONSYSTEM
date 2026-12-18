@@ -16,10 +16,12 @@
     "prebuild": "node scripts/gen-app-map.mjs",
     "pretest": "node scripts/gen-app-map.mjs",
     "pretypecheck": "node scripts/gen-app-map.mjs",
-    "db:seed-demo": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/seed-demo-members.mjs"
+    "db:seed-demo": "node --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/seed-demo-members.mjs",
+    "voice:setup": "node --env-file=.env --experimental-strip-types --no-warnings scripts/setup-voice-agent.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",
+    "@elevenlabs/react": "^1.26.6",
     "@octokit/webhooks-methods": "^6.0.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.1",
