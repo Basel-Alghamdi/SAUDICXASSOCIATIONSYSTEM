@@ -1,3 +1,4 @@
+import { Logo } from "@/components/ui";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getCurrentStaff, safeNextPath } from "@/lib/auth";
@@ -16,14 +17,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const inactive = configured && Boolean((await (await createUserClient()).auth.getUser()).data.user);
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-gradient-to-b from-brand-50 to-slate-50 p-4">
+    <main className="flex min-h-dvh items-center justify-center ds-glow p-4">
       <div className="w-full max-w-sm">
         <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex size-16 items-center justify-center rounded-2xl bg-brand-700 text-3xl font-bold text-white">م</div>
-          <h1 className="text-2xl font-bold">مدار</h1>
-          <p className="text-slate-600">جمعية تجربة العميل</p>
+          <h1 className="sr-only">مدار</h1>
+          <Logo sub="جمعية تجربة العميل" className="scale-125" />
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="rounded-3xl border border-night-700 bg-night-900/90 p-6">
           {inactive && (
             <p role="alert" className="mb-4 rounded-xl bg-amber-50 p-3 text-amber-900">
               حسابك غير مفعّل في المنصة. تواصل مع مسؤول الجمعية.
@@ -38,7 +38,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           )}
         </div>
         <p className="mt-4 text-center text-slate-600">
-          تبغى تنضم للجمعية؟ <a href="/join" className="font-semibold text-brand-700 underline">قدّم طلب عضوية</a>
+          تبغى تنضم للجمعية؟ <a href="/join" className="font-semibold text-cyan-300 underline">قدّم طلب عضوية</a>
         </p>
       </div>
     </main>

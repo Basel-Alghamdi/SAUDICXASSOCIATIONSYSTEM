@@ -148,7 +148,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
         </div>
         <h1 className="mt-2 text-xl font-bold">{ticket.title}</h1>
         <div className="mt-4 flex items-center gap-3 rounded-xl bg-slate-50 p-3">
-          <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand-100 text-lg font-bold text-brand-800">
+          <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full bg-brand-100 text-lg font-bold text-cyan-300">
             {requester?.full_name?.[0] ?? "؟"}
           </span>
           <div className="min-w-0">
@@ -173,7 +173,7 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
       </Card>
 
       <Card className="border-brand-200 bg-brand-50/50">
-        <h2 className="mb-2 text-lg font-bold text-brand-900">وش بيتغيّر</h2>
+        <h2 className="mb-2 text-lg font-bold text-cyan-300">وش بيتغيّر</h2>
         {ticket.status === "submitted" ? (
           <p className="animate-pulse text-slate-600">جاري إعداد الملخص…</p>
         ) : (
@@ -236,13 +236,13 @@ export default async function TicketPage({ params }: { params: Promise<{ id: str
             {ticket.github_issue_url && (
               <>
                 <dt className="text-slate-500">Issue</dt>
-                <dd><a className="ltr text-brand-700 underline" href={ticket.github_issue_url} target="_blank" rel="noreferrer">#{ticket.github_issue_number}</a></dd>
+                <dd><a className="ltr text-cyan-300 underline" href={ticket.github_issue_url} target="_blank" rel="noreferrer">#{ticket.github_issue_number}</a></dd>
               </>
             )}
             {ticket.pr_url && (
               <>
                 <dt className="text-slate-500">Pull request</dt>
-                <dd><a className="ltr text-brand-700 underline" href={ticket.pr_url} target="_blank" rel="noreferrer">#{ticket.pr_number}</a> <span className="ltr">({ticket.checks_status ?? "—"}, fixes: {ticket.fix_attempts})</span></dd>
+                <dd><a className="ltr text-cyan-300 underline" href={ticket.pr_url} target="_blank" rel="noreferrer">#{ticket.pr_number}</a> <span className="ltr">({ticket.checks_status ?? "—"}, fixes: {ticket.fix_attempts})</span></dd>
               </>
             )}
             {ticket.merge_commit_sha && (

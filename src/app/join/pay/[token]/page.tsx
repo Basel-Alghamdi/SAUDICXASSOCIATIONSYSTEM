@@ -20,7 +20,7 @@ export default async function PayPage({ params, searchParams }: { params: Promis
       <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <p className="text-sm text-slate-500">{app.kind === "renewal" ? "تجديد عضوية" : "رسوم عضوية"}</p>
         <h1 className="mt-1 text-xl font-bold">{plan?.name_ar} — {app.applicant_name}</h1>
-        <p className="mt-4 text-3xl font-bold text-brand-700">
+        <p className="mt-4 text-3xl font-bold text-cyan-300">
           {Number(payment.amount_sar).toLocaleString("ar-SA-u-nu-latn")} <span className="text-lg">ريال</span>
         </p>
         <p className="text-sm text-slate-500">لمدة {plan?.duration_months ?? 12} شهراً</p>

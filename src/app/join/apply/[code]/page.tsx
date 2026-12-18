@@ -40,7 +40,7 @@ export default async function ApplyPage({ params }: { params: Promise<{ code: st
   if (!plan || !plan.active) notFound();
   return (
     <div className="mx-auto max-w-xl">
-      <Link href="/join" className="mb-3 inline-flex min-h-11 items-center text-brand-700 hover:underline">→ العضويات</Link>
+      <Link href="/join" className="mb-3 inline-flex min-h-11 items-center text-cyan-300 hover:underline">→ العضويات</Link>
       <h1 className="text-2xl font-bold">طلب عضوية {plan.name_ar}</h1>
       <p className="mt-1 text-slate-600">
         {plan.price_sar === null ? "الرسوم حسب الاتفاق" : `الرسوم: ${plan.price_sar.toLocaleString("ar-SA-u-nu-latn")} ريال سنوياً`}

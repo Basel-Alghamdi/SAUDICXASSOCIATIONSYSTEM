@@ -91,11 +91,11 @@ export default async function MembersPage({
       aria-current={status === value ? "page" : undefined}
       className={cx(
         "flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 font-medium",
-        status === value ? "bg-brand-700 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200",
+        status === value ? "bg-brand-700 text-snow" : "bg-white text-slate-700 ring-1 ring-slate-200",
       )}
     >
       {label}
-      <span className={cx("rounded-full px-2 text-sm", status === value ? "bg-white/20" : "bg-slate-100")}>{n}</span>
+      <span className={cx("rounded-full px-2 text-sm", status === value ? "bg-snow/20" : "bg-slate-100")}>{n}</span>
     </Link>
   );
 

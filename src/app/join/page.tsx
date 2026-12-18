@@ -12,12 +12,12 @@ function PlanCard({ p }: { p: PlanRow }) {
   return (
     <li className="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <h3 className="text-xl font-bold">{p.name_ar}</h3>
-      <p className="mt-1 text-2xl font-bold text-brand-700">
+      <p className="mt-1 text-2xl font-bold text-cyan-300">
         {p.price_sar === null ? "حسب الاتفاق" : <>{Number(p.price_sar).toLocaleString("ar-SA-u-nu-latn")} <span className="text-base font-medium">ريال / سنة</span></>}
       </p>
       <ul className="mt-3 flex-1 space-y-1 text-slate-700">
         {(p.benefits ?? []).map((b) => (
-          <li key={b} className="flex gap-2"><span aria-hidden className="text-brand-600">✓</span>{b}</li>
+          <li key={b} className="flex gap-2"><span aria-hidden className="text-cyan-300">✓</span>{b}</li>
         ))}
       </ul>
       {p.requires_board_approval && <p className="mt-2 text-sm text-slate-500">تتطلب موافقة مجلس الإدارة.</p>}

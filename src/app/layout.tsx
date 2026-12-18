@@ -1,11 +1,22 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Sans_Arabic } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
-const plex = IBM_Plex_Sans_Arabic({
-  weight: ["400", "500", "600", "700"],
-  subsets: ["arabic"],
-  variable: "--font-plex-arabic",
+// Madar design system type: ABC Favorit Arabic (Arabic) and Coco Gothic Pro (Latin), regular + ultra/fat.
+const favorit = localFont({
+  src: [
+    { path: "./fonts/FavoritArabic-400.woff2", weight: "400" },
+    { path: "./fonts/FavoritArabic-900.woff2", weight: "900" },
+  ],
+  variable: "--font-favorit",
+  display: "swap",
+});
+const coco = localFont({
+  src: [
+    { path: "./fonts/CocoGothic-400.woff2", weight: "400" },
+    { path: "./fonts/CocoGothic-900.woff2", weight: "900" },
+  ],
+  variable: "--font-coco",
   display: "swap",
 });
 
@@ -13,12 +24,12 @@ export const metadata: Metadata = {
   title: { default: "مدار", template: "%s · مدار" },
   description: "منصة مدار — جمعية تجربة العميل",
   applicationName: "مدار",
-  appleWebApp: { capable: true, title: "مدار", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "مدار", statusBarStyle: "black-translucent" },
   icons: { icon: "/icons/192", apple: "/icons/180" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0f766e",
+  themeColor: "#04050d",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -26,7 +37,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ar" dir="rtl" className={plex.variable}>
+    <html lang="ar" dir="rtl" className={`${favorit.variable} ${coco.variable}`}>
       <body className="min-h-dvh font-sans antialiased">{children}</body>
     </html>
   );
