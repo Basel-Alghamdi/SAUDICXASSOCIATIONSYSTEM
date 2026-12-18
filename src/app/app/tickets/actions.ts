@@ -1,5 +1,7 @@
 "use server";
 
+import { pageNote } from "@/lib/pageContext";
+
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { getCurrentStaff } from "@/lib/auth";
@@ -31,7 +33,9 @@ export async function submitTicketAction(_prev: SubmitState, formData: FormData)
   if (!staff) return { error: "انتهت الجلسة، سجّل الدخول مرة أخرى." };
   try {
     const files = formData.getAll("screenshots").filter((f): f is File => f instanceof File);
-    const ticket = await submitTicket(staff, String(formData.get("description") ?? ""), files);
+    // The page the user came from, so the plan targets it (validated against the app map; empty if unknown).
+    const description = String(formData.get("description") ?? "").trim() + pageNote(String(formData.get("page") ?? ""));
+    const ticket = await submitTicket(staff, description, files);
     after(() => triageTicket(ticket.id)); // AI summary + email #1, after the response
     revalidatePath("/app/tickets/mine");
     return { ok: true, ticketId: ticket.id, number: formatTicketNumber(ticket.number) };

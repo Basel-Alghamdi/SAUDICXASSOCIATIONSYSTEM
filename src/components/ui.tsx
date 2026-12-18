@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { UserLabel } from "@/features/tickets/labels";
+import { intlLocale, translate, type Locale } from "@/lib/i18n";
 
 export function cx(...c: (string | false | null | undefined)[]) {
   return c.filter(Boolean).join(" ");
@@ -84,10 +85,10 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
   );
 }
 
-export function MockBadge() {
+export function MockBadge({ locale = "ar" }: { locale?: Locale }) {
   return (
-    <span title="بعض الخدمات تعمل بدون مفاتيح حقيقية" className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">
-      وضع تجريبي
+    <span title={translate(locale, "بعض الخدمات تعمل بدون مفاتيح حقيقية")} className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">
+      {translate(locale, "وضع تجريبي")}
     </span>
   );
 }
@@ -95,23 +96,15 @@ export function MockBadge() {
 export function BackLink({ href, children }: { href: string; children: ReactNode }) {
   return (
     <Link href={href} className="mb-3 inline-flex min-h-11 items-center gap-1 text-cyan-300 hover:underline">
-      <span aria-hidden>→</span> {children}
+      {/* Points back toward the start: → in Arabic, ← in English. */}
+      <span aria-hidden className="inline-block [&:dir(ltr)]:-scale-x-100">→</span> {children}
     </Link>
   );
 }
 
-const dateFmt = new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", {
-  timeZone: "Asia/Riyadh",
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-});
-const dateTimeFmt = new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", {
-  timeZone: "Asia/Riyadh",
-  day: "numeric",
-  month: "short",
-  hour: "numeric",
-  minute: "2-digit",
-});
-export const formatDate = (iso: string) => dateFmt.format(new Date(iso));
-export const formatDateTime = (iso: string) => dateTimeFmt.format(new Date(iso));
+const DATE: Intl.DateTimeFormatOptions = { timeZone: "Asia/Riyadh", day: "numeric", month: "long", year: "numeric" };
+const DATE_TIME: Intl.DateTimeFormatOptions = { timeZone: "Asia/Riyadh", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" };
+const dateFmt = { ar: new Intl.DateTimeFormat(intlLocale("ar"), DATE), en: new Intl.DateTimeFormat(intlLocale("en"), DATE) };
+const dateTimeFmt = { ar: new Intl.DateTimeFormat(intlLocale("ar"), DATE_TIME), en: new Intl.DateTimeFormat(intlLocale("en"), DATE_TIME) };
+export const formatDate = (iso: string, locale: Locale = "ar") => dateFmt[locale].format(new Date(iso));
+export const formatDateTime = (iso: string, locale: Locale = "ar") => dateTimeFmt[locale].format(new Date(iso));

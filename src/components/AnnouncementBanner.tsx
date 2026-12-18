@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { Megaphone, X } from "lucide-react";
+import { useI18n } from "@/lib/i18n/client";
 
 type A = { id: string; text: string; tone: "info" | "success" | "warning"; link_url: string | null };
 const TONE = {
@@ -22,6 +23,7 @@ const read = () => localStorage.getItem(KEY) ?? "[]";
 
 export function AnnouncementBanner({ items }: { items: A[] }) {
   const raw = useSyncExternalStore(subscribe, read, () => null);
+  const { t } = useI18n();
   if (raw === null) return null;
   let hidden: string[] = [];
   try {
@@ -43,7 +45,7 @@ export function AnnouncementBanner({ items }: { items: A[] }) {
           <span className="flex-1 text-[15px]">
             {a.link_url ? <Link href={a.link_url} className="underline">{a.text}</Link> : a.text}
           </span>
-          <button onClick={() => dismiss(a.id)} aria-label="إخفاء الإعلان" className="flex size-9 items-center justify-center rounded-lg text-mist hover:bg-slate-100 hover:text-snow"><X aria-hidden className="size-4" /></button>
+          <button onClick={() => dismiss(a.id)} aria-label={t("إخفاء الإعلان")} className="flex size-9 items-center justify-center rounded-lg text-mist hover:bg-slate-100 hover:text-snow"><X aria-hidden className="size-4" /></button>
         </div>
       ))}
     </div>

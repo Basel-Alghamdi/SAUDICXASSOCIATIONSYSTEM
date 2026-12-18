@@ -5,12 +5,17 @@ import { BackLink, Card, PageHeader } from "@/components/ui";
 import { getEvent } from "@/features/events/service";
 import { isoToRiyadhLocal } from "@/features/events/model";
 import { EventForm } from "../../EventForm";
+import { getI18n } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "تعديل الفعالية" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("تعديل الفعالية") };
+}
 
 export default async function EditEventPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   await requireStaff(`/app/events/${id}/edit`);
+  const { t } = await getI18n();
   const ev = await getEvent(id);
   if (!ev) notFound();
   const { date, time } = isoToRiyadhLocal(ev.starts_at);
@@ -18,7 +23,7 @@ export default async function EditEventPage({ params }: { params: Promise<{ id: 
   return (
     <>
       <BackLink href={`/app/events/${id}`}>{ev.title}</BackLink>
-      <PageHeader title="تعديل الفعالية" />
+      <PageHeader title={t("تعديل الفعالية")} />
       <Card>
         <EventForm
           id={id}

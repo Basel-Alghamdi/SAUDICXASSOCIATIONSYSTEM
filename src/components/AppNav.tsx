@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cx } from "./ui";
 import { NavIcon, type NavIconName } from "./icons";
+import { useI18n } from "@/lib/i18n/client";
 
 /** `group` starts a titled section in the side menu (items of a section must be next to each other). */
 export type NavItem = { href: string; label: string; icon: NavIconName; badge?: number; exact?: boolean; group?: string };
@@ -23,8 +24,9 @@ function Badge({ n }: { n?: number }) {
 
 export function SideNav({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
+  const { t } = useI18n();
   return (
-    <nav aria-label="القائمة الرئيسية" className="space-y-0.5">
+    <nav aria-label={t("القائمة الرئيسية")} className="space-y-0.5">
       {items.map((item, i) => (
         <div key={item.href}>
           {item.group && item.group !== items[i - 1]?.group && (
@@ -50,9 +52,10 @@ export function SideNav({ items }: { items: NavItem[] }) {
 
 export function BottomNav({ items }: { items: NavItem[] }) {
   const pathname = usePathname();
+  const { t } = useI18n();
   return (
     <nav
-      aria-label="القائمة الرئيسية"
+      aria-label={t("القائمة الرئيسية")}
       className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-night-900/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
     >
       <ul className="flex">

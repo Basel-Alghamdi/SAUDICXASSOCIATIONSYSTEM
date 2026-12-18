@@ -5,12 +5,17 @@ import { PageHeader, Stat, cx } from "@/components/ui";
 import { computeRisks, nextMatchingEvent } from "@/features/monitoring/service";
 import { FACTOR_LABELS, LEVELS, WEIGHTS, type Level } from "@/features/monitoring/risk";
 import { MemberRow, Recompute } from "./MemberRow";
+import { getI18n } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "مراقبة الأعضاء" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("مراقبة الأعضاء") };
+}
 export const dynamic = "force-dynamic";
 
 export default async function MonitoringPage({ searchParams }: { searchParams: Promise<{ level?: string; q?: string }> }) {
   await requireMembersAccess("/app/monitoring");
+  const { t } = await getI18n();
   const sp = await searchParams;
   const level: Level = sp.level === "medium" || sp.level === "low" ? sp.level : "high";
   const q = (sp.q ?? "").trim();
@@ -23,41 +28,41 @@ export default async function MonitoringPage({ searchParams }: { searchParams: P
 
   return (
     <>
-      <PageHeader title="مراقبة الأعضاء" subtitle="محرك التنبؤ: احتمال مغادرة كل عضو، ليش، ووش الخطوة المقترحة." action={<Recompute />} />
+      <PageHeader title={t("مراقبة الأعضاء")} subtitle={t("محرك التنبؤ: احتمال مغادرة كل عضو، ليش، ووش الخطوة المقترحة.")} action={<Recompute />} />
 
       <div className="mb-4 grid grid-cols-3 gap-3">
-        <Stat label="مرتفع" value={counts.high} note="70٪+ · تنبيه فوري" tone="coral" />
-        <Stat label="متوسط" value={counts.medium} note="40–69٪ · متابعة أسبوعية" tone="cream" />
-        <Stat label="منخفض" value={counts.low} note="أقل من 40٪ · بدون إجراء" tone="mint" />
+        <Stat label={t("مرتفع")} value={counts.high} note={t("70٪+ · تنبيه فوري")} tone="coral" />
+        <Stat label={t("متوسط")} value={counts.medium} note={t("40–69٪ · متابعة أسبوعية")} tone="cream" />
+        <Stat label={t("منخفض")} value={counts.low} note={t("أقل من 40٪ · بدون إجراء")} tone="mint" />
       </div>
 
       <details className="mb-4 rounded-3xl border border-night-700 bg-night-900/90 p-4">
-        <summary className="cursor-pointer font-black">كيف نحسب الاحتمال؟</summary>
-        <p className="mt-2 text-sm text-mist">قواعد واضحة بأوزان ثابتة (المجموع 100). لا يوجد صندوق أسود: كل نقطة لها سبب مكتوب.</p>
+        <summary className="cursor-pointer font-black">{t("كيف نحسب الاحتمال؟")}</summary>
+        <p className="mt-2 text-sm text-mist">{t("قواعد واضحة بأوزان ثابتة (المجموع 100). لا يوجد صندوق أسود: كل نقطة لها سبب مكتوب.")}</p>
         <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
           {(Object.keys(WEIGHTS) as (keyof typeof WEIGHTS)[]).map((k) => (
             <li key={k} className="flex justify-between rounded-2xl bg-night-950 px-3 py-2">
-              <span>{FACTOR_LABELS[k]}</span>
+              <span>{t(FACTOR_LABELS[k])}</span>
               <span className="font-latin font-black text-cyan-300">{WEIGHTS[k]}</span>
             </li>
           ))}
         </ul>
       </details>
 
-      <nav className="mb-3 flex gap-2" aria-label="المستوى">
+      <nav className="mb-3 flex gap-2" aria-label={t("المستوى")}>
         {(["high", "medium", "low"] as Level[]).map((l) => (
           <Link key={l} href={`/app/monitoring?level=${l}`} aria-current={l === level ? "page" : undefined} className={cx("flex min-h-11 items-center gap-2 rounded-full px-4", l === level ? "bg-brand-50 text-brand-300 ring-1 ring-inset ring-brand-200" : "border border-night-700 text-mist")}>
-            {LEVELS[l].label} <span className="font-latin">{counts[l]}</span>
+            {t(LEVELS[l].label)} <span className="font-latin">{counts[l]}</span>
           </Link>
         ))}
       </nav>
       <form className="mb-4">
         <input type="hidden" name="level" value={level} />
-        <input name="q" defaultValue={q} placeholder="ابحث بالاسم أو الإيميل أو رقم العضوية" className="min-h-11 w-full rounded-2xl border border-night-700 bg-night-950 px-4" />
+        <input name="q" defaultValue={q} placeholder={t("ابحث بالاسم أو الإيميل أو رقم العضوية")} className="min-h-11 w-full rounded-2xl border border-night-700 bg-night-950 px-4" />
       </form>
 
       <ul className="space-y-3">
-        {list.length === 0 && <li className="rounded-3xl border border-dashed border-night-700 p-8 text-center text-mist">ما فيه أعضاء هنا.</li>}
+        {list.length === 0 && <li className="rounded-3xl border border-dashed border-night-700 p-8 text-center text-mist">{t("ما فيه أعضاء هنا.")}</li>}
         {list.slice(0, 100).map((r) => (
           <MemberRow
             key={r.membershipId}
@@ -66,7 +71,7 @@ export default async function MonitoringPage({ searchParams }: { searchParams: P
           />
         ))}
       </ul>
-      {list.length > 100 && <p className="mt-3 text-center text-sm text-mist">يظهر أعلى 100. استخدم البحث للباقي.</p>}
+      {list.length > 100 && <p className="mt-3 text-center text-sm text-mist">{t("يظهر أعلى 100. استخدم البحث للباقي.")}</p>}
     </>
   );
 }

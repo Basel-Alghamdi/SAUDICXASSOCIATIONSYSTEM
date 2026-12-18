@@ -3,11 +3,16 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { adminDb } from "@/lib/supabase/admin";
 import { EmptyState, PageHeader, btn, cx, formatDateTime } from "@/components/ui";
+import { getI18n } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "سجل الإجراءات" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("سجل الإجراءات") };
+}
 
 const PAGE_SIZE = 30;
 
+// Labels are Arabic keys; the page shows them through t() (English in en/campaigns.ts).
 const ACTORS: Record<string, string> = { user: "مستخدم", ai: "مدار (ذكاء اصطناعي)", github: "مدار (المطوّر)", system: "النظام" };
 const ENTITIES: Record<string, string> = {
   tickets: "طلبات التطوير",
@@ -60,6 +65,7 @@ export default async function AuditPage({
 }) {
   await requireAdmin("/app/audit");
   const sp = await searchParams;
+  const { t, locale } = await getI18n();
   const page = Math.max(1, Number(sp.page) || 1);
 
   let query = adminDb()
@@ -84,23 +90,23 @@ export default async function AuditPage({
 
   return (
     <div>
-      <PageHeader title="سجل الإجراءات" subtitle="كل تغيير على المنصة: من سوّاه، ومتى، ووش تغيّر." />
+      <PageHeader title={t("سجل الإجراءات")} subtitle={t("كل تغيير على المنصة: من سوّاه، ومتى، ووش تغيّر.")} />
 
       <form className="mb-4 grid gap-2 sm:grid-cols-4">
-        <select name="actor" defaultValue={sp.actor ?? ""} className={select} aria-label="المنفّذ">
-          <option value="">كل المنفّذين</option>
-          {Object.entries(ACTORS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        <select name="actor" defaultValue={sp.actor ?? ""} className={select} aria-label={t("المنفّذ")}>
+          <option value="">{t("كل المنفّذين")}</option>
+          {Object.entries(ACTORS).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
         </select>
-        <select name="entity" defaultValue={sp.entity ?? ""} className={select} aria-label="القسم">
-          <option value="">كل الأقسام</option>
-          {Object.entries(ENTITIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+        <select name="entity" defaultValue={sp.entity ?? ""} className={select} aria-label={t("القسم")}>
+          <option value="">{t("كل الأقسام")}</option>
+          {Object.entries(ENTITIES).map(([k, v]) => <option key={k} value={k}>{t(v)}</option>)}
         </select>
-        <input name="q" defaultValue={sp.q ?? ""} placeholder="بحث في الإجراء (مثل approved)" className={select} dir="auto" />
-        <button className={btn.secondary}>تصفية</button>
+        <input name="q" defaultValue={sp.q ?? ""} placeholder={t("بحث في الإجراء (مثل approved)")} className={select} dir="auto" />
+        <button className={btn.secondary}>{t("تصفية")}</button>
       </form>
 
       {rows.length === 0 ? (
-        <EmptyState title="لا توجد إجراءات مطابقة" />
+        <EmptyState title={t("لا توجد إجراءات مطابقة")} />
       ) : (
         <ul className="space-y-2">
           {rows.map((r) => {
@@ -110,18 +116,18 @@ export default async function AuditPage({
               <li key={r.id} className="rounded-2xl border border-slate-200 bg-white">
                 <details>
                   <summary className="flex min-h-14 cursor-pointer list-none flex-wrap items-center gap-x-3 gap-y-1 p-3">
-                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold">{ACTORS[r.actor_type] ?? r.actor_type}</span>
+                    <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold">{ACTORS[r.actor_type] ? t(ACTORS[r.actor_type]) : r.actor_type}</span>
                     <span className="ltr font-mono text-sm">{r.action}</span>
-                    <span className="text-sm text-slate-500">{ENTITIES[r.entity] ?? r.entity}</span>
-                    <span className="ms-auto text-xs text-slate-500">{formatDateTime(r.created_at)}</span>
+                    <span className="text-sm text-slate-500">{ENTITIES[r.entity] ? t(ENTITIES[r.entity]) : r.entity}</span>
+                    <span className="ms-auto text-xs text-slate-500">{formatDateTime(r.created_at, locale)}</span>
                   </summary>
                   <div className="space-y-2 border-t border-slate-100 p-3 text-sm">
-                    {who && <p><span className="text-slate-500">المنفّذ:</span> <span dir="auto">{who}</span></p>}
-                    {r.approved_by && <p><span className="text-slate-500">المعتمِد:</span> {names.get(r.approved_by) ?? r.approved_by}</p>}
-                    {r.entity_id && <p><span className="text-slate-500">المعرّف:</span> <span className="ltr font-mono text-xs">{r.entity_id}</span></p>}
+                    {who && <p><span className="text-slate-500">{t("المنفّذ:")}</span> <span dir="auto">{who}</span></p>}
+                    {r.approved_by && <p><span className="text-slate-500">{t("المعتمِد:")}</span> {names.get(r.approved_by) ?? r.approved_by}</p>}
+                    {r.entity_id && <p><span className="text-slate-500">{t("المعرّف:")}</span> <span className="ltr font-mono text-xs">{r.entity_id}</span></p>}
                     <div className="flex flex-col gap-3 sm:flex-row">
-                      <JsonBlock title="قبل" value={r.before} changed={changed} />
-                      <JsonBlock title="بعد" value={r.after} changed={changed} />
+                      <JsonBlock title={t("قبل")} value={r.before} changed={changed} />
+                      <JsonBlock title={t("بعد")} value={r.after} changed={changed} />
                     </div>
                   </div>
                 </details>
@@ -132,10 +138,10 @@ export default async function AuditPage({
       )}
 
       {totalPages > 1 && (
-        <nav className="mt-4 flex items-center justify-between" aria-label="الصفحات">
-          {page > 1 ? <Link className={btn.secondary} href={`/app/audit?${qs(page - 1)}`}>السابق</Link> : <span />}
+        <nav className="mt-4 flex items-center justify-between" aria-label={t("الصفحات")}>
+          {page > 1 ? <Link className={btn.secondary} href={`/app/audit?${qs(page - 1)}`}>{t("السابق")}</Link> : <span />}
           <span className="text-slate-500">{page} / {totalPages}</span>
-          {page < totalPages ? <Link className={btn.secondary} href={`/app/audit?${qs(page + 1)}`}>التالي</Link> : <span />}
+          {page < totalPages ? <Link className={btn.secondary} href={`/app/audit?${qs(page + 1)}`}>{t("التالي")}</Link> : <span />}
         </nav>
       )}
     </div>

@@ -20,7 +20,9 @@ const pages = files
     const rel = path.relative(appDir, path.dirname(f)).split(path.sep).filter((s) => !/^\(.*\)$/.test(s));
     const route = "/" + rel.join("/");
     const src = fs.readFileSync(f, "utf8");
-    const title = src.match(/title:\s*"([^"]+)"/)?.[1] ?? null;
+    // `title: "…"`, `title: t("…")` or `title: { absolute: `${t("…")}…` }` (pages are translated with t()).
+    const m = src.match(/title:\s*(?:t\(\s*|\{\s*absolute:\s*`\$\{t\(\s*)?"([^"]+)"/);
+    const title = m?.[1] ?? null;
     const adminOnly = /requireAdmin\(/.test(src);
     return { route: route === "/" ? "/" : route, title, adminOnly };
   })

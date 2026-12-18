@@ -6,7 +6,9 @@ import { saveTemplateAction } from "@/app/app/events/actions";
 import { btn, cx } from "@/components/ui";
 import { CertificatePreview } from "@/features/certificates/CertificatePreview";
 import type { CertificateData, CertificateTemplate } from "@/features/certificates/template";
+import { useI18n } from "@/lib/i18n/client";
 
+// Labels are Arabic keys, shown through t().
 const FIELDS: [keyof CertificateTemplate, string][] = [
   ["title", "عنوان الشهادة"],
   ["logo_text", "نص الشعار"],
@@ -16,7 +18,8 @@ const FIELDS: [keyof CertificateTemplate, string][] = [
 ];
 
 export function TemplateEditor({ initial, sample }: { initial: CertificateTemplate; sample: CertificateData }) {
-  const [t, setT] = useState(initial);
+  const { t } = useI18n();
+  const [tpl, setTpl] = useState(initial);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
   const router = useRouter();
@@ -27,7 +30,7 @@ export function TemplateEditor({ initial, sample }: { initial: CertificateTempla
         onSubmit={(e) => {
           e.preventDefault();
           start(async () => {
-            const r = await saveTemplateAction(t);
+            const r = await saveTemplateAction(tpl);
             setMsg(r.ok ? { ok: true, text: r.message ?? "تم" } : { ok: false, text: r.error });
             router.refresh();
           });
@@ -35,17 +38,17 @@ export function TemplateEditor({ initial, sample }: { initial: CertificateTempla
       >
         {FIELDS.map(([k, label]) => (
           <label key={k} className="block">
-            <span className="mb-1.5 block font-semibold">{label}</span>
-            <input value={t[k]} onChange={(e) => setT({ ...t, [k]: e.target.value })} className="min-h-12 w-full rounded-2xl border border-night-700 bg-night-950 px-4 focus:border-cyan-300 focus:outline-none" />
+            <span className="mb-1.5 block font-semibold">{t(label)}</span>
+            <input value={tpl[k]} onChange={(e) => setTpl({ ...tpl, [k]: e.target.value })} className="min-h-12 w-full rounded-2xl border border-night-700 bg-night-950 px-4 focus:border-cyan-300 focus:outline-none" />
           </label>
         ))}
-        {msg && <p role="status" className={cx("rounded-2xl p-3", msg.ok ? "bg-emerald-50 text-emerald-900" : "bg-rose-50 text-rose-800")}>{msg.text}</p>}
-        <button className={cx(btn.primary, "w-full")} disabled={pending}>{pending ? "جاري الحفظ…" : "حفظ القالب"}</button>
-        <a href="/app/settings/certificate/sample" target="_blank" className={cx(btn.secondary, "w-full")}>نموذج PDF (القالب المحفوظ)</a>
+        {msg && <p role="status" className={cx("rounded-2xl p-3", msg.ok ? "bg-emerald-50 text-emerald-900" : "bg-rose-50 text-rose-800")}>{t(msg.text)}</p>}
+        <button className={cx(btn.primary, "w-full")} disabled={pending}>{pending ? t("جاري الحفظ…") : t("حفظ القالب")}</button>
+        <a href="/app/settings/certificate/sample" target="_blank" className={cx(btn.secondary, "w-full")}>{t("نموذج PDF (القالب المحفوظ)")}</a>
       </form>
       <div>
-        <p className="mb-2 text-sm text-mist">معاينة مباشرة</p>
-        <CertificatePreview t={t} d={sample} />
+        <p className="mb-2 text-sm text-mist">{t("معاينة مباشرة")}</p>
+        <CertificatePreview t={tpl} d={sample} />
       </div>
     </div>
   );

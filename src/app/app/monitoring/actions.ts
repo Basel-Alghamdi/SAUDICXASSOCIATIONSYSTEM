@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { getCurrentStaff, canSeeMembers } from "@/lib/auth";
 import { MonitoringError, inviteToNextEvent, refreshRisks, sendPersonalEmail } from "@/features/monitoring/service";
+import { getI18n } from "@/lib/i18n/server";
 
 export type Result = { ok: true; message: string } | { ok: false; error: string };
 
@@ -42,7 +43,9 @@ export async function recomputeAction(): Promise<Result> {
   try {
     const r = await refreshRisks();
     revalidatePath("/app/monitoring");
-    return { ok: true, message: `تم الحساب: ${r.high} مرتفع، ${r.medium} متوسط${r.alerted ? `، وأُرسل تنبيه عن ${r.alerted}` : ""}.` };
+    const { t } = await getI18n();
+    const vars = { high: r.high, medium: r.medium, alerted: r.alerted };
+    return { ok: true, message: r.alerted ? t("تم الحساب: {high} مرتفع، {medium} متوسط، وأُرسل تنبيه عن {alerted}.", vars) : t("تم الحساب: {high} مرتفع، {medium} متوسط.", vars) };
   } catch (e) {
     return fail(e);
   }

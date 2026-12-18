@@ -5,6 +5,8 @@ export type VoiceToolDeps = {
   fetch: typeof fetch;
   navigate: (path: string) => void;
   onCreated?: (number: string) => void;
+  /** The page the user is looking at (or last looked at), so a change request says which page it is about. */
+  page?: () => string | null;
 };
 
 import { PAGES, isPageKey, isTopic } from "./lookup";
@@ -40,6 +42,27 @@ export function createVoiceTools(deps: VoiceToolDeps) {
 
   // Member the user was told about before a confirmed outreach (name → membership id).
   const outreach = new Map<string, string>();
+  // Admin actions the user has seen a preview of (key → recipient count for campaigns, 0 otherwise).
+  const seen = new Map<string, number>();
+
+  /** Preview first; run only when confirmed AND this exact action was previewed in this conversation. */
+  async function act(action: string, payload: Json, confirmed: unknown, ask: string): Promise<string> {
+    const key = `${action}:${JSON.stringify(payload)}`;
+    const run = confirmed === true && seen.has(key);
+    const count = seen.get(key);
+    if (run) seen.delete(key); // one preview allows exactly one run: a retry or a timeout needs a fresh preview
+    const r = await call(deps, "/api/agent/act", {
+      method: "POST",
+      body: JSON.stringify({ action, ...payload, confirmed: run, ...(run ? { confirm_count: count } : {}) }),
+    });
+    if (!r.ok) return errorText(r.body, "تعذّر التنفيذ الآن.");
+    const b = r.body as Json;
+    if (b.preview) {
+      seen.set(key, Number(b.count ?? 0));
+      return `لم يُنفَّذ شيء بعد. ${b.summary} اقرأ هذا على المستخدم واسأله «${ask}» ولا تستدعِ الأداة نفسها بنفس البيانات مع confirmed=true إلا بعد موافقة واضحة.`;
+    }
+    return `تم. ${b.result}`;
+  }
 
   return {
     lookup: async (p: { topic?: string; query?: string }) => {
@@ -81,6 +104,28 @@ export function createVoiceTools(deps: VoiceToolDeps) {
       }
       outreach.delete(`${kind}:${member}`);
       return `تم. ${b.result}`;
+    },
+
+    send_email: async (p: { to?: string; subject?: string; message?: string; confirmed?: boolean }) => {
+      if (!String(p?.to ?? "").trim()) return "اسأل المستخدم: لمين الإيميل؟ (اسم عضو أو إيميل)";
+      if (String(p?.message ?? "").trim().length < 5) return "اتفق مع المستخدم على نص الإيميل.";
+      return act("email", { to: p.to, subject: p.subject, message: p.message }, p.confirmed, "أرسل؟");
+    },
+
+    send_campaign: async (p: { audience?: string; plan?: string; event_name?: string; subject?: string; message?: string; confirmed?: boolean }) => {
+      if (String(p?.message ?? "").trim().length < 5) return "اتفق مع المستخدم على عنوان ونص الإيميل.";
+      return act("campaign", { audience: p.audience, plan: p.plan, event_name: p.event_name, subject: p.subject, message: p.message }, p.confirmed, "أرسل؟");
+    },
+
+    post_announcement: async (p: { text?: string; tone?: string; days?: number; confirmed?: boolean }) => {
+      if (String(p?.text ?? "").trim().length < 3) return "اسأل المستخدم عن نص الإعلان.";
+      return act("announcement", { text: p.text, tone: p.tone, days: p.days }, p.confirmed, "أنشره؟");
+    },
+
+    review_application: async (p: { applicant?: string; decision?: string; reason?: string; confirmed?: boolean }) => {
+      if (!String(p?.applicant ?? "").trim()) return "اسأل المستخدم عن اسم صاحب الطلب.";
+      const decision = p.decision === "reject" ? "reject" : "approve";
+      return act("application", { applicant: p.applicant, decision, reason: p.reason }, p.confirmed, decision === "approve" ? "أقبله؟" : "أعتذر عنه؟");
     },
 
     create_event: async (p: Record<string, unknown>) => {
@@ -140,7 +185,7 @@ export function createVoiceTools(deps: VoiceToolDeps) {
     create_change_request: async (p: { title?: string; description?: string }) => {
       const description = String(p?.description ?? "").trim();
       if (description.length < 5) return "الطلب غير واضح. اطلب من المستخدم يوضّح أكثر.";
-      const r = await call(deps, "/api/tickets", { method: "POST", body: JSON.stringify({ title: p?.title, description, channel: "voice" }) });
+      const r = await call(deps, "/api/tickets", { method: "POST", body: JSON.stringify({ title: p?.title, description, channel: "voice", page: deps.page?.() ?? undefined }) });
       if (!r.ok) return `تعذّر إرسال الطلب: ${errorText(r.body, "حاول مرة ثانية أو استخدم نموذج «طلب جديد».")}`;
       const b = r.body as Json;
       deps.onCreated?.(String(b.number));

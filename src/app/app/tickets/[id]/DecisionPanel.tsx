@@ -4,9 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { approveAction, rejectAction } from "../actions";
 import { btn } from "@/components/ui";
+import { useI18n } from "@/lib/i18n/client";
 
 export function DecisionPanel({ ticketId }: { ticketId: string }) {
   const router = useRouter();
+  const { t } = useI18n();
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -25,16 +27,16 @@ export function DecisionPanel({ ticketId }: { ticketId: string }) {
       {!rejecting ? (
         <div className="grid grid-cols-2 gap-3">
           <button disabled={pending} onClick={() => run(() => approveAction(ticketId))} className={`${btn.primary} min-h-14 text-lg`}>
-            {pending ? "…" : "اعتماد"}
+            {pending ? "…" : t("اعتماد")}
           </button>
           <button disabled={pending} onClick={() => setRejecting(true)} className={`${btn.secondary} min-h-14 text-lg`}>
-            رفض
+            {t("رفض")}
           </button>
         </div>
       ) : (
         <div className="space-y-3">
           <label className="block">
-            <span className="mb-1.5 block font-semibold">سبب الرفض (يظهر لصاحب الطلب)</span>
+            <span className="mb-1.5 block font-semibold">{t("سبب الرفض (يظهر لصاحب الطلب)")}</span>
             <textarea
               value={reason}
               onChange={(e) => setReason(e.target.value)}
@@ -42,7 +44,7 @@ export function DecisionPanel({ ticketId }: { ticketId: string }) {
               autoFocus
               maxLength={1000}
               className="w-full rounded-xl border border-slate-300 p-3 text-base focus:border-brand-600 focus:outline-none"
-              placeholder="مثال: هذا التغيير مؤجّل للربع القادم"
+              placeholder={t("مثال: هذا التغيير مؤجّل للربع القادم")}
             />
           </label>
           <div className="grid grid-cols-2 gap-3">
@@ -51,15 +53,15 @@ export function DecisionPanel({ ticketId }: { ticketId: string }) {
               onClick={() => run(() => rejectAction(ticketId, reason))}
               className={btn.danger}
             >
-              {pending ? "…" : "تأكيد الرفض"}
+              {pending ? "…" : t("تأكيد الرفض")}
             </button>
             <button disabled={pending} onClick={() => setRejecting(false)} className={btn.secondary}>
-              إلغاء
+              {t("إلغاء")}
             </button>
           </div>
         </div>
       )}
-      {error && <p role="alert" className="mt-3 rounded-xl bg-rose-50 p-3 text-rose-800">{error}</p>}
+      {error && <p role="alert" className="mt-3 rounded-xl bg-rose-50 p-3 text-rose-800">{t(error)}</p>}
     </div>
   );
 }

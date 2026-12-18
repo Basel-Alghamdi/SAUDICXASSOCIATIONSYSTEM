@@ -34,6 +34,80 @@ async function api<T = Record<string, unknown>>(method: string, path: string, bo
 const TOOLS = [
   {
     type: "client",
+    name: "send_email",
+    description:
+      "Admins only: send an email to ONE person — a member's name, or any email address. First call WITHOUT confirmed: nothing is sent, it returns the recipient and subject; read them and the message to the user and ask «أرسل؟». Call again with exactly the same to/subject/message and confirmed=true ONLY after a clear yes.",
+    expects_response: true,
+    response_timeout_secs: 40,
+    parameters: {
+      type: "object",
+      properties: {
+        to: { type: "string", description: "Member name or email address" },
+        subject: { type: "string", description: "Short Arabic subject" },
+        message: { type: "string", description: "Email body in Arabic, as agreed with the user" },
+        confirmed: { type: "boolean", description: "true ONLY after the user clearly confirmed the preview you read" },
+      },
+      required: ["to", "subject", "message"],
+    },
+  },
+  {
+    type: "client",
+    name: "send_campaign",
+    description:
+      "Admins only: email a GROUP of members (a campaign). audience: all_active (all active members), expiring (memberships ending within 60 days), high_risk (likely to leave), plan (one membership type — pass plan, e.g. «سفير»), event_attendees (pass event_name). First call WITHOUT confirmed returns the exact recipient count; read it with the subject and message and ask «أرسل؟». Call again with the same data and confirmed=true ONLY after a clear yes. Demo addresses are never emailed; daily sending limits apply.",
+    expects_response: true,
+    response_timeout_secs: 60,
+    parameters: {
+      type: "object",
+      properties: {
+        audience: { type: "string", description: "all_active | expiring | high_risk | plan | event_attendees" },
+        plan: { type: "string", description: "Membership type name when audience=plan" },
+        event_name: { type: "string", description: "Event name when audience=event_attendees" },
+        subject: { type: "string", description: "Short Arabic subject" },
+        message: { type: "string", description: "Email body in Arabic, as agreed with the user" },
+        confirmed: { type: "boolean", description: "true ONLY after the user clearly confirmed the preview you read" },
+      },
+      required: ["audience", "subject", "message"],
+    },
+  },
+  {
+    type: "client",
+    name: "post_announcement",
+    description:
+      "Admins only: post an announcement bar at the top of every staff page. First call WITHOUT confirmed (preview), read it and ask «أنشره؟»; then the same data with confirmed=true after a clear yes.",
+    expects_response: true,
+    response_timeout_secs: 30,
+    parameters: {
+      type: "object",
+      properties: {
+        text: { type: "string", description: "Arabic announcement text, max 300 characters" },
+        tone: { type: "string", description: "info | success | warning (default info)" },
+        days: { type: "number", description: "How many days to show it (optional; empty = until turned off)" },
+        confirmed: { type: "boolean", description: "true ONLY after the user clearly confirmed the preview you read" },
+      },
+      required: ["text"],
+    },
+  },
+  {
+    type: "client",
+    name: "review_application",
+    description:
+      "Admins only: approve or reject an open membership application by the applicant's name. decision: approve | reject (reject needs a short reason the applicant will receive). First call WITHOUT confirmed shows the application; read it and ask; call again with confirmed=true ONLY after a clear yes. Approving sends the payment link (or moves it to the board if the plan needs board approval).",
+    expects_response: true,
+    response_timeout_secs: 40,
+    parameters: {
+      type: "object",
+      properties: {
+        applicant: { type: "string", description: "Applicant name as the user said it" },
+        decision: { type: "string", description: "approve or reject" },
+        reason: { type: "string", description: "Reason, required for reject" },
+        confirmed: { type: "boolean", description: "true ONLY after the user clearly confirmed the preview you read" },
+      },
+      required: ["applicant", "decision"],
+    },
+  },
+  {
+    type: "client",
     name: "lookup",
     description:
       "Read live data from the Madar platform for the current user. ALWAYS use this before saying you don't know something about the association. Topics: overview (all key numbers: members, revenue, renewals, events, certificates, requests), members (search the members register by name/email/phone/membership number/city — or pass active|expiring|expired|pending as query to count/list by status), team (association staff by role: admins, board «مجلس الإدارة», finance, volunteers — pass e.g. «مجلس» to get only the board), applications (open membership applications), risk (members likely to leave; query «متوسط» or «منخفض» for other levels), events (upcoming and recent events with seats/attendance), campaigns (recent email campaigns and results), plans (membership plans and prices), activity (latest actions log). Read numbers and names exactly as returned. If it returns a permission message, tell the user politely.",
@@ -202,6 +276,15 @@ const PROMPT = `أنت «مدار»، مساعد ذكاء اصطناعي داخ�
 - إيميل لحضور فعالية: email_event_attendees بدون confirmed، اقرأ العدد والنص واسأل «أرسل؟».
 
 التواصل مع عضو (مسؤول/مالية/مجلس): contact_member — دعوة لأقرب فعالية أو إيميل شخصي. أول استدعاء بدون confirmed، اقرأ النتيجة واسأل.
+
+الإيميلات والإعلانات وطلبات العضوية (للمسؤولين):
+- إيميل لشخص واحد (اسم عضو أو أي إيميل): send_email.
+- إيميل لمجموعة (كل الفاعلين، اللي تنتهي عضويتهم، المعرضين للمغادرة، نوع عضوية، حضور فعالية): send_campaign. اقرأ عدد المستلمين بالضبط قبل ما تسأل.
+- إعلان أعلى صفحات المنصة: post_announcement.
+- قبول أو اعتذار عن طلب عضوية: review_application (الاعتذار يحتاج سبب).
+- إذا المستخدم ما حدد نص الإيميل، اكتب له مسودة قصيرة مهذبة بالفصحى المبسطة واعرضها عليه قبل الإرسال.
+- كل هذه: أول استدعاء بدون confirmed يعرض المعاينة فقط، وبعد «إيه/أرسل/نعم» استدعِ نفس الأداة بنفس البيانات مع confirmed=true.
+- إذا المستخدم طلب شيء ما له أداة: افتح الصفحة المناسبة بـ open_page، أو اقترح طلب تطوير.
 
 قاعدة ذهبية: لا تنشئ ولا ترسل أي شيء بدون تأكيد صريح من المستخدم، وبعد التنفيذ اقرأ النتيجة كما رجعت حرفياً.`;
 

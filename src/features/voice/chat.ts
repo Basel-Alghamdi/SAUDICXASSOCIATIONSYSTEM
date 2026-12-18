@@ -20,7 +20,7 @@ export function historyContext(lines: ChatLine[], max = 12, maxChars = 2500): st
 /** Starter prompts on the empty chat, matching what the user's role can do. */
 export function suggestionsFor(role: Role): string[] {
   const all = ["وش طلباتي؟", "أبغى أطلب تعديل على المنصة", "وش الفعاليات القادمة؟", "مين أعضاء مجلس الإدارة؟"];
-  if (role === "admin") return ["وش وضع الجمعية اليوم؟", "مين الأعضاء المعرضين للمغادرة؟", "وش الطلبات اللي تنتظر اعتمادي؟", "أنشئ ورشة عمل جديدة", ...all.slice(2)];
+  if (role === "admin") return ["وش وضع الجمعية اليوم؟", "مين الأعضاء المعرضين للمغادرة؟", "وش الطلبات اللي تنتظر اعتمادي؟", "أرسل إيميل لكل الأعضاء الفاعلين", "أبغى أطلب تعديل على المنصة", "وش الفعاليات القادمة؟"];
   if (role === "finance" || role === "board") return ["وش وضع الجمعية اليوم؟", "كم الإيرادات هذه السنة؟", "مين الأعضاء المعرضين للمغادرة؟", ...all.slice(2)];
   return all;
 }
@@ -40,4 +40,19 @@ export function speakable(text: string, max = 900): string {
     s = end > max / 2 ? cut.slice(0, end + 1) : cut;
   }
   return s;
+}
+
+/** «مدار» sometimes answers with light markdown: split a line into plain and **bold** parts, and turn "- " into "• ". */
+export function richParts(text: string): { bold: boolean; text: string }[] {
+  const clean = text.replace(/^\s*[-*]\s+/gm, "• ").replace(/^#{1,6}\s+/gm, "");
+  const parts: { bold: boolean; text: string }[] = [];
+  const re = /\*\*(.+?)\*\*/g;
+  let last = 0;
+  for (let m = re.exec(clean); m; m = re.exec(clean)) {
+    if (m.index > last) parts.push({ bold: false, text: clean.slice(last, m.index) });
+    parts.push({ bold: true, text: m[1] });
+    last = m.index + m[0].length;
+  }
+  if (last < clean.length) parts.push({ bold: false, text: clean.slice(last) });
+  return parts;
 }

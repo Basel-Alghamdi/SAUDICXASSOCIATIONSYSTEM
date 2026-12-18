@@ -95,7 +95,7 @@
    `.theme-dark` pins a subtree (the public landing page) to dark. */
 :root, .theme-dark {
   color-scheme: dark;
-  --m-logo: url("/brand/cx-logo-white.png?v=2");
+  --m-logo: url("/brand/cx-logo-white.png?v=3");
   --m-night-950: #0c0e14;
   --m-night-900: #13161f;
   --m-night-800: #191d28;
@@ -168,7 +168,7 @@
 @media (prefers-color-scheme: light) {
 :root:not([data-theme="dark"]) {
   color-scheme: light;
-  --m-logo: url("/brand/cx-logo.png?v=2");
+  --m-logo: url("/brand/cx-logo.png?v=3");
   --m-night-950: #f5f6f8;
   --m-night-900: #ffffff;
   --m-night-800: #f0f1f4;
@@ -241,7 +241,7 @@
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --m-logo: url("/brand/cx-logo.png?v=2");
+  --m-logo: url("/brand/cx-logo.png?v=3");
   --m-night-950: #f5f6f8;
   --m-night-900: #ffffff;
   --m-night-800: #f0f1f4;
@@ -313,7 +313,7 @@
 }
 .theme-dark {
   color-scheme: dark;
-  --m-logo: url("/brand/cx-logo-white.png?v=2");
+  --m-logo: url("/brand/cx-logo-white.png?v=3");
   --m-night-950: #0c0e14;
   --m-night-900: #13161f;
   --m-night-800: #191d28;
@@ -406,9 +406,41 @@ body {
   unicode-bidi: isolate;
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-indigo-500);
-  outline-offset: 2px;
+/* In the base layer so a component can opt out with a utility (e.g. the chat box draws its own focus border). */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-indigo-500);
+    outline-offset: 2px;
+  }
+}
+
+/* Detail pages (a member, an application, a request): one column on phones; on wide screens the first card
+   (the header) and any non-card row span the width, and the other cards sit two per row instead of a narrow column. */
+.detail-grid {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+  margin-inline: auto;
+  max-width: 72rem;
+}
+@media (min-width: 1280px) {
+  .detail-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .detail-grid > :not(section),
+  .detail-grid > section:first-of-type {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Home («مدار» chat): the shell fits the screen exactly and only the conversation scrolls. */
+.app-col:has(.madar-home) {
+  height: 100dvh;
+}
+.app-col:has(.madar-home) > main {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
 input::placeholder,
