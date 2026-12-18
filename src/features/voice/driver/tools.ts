@@ -3,7 +3,7 @@
 // two calls: the first only points at it; the second (confirmed=true) does it, and only if that same thing was
 // pointed at. One yes = one press.
 import { PAGES, isPageKey } from "../lookup";
-import { afterClick, buttons, clickEl, controls, fill, findButton, findControl, getFormUrl, moveTo, settle, snapshot, waitPath } from "./dom";
+import { afterClick, buttons, clickEl, controls, fill, findButton, findControl, formUrl, getFormUrl, isGetForm, moveTo, settle, snapshot, submitOf, waitPath } from "./dom";
 import { driver, Stopped } from "./store";
 import { fold, saidNo, saidYes } from "./model";
 
@@ -19,10 +19,20 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export const pathOf = (page: string): string | null => {
   if (isPageKey(page)) return PAGES[page][0];
   const p = page.trim();
-  return /^\/app(\/[\w\-./]*)?(\?[\w=&%\-.]*)?$/.test(p) && !p.includes("..") && !p.includes("//") ? p.replace(/\/$/, "") || "/app" : null;
+  return /^\/app(\/[\w\-./]*)?(\?[^\s#]*)?$/.test(p) && !p.includes("..") && !p.includes("//") ? p.replace(/\/$/, "") || "/app" : null;
 };
 
-async function run(note: string, arg: string, fn: () => Promise<string>): Promise<string> {
+// One page action at a time: the agent may send several calls at once, and typing, clicking and the cursor must
+// not interleave (e.g. «save» pressed while the message is still being typed).
+let queue: Promise<unknown> = Promise.resolve();
+
+function run(note: string, arg: string, fn: () => Promise<string>): Promise<string> {
+  const next = queue.then(() => runNow(note, arg, fn));
+  queue = next.catch(() => {});
+  return next;
+}
+
+async function runNow(note: string, arg: string, fn: () => Promise<string>): Promise<string> {
   try {
     driver.begin(note, arg);
     return await fn();
@@ -81,7 +91,7 @@ export function createUiTools(deps: UiToolDeps) {
       if (link) await clickEl(link);
       else deps.navigate(path);
     }
-    await waitPath(bare);
+    await waitPath(path);
     await settle(6000, 450);
   }
 
@@ -103,7 +113,10 @@ export function createUiTools(deps: UiToolDeps) {
         const field = String(p?.field ?? "").trim();
         const value = p?.value === undefined || p?.value === null ? "" : String(p.value);
         if (!field) return "حدد اسم الحقل كما يظهر في الصفحة.";
-        const c = findControl(field, p?.section);
+        const found = findControl(field, p?.section);
+        if (found && found.twins.length && !p?.section)
+          return `الحقل «${found.control.label}» مكرر في الصفحة (${found.twins.map((x) => `«${x}»`).join("، ")}). استدعِ ui_fill مرة ثانية مع section باسم البطاقة المقصودة.`;
+        const c = found?.control;
         if (!c) {
           const list = controls().map((x) => `«${x.label}»`);
           if (!list.length) return "ما فيه حقول في هذه الصفحة. افتح صفحة النموذج أول (ui_open أو ui_click على زر «جديد»).";
@@ -125,6 +138,14 @@ export function createUiTools(deps: UiToolDeps) {
         if (!r.ok) return r.error;
         await settle(1500, 250);
         const fresh = Array.from(new Set(controls().filter((x) => !before.has(x.label)).map((x) => `«${x.label}»`)));
+        // A search box with no button (it searches on Enter): run the search, without reloading the page.
+        const url = c.form && isGetForm(c.form) && !submitOf(c.form) ? formUrl(c.form) : null;
+        if (url) {
+          deps.navigate(url);
+          await waitPath(url);
+          await settle(6000, 500);
+          return `تم: «${c.label}» = «${r.shown}» وبحثت.\n${snapshot()}`;
+        }
         return `تم: «${c.label}» = «${r.shown}».${fresh.length ? ` ظهرت حقول جديدة: ${fresh.join("، ")}.` : ""}`;
       }),
 
@@ -171,15 +192,16 @@ export function createUiTools(deps: UiToolDeps) {
           return `ضغطت «${b.text}».\n${snapshot()}`;
         }
         const before = new Set(buttons().map((x) => x.el));
+        const href = b.link ? (b.el.getAttribute("href") ?? "") : "";
         await clickEl(b.el);
-        await afterClick(prev);
+        await afterClick(prev, b.el, href.startsWith("/app") ? href : undefined);
         let also = "";
         if (b.changes) {
           // The page's own «are you sure?» step (e.g. «نعم، أرسل لـ 42») right after the user's yes: press it too.
-          const yes = buttons().find((x) => !before.has(x.el) && /^نعم/.test(fold(x.text)) && !x.blocked);
+          const yes = buttons().find((x) => !before.has(x.el) && /^(نعم|yes)( |$)/.test(fold(x.text)) && !x.blocked);
           if (yes) {
             await clickEl(yes.el);
-            await afterClick(location.pathname);
+            await afterClick(location.pathname, yes.el);
             also = ` ثم «${yes.text}»`;
           }
         }

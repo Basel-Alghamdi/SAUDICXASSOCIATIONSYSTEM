@@ -60,7 +60,7 @@ const VERBS = [
   "حفظ", "احفظ", "ارسال", "ارسل", "موافقه", "وافق", "نعم", "جدول", "شغل", "تشغيل", "انشاء", "انشي", "انشئ", "اعتماد", "اعتمد", "قبول", "اقبل", "رفض", "ارفض", "اعتذار", "اعتذر",
   "حذف", "احذف", "الغاء", "الغ", "ايقاف", "اوقف", "نشر", "انشر", "اصدار", "اصدر", "سجل", "تسجيل", "تحضير", "حضر", "تفعيل", "فعل",
   "تعطيل", "عطل", "تحديث", "حدث", "اغلاق", "اغلق", "دفع", "ادفع", "تذكير", "ذكر", "اعاده", "اعد", "تاكيد", "اكد", "تطبيق", "طبق",
-  "انتظار", "ادعه", "ادع", "ادعو", "دعوه", "تراجع", "اقفل", "افتح التسجيل",
+  "انتظار", "ادعه", "ادع", "ادعو", "دعوه", "تراجع", "اقفل", "yes", "roll", "post",
   "send", "save", "create", "delete", "remove", "approve", "reject", "publish", "issue", "cancel", "confirm", "submit", "update",
   "close", "remind", "pay", "resend", "apply", "check", "accept", "decline", "waitlist", "invite", "run", "attend", "mark",
   "enable", "disable", "activate", "deactivate", "schedule", "retry", "rollback", "undo", "answer", "reply", "start", "stop",
@@ -88,11 +88,18 @@ export function saidNo(message: string): boolean {
     .some((w) => NO.test(w) || /^لا(?=ت)/.test(w));
 }
 
+const YES = /^و?(احفظ|احفظه|احفظها|ايه|ايوه|ايوا|نعم|تمام|اوكي|اوك|ok|okay|yes|yeah|sure|save|send|ارسل|ارسله|ارسلها|اعتمد|اعتمده|انشر|انشره|انشرها|انشي|انشئ|انشيها|انشئها|سوها|سوه|سويها|موافق|موافقه|يلا|اضغط|اضغطه|اضغطها|اكيد|ابشر|زين|كمل|نفذ|go)$/;
+// Words that may sit around a yes without making it a new request («طيب احفظ»، «إيه يا مدار أرسلها الحين»).
+const FILLER = /^(يا|مدار|الحين|خلاص|طيب|صح|اي|لو|سمحت|الله|يعافيك|يسلمو|تكفى|بس|please|then|now|it)$/;
+
+/**
+ * The user's message is a short go-ahead on its own («احفظ»، «إيه أرسلها»، «تمام»): only yes-words and fillers,
+ * at most 5 words, no «no». A request with content («أرسل إيميل لنورة…») or a question is not a yes.
+ */
 export function saidYes(message: string): boolean {
   const words = fold(message).split(" ").filter(Boolean);
-  if (!words.length || words.length > 12 || saidNo(message)) return false;
-  const YES = /^(و?(احفظ|احفظه|احفظها|احفظيه|ايه|اي|ايوه|ايوا|نعم|تمام|اوكي|اوك|ok|okay|yes|yeah|sure|save|send|ارسل|ارسله|ارسلها|اعتمد|اعتمده|انشر|انشره|انشرها|انشي|انشئ|انشيها|انشئها|سوها|سوه|سويها|موافق|موافقه|يلا|اضغط|اضغطه|اضغطها|خلاص|اكيد|طيب|ابشر|صح|زين|كمل|نفذ|go))$/;
-  return words.some((w) => YES.test(w));
+  if (!words.length || words.length > 5 || saidNo(message)) return false;
+  return words.every((w) => YES.test(w) || FILLER.test(w)) && words.some((w) => YES.test(w));
 }
 
 /** Yes/no for a checkbox from what the user said. null = unclear. */

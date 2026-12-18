@@ -31,6 +31,7 @@ describe("«مدار» on screen — matching what the agent says to what the pa
 
 describe("which buttons need the user's yes", () => {
   it("save/send/approve buttons and every form submit do", () => {
+    for (const t of ["Yes, roll back", "Roll back this change", "Decline", "Waitlist", "Deactivate", "Yes, schedule it", "انتظار", "ادعه لـ «ورشة»"]) expect(changesData(t, false), t).toBe(true);
     for (const t of ["حفظ ومراجعة قبل الإرسال", "إنشاء الفعالية", "نشر الإعلان", "أرسل الآن", "نعم، أرسل لـ 42", "موافقة", "تأكيد الاعتذار", "إصدار الشهادات", "سجّل حضور", "Save", "حذف"])
       expect(changesData(t, false), t).toBe(true);
     expect(changesData("أي شيء", true)).toBe(true);
@@ -83,7 +84,8 @@ describe("pacing and pages", () => {
 describe("the user's own yes", () => {
   it("counts a clear go-ahead, never one with a no in it", () => {
     for (const t of ["احفظ", "إيه احفظ", "تمام", "أرسلها", "نعم", "يلا", "ok"]) expect(saidYes(t), t).toBe(true);
-    for (const t of ["لا ترسلها الحين", "لا", "انتظر شوي", "كم شخص بتوصله؟", "مو الحين", "العنوان: حفظ الملفات", ""]) expect(saidYes(t), t).toBe(false);
+    for (const t of ["لا ترسلها الحين", "لا", "انتظر شوي", "كم شخص بتوصله؟", "مو الحين", "العنوان: حفظ الملفات", "", "أرسل إيميل شخصي لنورة نطمئن عليها", "أي أعضاء بيوصلهم؟", "طيب ليش العدد قليل؟", "انشر إعلان إن التسجيل مفتوح للملتقى"]) expect(saidYes(t), t).toBe(false);
+    for (const t of ["طيب احفظ", "إيه يا مدار أرسلها الحين"]) expect(saidYes(t), t).toBe(true);
   });
 });
 

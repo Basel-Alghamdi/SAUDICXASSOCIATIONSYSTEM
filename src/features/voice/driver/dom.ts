@@ -66,14 +66,14 @@ function kindOf(el: Field): Control["kind"] | null {
   return "text";
 }
 
-const submitOf = (f: HTMLFormElement | null) =>
+export const submitOf = (f: HTMLFormElement | null) =>
   f ? Array.from(f.querySelectorAll<HTMLButtonElement>("button")).find((b) => b.type === "submit" && shown(b)) : undefined;
 function reactProps(el: Element): Record<string, unknown> | undefined {
   const k = Object.keys(el).find((x) => x.startsWith("__reactProps$"));
   return k ? (el as unknown as Record<string, Record<string, unknown>>)[k] : undefined;
 }
 /** A plain search/filter form (GET, no server action or submit handler): submitting it would reload the whole page. */
-function isGetForm(f: HTMLFormElement | null): boolean {
+export function isGetForm(f: HTMLFormElement | null): boolean {
   if (!f || (f.getAttribute("method") ?? "get").toLowerCase() !== "get") return false;
   // React server-action forms get action="javascript:…" or a hidden $ACTION input; client forms have onSubmit/action props.
   if ((f.getAttribute("action") ?? "").startsWith("javascript:") || f.querySelector("input[name^='$ACTION']")) return false;
@@ -156,7 +156,7 @@ function blockedWhy(el: HTMLElement, t: string, link: boolean): string | undefin
   const f = fold(t);
   if (/تسجيل الخروج|sign out|log ?out/.test(f)) return "تسجيل الخروج";
   if (/دفع|payment/.test(f) && !link) return "تأكيد الدفع يسويه المسؤول بنفسه";
-  if (/^\/app\/tickets\/[^/]+$/.test(location.pathname) && !/^\/app\/tickets\/(new|mine)$/.test(location.pathname) && !link && changesData(t, false))
+  if (/^\/app\/tickets\/[^/]+$/.test(location.pathname) && !/^\/app\/tickets\/(new|mine)$/.test(location.pathname) && !link && el.tagName !== "SUMMARY")
     return "قرارات طلبات التطوير (اعتماد، رفض، تراجع، إغلاق) يسويها المسؤول بنفسه من الشاشة";
   if (link) {
     const a = el as HTMLAnchorElement;
@@ -229,10 +229,8 @@ export function snapshot(): string {
   if (nav.length) lines.push(`روابط وأزرار عرض: ${nav.slice(0, 18).join("، ")}${nav.length > 18 ? `، و${nav.length - 18} غيرها` : ""}.`);
   const msgs = screenMessages();
   if (msgs.length) lines.push(`رسائل على الشاشة: ${msgs.map((m) => `«${m}»`).join("، ")}.`);
-  if (cs.length <= 2 || cs.every((c) => c.form && isGetForm(c.form))) {
-    const body = text(main).replace(title, "").trim();
-    if (body) lines.push(`محتوى الصفحة (مختصر): ${clip(body, 700)}`);
-  }
+  const body = text(main).replace(title, "").trim();
+  if (body) lines.push(`محتوى الصفحة (مختصر): ${clip(body, cs.length <= 2 ? 700 : 450)}`);
   return lines.join("\n");
 }
 
@@ -275,8 +273,14 @@ function within<T extends { el: Element }>(items: T[], section?: string): T[] {
   return pick((a, self) => named(a, s, self)) ?? pick((a) => boxText(a).includes(s)) ?? [];
 }
 
-export function findControl(query: string, section?: string): Control | null {
-  return bestMatch(query, within(controls(), section), (c) => [c.label, ...c.alt]);
+/** The field the agent means, or null. `twins` = the same field repeats (one per card/row) and no section was given. */
+export function findControl(query: string, section?: string): { control: Control; twins: string[] } | null {
+  const cs = within(controls(), section);
+  const c = bestMatch(query, cs, (x) => [x.label, ...x.alt]);
+  if (!c) return null;
+  const same = cs.filter((x) => x !== c && fold(x.label) === fold(c.label));
+  const twins = same.length ? [c, ...same].map((x) => formTitle(x.form) || fold(x.label)).filter(Boolean) : [];
+  return { control: c, twins };
 }
 
 /** The button the agent means, or null. `twins` > 0 = the same button repeats (one per row): a section is needed. */
@@ -336,10 +340,14 @@ export async function clickEl(el: HTMLElement) {
 
 /** Submits a search/filter form without reloading the page (a reload would cut «مدار» and the call). */
 export function getFormUrl(btn: HTMLButtonElement): string | null {
-  const f = btn.form;
-  if (!f || !isGetForm(f)) return null;
+  return btn.form ? formUrl(btn.form, btn) : null;
+}
+
+/** Where a search/filter form would go (its fields as ?query), or null when it's not a plain GET form. */
+export function formUrl(f: HTMLFormElement, submitter?: HTMLButtonElement): string | null {
+  if (!isGetForm(f)) return null;
   const url = new URL(f.getAttribute("action") || location.pathname, location.href);
-  const data = new FormData(f, btn);
+  const data = new FormData(f, submitter);
   const q = new URLSearchParams();
   data.forEach((v, k) => typeof v === "string" && v !== "" && q.append(k, v));
   return `${url.pathname}${q.size ? `?${q}` : ""}`;
@@ -458,11 +466,14 @@ export async function waitPath(path: string, max = 12_000): Promise<boolean> {
 }
 
 /** After a click: wait for navigation or the page's «جاري الحفظ…» to finish, then for the page to settle. */
-export async function afterClick(prevPath: string) {
+export async function afterClick(prevPath: string, clicked?: HTMLElement, href?: string) {
   await sleep(350);
+  if (href) await waitPath(href, 15_000); // the address changes only once the new page has rendered
   const start = Date.now();
   while (Date.now() - start < 15_000) {
-    const busy = Array.from(root()?.querySelectorAll<HTMLButtonElement>("button[disabled]") ?? []).some((b) => /جاري|…|\.\.\./.test(text(b)) || /ing\b/i.test(text(b)));
+    const busy =
+      (clicked instanceof HTMLButtonElement && clicked.isConnected && clicked.disabled) ||
+      Array.from(root()?.querySelectorAll<HTMLButtonElement>("button[disabled]") ?? []).some((b) => /جاري|…|\.\.\./.test(text(b)) || /ing\b/i.test(text(b)));
     if (!busy) break;
     await sleep(200);
   }
