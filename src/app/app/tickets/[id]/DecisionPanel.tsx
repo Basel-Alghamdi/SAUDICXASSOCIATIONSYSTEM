@@ -20,15 +20,16 @@ export function DecisionPanel({ ticketId }: { ticketId: string }) {
   const [pending, start] = useTransition();
   const [which, setWhich] = useState<"approve" | "reject" | null>(null);
 
-  const run = (kind: "approve" | "reject", fn: () => Promise<{ ok: boolean; error?: string }>) =>
+  const run = (kind: "approve" | "reject", fn: () => Promise<{ ok: boolean; error?: string }>) => {
+    setWhich(kind); // before the transition, so the right button shows busy
     start(async () => {
-      setWhich(kind);
       setError(null);
       const res = await fn();
       if (!res.ok) setError(res.error ?? "حدث خطأ");
       else setRejecting(false);
       router.refresh();
     });
+  };
 
   useEffect(() => {
     if (!rejecting) return;

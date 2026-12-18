@@ -18,7 +18,8 @@ export function pageOf(path: string | null | undefined): { route: string; title:
 }
 
 /** Pages that are not «about» anything: the request form itself and the chat home. */
-export const isNeutralPage = (path: string) => path === "/app" || path.startsWith("/app/tickets/new");
+export const isNeutralPage = (path: string) =>
+  path === "/app" || path === "/app/tickets" || path === "/app/tickets/mine" || path.startsWith("/app/tickets/new");
 
 /** The line appended to a request: «(الصفحة المقصودة: «تفاصيل عضو» — /app/members/[id])». Empty if unknown. */
 export function pageNote(route: string | null | undefined): string {

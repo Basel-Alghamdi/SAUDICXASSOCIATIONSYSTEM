@@ -101,6 +101,8 @@ export function MembersFilters({
           ))}
         </select>
       </label>
+      {/* Keeps the status tab when «مدار» builds the search address from this form. */}
+      {status && <input type="hidden" name="status" value={status} />}
     </form>
   );
 }

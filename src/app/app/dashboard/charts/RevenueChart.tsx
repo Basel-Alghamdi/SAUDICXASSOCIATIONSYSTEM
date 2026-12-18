@@ -19,7 +19,7 @@ export function RevenueChart({ values, months, monthsLong, table }: { values: nu
   const opener = useRef<HTMLButtonElement>(null);
 
   const shown = mode === "monthly" ? values : cumulative(values);
-  const top = niceMax(Math.max(0, ...shown));
+  const top = niceMax(Math.max(0, ...shown), true); // whole riyals: an empty range reads 2 / 1 / 0, not 1 / 1 / 0
   const peak = mode === "monthly" ? peakIndex(shown) : shown.length - 1;
   const total = shown[shown.length - 1] ?? 0;
   const annotation =

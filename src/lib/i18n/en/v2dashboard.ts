@@ -54,4 +54,8 @@ export const v2dashboard: Record<string, string> = {
   "الحضور لكل فعالية": "Attendance per event",
   "آخر {n} فعالية، من الأعلى · {c} شهادة صدرت": "Last {n} events, highest first · {c} certificates issued",
   "كل الفعاليات": "All events",
+  // Review fixes: the strip matches the list it opens; neutral wording for months without attendance data
+  "عضوية تنتهي خلال 60 يوم": "Memberships ending within 60 days",
+  "لا بيانات حضور": "No attendance data",
+  "{month} · لا بيانات حضور": "{month} · no attendance data",
 };

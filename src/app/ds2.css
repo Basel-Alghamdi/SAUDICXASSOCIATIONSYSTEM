@@ -10,7 +10,9 @@
  *     the v2 values, so every page speaks v2 even before it's restyled.
  */
 
-.ds2 {
+/* The v2 tokens are also on :root so the shared components (btn, card, badge…) render on public pages (login, join,
+   pay, events, check-in) in the light theme; the older-palette remapping below stays inside the admin app. */
+:root, .ds2 {
   /* Surfaces */
   --bg-page: #f4f5f8;
   --bg-surface: #ffffff;
@@ -59,6 +61,9 @@
   --shadow-1: 0 4px 12px rgba(21, 24, 32, 0.08);
   --shadow-2: 0 16px 40px rgba(21, 24, 32, 0.16);
 
+}
+
+.ds2 {
   /* Older palette names → v2 (light) */
   color-scheme: light;
   --m-logo: url("/brand/cx-logo.png?v=3");

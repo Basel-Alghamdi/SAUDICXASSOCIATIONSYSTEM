@@ -175,7 +175,7 @@ export function LinePlot({
 }
 
 /** Thin bars (14px, fully rounded tops). The highest one is highlighted and labelled; a dashed average line. */
-export function BarPlot({ values, max, tips, ariaLabel, peak, reference }: { values: number[]; max: number; tips: string[]; ariaLabel: string; peak: number; reference?: { value: number; label: string } }) {
+export function BarPlot({ values, max, tips, ariaLabel, peak, reference, rtl = false }: { values: number[]; max: number; tips: string[]; ariaLabel: string; peak: number; reference?: { value: number; label: string }; rtl?: boolean }) {
   return (
     <>
       <Grid middle={false} />
@@ -195,7 +195,7 @@ export function BarPlot({ values, max, tips, ariaLabel, peak, reference }: { val
                   {v}
                 </span>
               )}
-              <span aria-hidden className={cx(TIP, "-top-9 left-1/2", edgeShift(((i + 0.5) / values.length) * 100))}>
+              <span aria-hidden className={cx(TIP, "-top-9 left-1/2", edgeShift(rtl ? 100 - ((i + 0.5) / values.length) * 100 : ((i + 0.5) / values.length) * 100))}>
                 {tips[i]}
               </span>
             </div>

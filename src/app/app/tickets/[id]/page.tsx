@@ -27,7 +27,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 // The request form adds the page it is about to the text: «(الصفحة المقصودة: «الأعضاء» — /app/members)»
 // (src/lib/pageContext.ts). It is shown in «تفاصيل» instead of inside the quoted request.
-const PAGE_NOTE = /\s*\(الصفحة المقصودة: «([^»]+)» — (\/[^\s)]*)\)\s*$/;
+// Only app routes (/app or /app/…): the note is free text, so never turn «//elsewhere» into a link.
+const PAGE_NOTE = /\s*\(الصفحة المقصودة: «([^»]+)» — (\/app(?:\/[^\s)\\]*)?)\)\s*$/;
 function splitPageNote(text: string): { text: string; page: { title: string; route: string } | null } {
   const m = text.match(PAGE_NOTE);
   return m ? { text: text.slice(0, m.index).trimEnd(), page: { title: m[1], route: m[2] } } : { text, page: null };

@@ -138,7 +138,7 @@ function hintOf(c: Control): string {
   if (alert && text(alert)) parts.push(`⚠️ خطأ: «${text(alert)}»`);
   const ph = c.el.getAttribute("placeholder");
   if (ph && ph !== c.label && c.kind !== "url") parts.push(`مثال: «${clip(ph.replace(/^مثال:\s*/, ""), 60)}»`);
-  const hint = box?.querySelector(":scope > span.text-mist, :scope span.block.text-sm");
+  const hint = box?.querySelector(":scope > span.field__help, :scope > span.text-mist, :scope span.block.text-sm");
   if (hint && text(hint) && text(hint) !== c.label && !alert) parts.push(`ملاحظة: ${clip(text(hint), 90)}`);
   if (c.instant) parts.push("يُحفظ فور تغييره (يحتاج موافقة)");
   return parts.length ? ` — ${parts.join(" — ")}` : "";
@@ -472,7 +472,8 @@ export async function afterClick(prevPath: string, clicked?: HTMLElement, href?:
   const start = Date.now();
   while (Date.now() - start < 15_000) {
     const busy =
-      (clicked instanceof HTMLButtonElement && clicked.isConnected && clicked.disabled) ||
+      (clicked instanceof HTMLButtonElement && clicked.isConnected && (clicked.disabled || clicked.getAttribute("aria-busy") === "true")) ||
+      !!root()?.querySelector('button[aria-busy="true"]') ||
       Array.from(root()?.querySelectorAll<HTMLButtonElement>("button[disabled]") ?? []).some((b) => /جاري|…|\.\.\./.test(text(b)) || /ing\b/i.test(text(b)));
     if (!busy) break;
     await sleep(200);

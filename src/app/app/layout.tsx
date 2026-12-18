@@ -92,7 +92,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <ProfileMenu variant="header" name={staff.fullName} role={t(ROLE_LABELS[staff.role])} />
           </div>
         </header>
-        <main className="mx-auto w-full max-w-[1184px] flex-1 px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">
+        <main className="mx-auto w-full max-w-[1184px] flex-1 px-4 pb-40 pt-5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">
           {announcements.length > 0 && (
             <div className="mb-4">
               <AnnouncementBanner items={announcements.map((a) => ({ id: a.id, text: a.text, tone: a.tone, link_url: a.link_url }))} />

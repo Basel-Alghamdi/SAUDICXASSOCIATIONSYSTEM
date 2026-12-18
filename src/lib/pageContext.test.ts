@@ -18,5 +18,8 @@ describe("which page a request is about", () => {
     expect(pageNote("/app")).toBe("");
     expect(pageNote("/app/<script>")).toBe("");
     expect(isNeutralPage("/app/tickets/new")).toBe(true);
+    // Opening the form from the request lists keeps the page the user came from.
+    for (const p of ["/app/tickets", "/app/tickets/mine"]) expect(isNeutralPage(p), p).toBe(true);
+    expect(isNeutralPage("/app/tickets/123")).toBe(false);
   });
 });

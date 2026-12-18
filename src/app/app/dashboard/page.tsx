@@ -61,8 +61,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 
   // Needs your attention: one card, one cell per thing waiting on the team.
   const attention = [
-    { key: "apps", count: d.applicationsPending, label: t("طلبات عضوية تنتظر المراجعة"), href: "/app/applications", action: t("راجعها"), warn: true },
-    { key: "expiring", count: d.members.expiring30, label: t("عضوية تنتهي خلال 30 يوم"), href: "/app/members?status=expiring", action: admin ? t("أرسل تذكير") : t("اعرضها"), warn: true },
+    { key: "apps", count: d.applicationsPending, label: t("طلبات عضوية معلّقة"), href: "/app/applications", action: t("راجعها"), warn: true },
+    { key: "expiring", count: d.members.expiring60, label: t("عضوية تنتهي خلال 60 يوم"), href: "/app/members?status=expiring", action: admin ? t("أرسل تذكير") : t("اعرضها"), warn: true },
     ...(admin ? [{ key: "tickets", count: awaitingApproval, label: t("طلبات تطوير بانتظار اعتمادك"), href: "/app/tickets?tab=pending", action: t("افتحها"), warn: false }] : []),
   ];
 
@@ -198,6 +198,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
               xLabels={<ColumnLabels labels={monthsShort} max={6} />}
             >
               <BarPlot
+                rtl={rtl}
                 values={newMembers}
                 max={newTop}
                 peak={newPeak}
@@ -227,8 +228,8 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                 gradientId="dash-att"
                 areaOpacity={0.15}
                 dots
-                gapLabel={t("لا فعاليات")}
-                tips={attendance.map((v, i) => (v === null ? t("{month} · لا فعاليات", { month: monthsLong[i] }) : t("{month} · {n}٪", { month: monthsLong[i], n: v })))}
+                gapLabel={t("لا بيانات حضور")}
+                tips={attendance.map((v, i) => (v === null ? t("{month} · لا بيانات حضور", { month: monthsLong[i] }) : t("{month} · {n}٪", { month: monthsLong[i], n: v })))}
                 ariaLabel={attRate === null ? t("منحنى نسبة الحضور شهرياً") : t("منحنى نسبة الحضور شهرياً، المتوسط {n}٪", { n: attRate })}
                 reference={attRate === null ? undefined : { value: attRate, label: isYear ? t("متوسط السنة {n}٪", { n: attRate }) : t("المتوسط {n}٪", { n: attRate }) }}
               />
