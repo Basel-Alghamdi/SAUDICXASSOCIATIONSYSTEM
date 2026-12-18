@@ -12,6 +12,7 @@ import { cpdHoursInYear } from "@/features/certificates/template";
 import Link from "next/link";
 import { getI18n } from "@/lib/i18n/server";
 import type { T } from "@/lib/i18n";
+import { ShareCardStudio } from "@/features/social/ShareCardStudio";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -255,6 +256,13 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
           )}
         </div>
       </div>
+
+      {(status === "active" || status === "expiring") && (
+        <Card title={t("بطاقة للمشاركة")} className="mt-4">
+          <p className="-mt-1 mb-4 text-sm text-fg-2">{t("بطاقة جاهزة للنشر على لينكدإن والشبكات الاجتماعية، بتصاميم الجمعية.")}</p>
+          <ShareCardStudio name={name} plan={reg.plan_name_ar ?? ""} organization={reg.plan_kind === "organization"} defaultMessage="welcome" />
+        </Card>
+      )}
     </div>
   );
 }

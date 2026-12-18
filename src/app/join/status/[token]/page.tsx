@@ -5,6 +5,7 @@ import { btn, cx, formatDate } from "@/components/ui";
 import { adminDb } from "@/lib/supabase/admin";
 import { APPLICATION_STATUS, journeyStep } from "@/features/membership/journey";
 import { getApplicationByToken, getPlan } from "@/features/membership/service";
+import { ShareCardStudio } from "@/features/social/ShareCardStudio";
 
 export const metadata: Metadata = { title: "حالة طلب العضوية" };
 export const dynamic = "force-dynamic";
@@ -56,6 +57,13 @@ export default async function StatusPage({ params, searchParams }: { params: Pro
           </div>
         )}
       </div>
+      {app.status === "completed" && ms && (
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="text-lg font-bold">شارك انضمامك</h2>
+          <p className="mb-4 mt-1 text-sm text-slate-600">صمّم بطاقة بتصاميم الجمعية وشاركها على لينكدإن والشبكات الاجتماعية.</p>
+          <ShareCardStudio name={app.applicant_name ?? ""} plan={plan?.name_ar ?? ""} organization={plan?.kind === "organization"} defaultMessage="proud" />
+        </section>
+      )}
     </div>
   );
 }
