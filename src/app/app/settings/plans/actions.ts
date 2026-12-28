@@ -6,6 +6,7 @@ import { getCurrentStaff } from "@/lib/auth";
 import { adminDb } from "@/lib/supabase/admin";
 import { logAction } from "@/lib/audit";
 import { normalizeDigits } from "@/features/tickets/triage";
+import { parseNewPlan } from "@/features/membership/newPlan";
 
 export type PlanSaveState = { ok?: boolean; error?: string; savedAt?: number };
 
@@ -56,4 +57,38 @@ export async function savePlan(_prev: PlanSaveState, formData: FormData): Promis
   });
   revalidatePath("/app/settings/plans");
   return { ok: true, savedAt: Date.now() };
+}
+
+export type PlanCreateState = { ok?: boolean; error?: string; createdAt?: number };
+
+const DUPLICATE_CODE = "رمز الخطة مستخدم في خطة أخرى، اختر رمزًا مختلفًا.";
+
+/** Admin-only: insert exactly one new membership plan. Never changes or removes existing plans. */
+export async function createPlan(_prev: PlanCreateState, formData: FormData): Promise<PlanCreateState> {
+  const staff = await getCurrentStaff();
+  if (staff?.role !== "admin") return { error: "هذا الإجراء للمسؤولين فقط." };
+
+  const parsed = parseNewPlan(formData);
+  if (!parsed.ok) return { error: parsed.error };
+  const plan = parsed.data;
+
+  const db = adminDb();
+  const { data: existing } = await db.from("membership_plans").select("id").eq("code", plan.code).maybeSingle();
+  if (existing) return { error: DUPLICATE_CODE };
+
+  const { data: created, error } = await db.from("membership_plans").insert(plan).select("*").single();
+  if (error?.code === "23505") return { error: DUPLICATE_CODE }; // unique(code) race
+  if (error || !created) return { error: "تعذّر الحفظ، حاول مرة أخرى." };
+
+  await logAction({
+    actorType: "user",
+    actorId: staff.userId,
+    action: "membership_plan.created",
+    entity: "membership_plans",
+    entityId: created.id,
+    after: created,
+    approvedBy: staff.userId,
+  });
+  revalidatePath("/app/settings/plans");
+  return { ok: true, createdAt: Date.now() };
 }
